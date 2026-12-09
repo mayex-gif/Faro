@@ -124,7 +124,7 @@ export const AYUDA = {
         items: [
           { texto: '"Editar" carga la orden en el formulario de arriba para corregir sus datos. Después tocá "Guardar cambios". Si la orden es en un tramo de calle, el tramo se mantiene mientras no cambies la ubicación.', roles: [ENCARGADO] },
           { texto: 'Los botones "Pasar a…" cambian el estado de la orden. Finalizada y Cancelada no tienen vuelta atrás: después la orden ya no se puede modificar.', roles: [ENCARGADO] },
-          { texto: '"Pasar a Finalizada" abre una ventana para contar cómo quedó el trabajo. Todo es opcional: si el lugar quedó funcionando (aparece si estaba fuera de servicio), cuánto se gastó en total (viene cargado con el monto declarado: corregilo si se gastó más o menos; debajo se ve la diferencia), un comentario y hasta 5 fotos. "Finalizar la OT" lo guarda todo.', roles: [ENCARGADO] },
+          { texto: '"Pasar a Finalizada" abre una ventana para contar cómo quedó el trabajo. Todo es opcional: si el lugar quedó funcionando (aparece si estaba fuera de servicio), cuánto se gastó en total (viene cargado con el monto declarado: corregilo si se gastó más o menos; debajo se ve la diferencia), un comentario y hasta 5 fotos. "Finalizar la orden" lo guarda todo.', roles: [ENCARGADO] },
           { texto: '"Pasar a Cancelada" pide el motivo (opcional): queda como comentario de la orden.', roles: [ENCARGADO] },
           { texto: '"Ver programaciones" lleva a Mantenimiento periódico, donde están los trabajos que se repiten.', roles: [ENCARGADO] },
         ],

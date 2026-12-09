@@ -259,3 +259,28 @@ export function detalleDeCierre(operacion) {
   else if (typeof operacion?.gastoAdicional === 'number') partes.push(`Gasto adicional ${formatearPesos(operacion.gastoAdicional)}`)
   return partes.join(' · ')
 }
+
+/**
+ * Los pasos del pop-up de Finalizar en el celular, en orden (uno por pantalla).
+ * Cuando el lugar no está fuera de servicio no hay nada que preguntar sobre su estado:
+ * son dos pasos (gasto y evidencia) y no tres. Tolera que no le pasen la casilla.
+ */
+export function pasosDeFinalizar(casilla) {
+  return casilla?.mostrar ? ['estado', 'gasto', 'evidencia'] : ['gasto', 'evidencia']
+}
+
+/**
+ * El texto que resume lo que se va a cerrar (sin el "Vas a cerrar:", que lo pone el componente).
+ * Solo cuenta lo que realmente se va a mandar: el estado del lugar (si se pregunta) y el gasto (si es válido y no está vacío).
+ * lugarFunciona tiene que ser un booleano, el mismo que recibe armarFinalizacion.
+ * Ejemplo: "Poda en Plaza principal · quedó funcionando · $ 12.000"
+ */
+export function textoResumenCierre(orden, { casilla, lugarFunciona, gasto } = {}) {
+  const descripcion = String(orden?.descripcion ?? '').trim()
+  const lugar = String(orden?.lugarNombre ?? '').trim()
+  let texto = lugar ? `${descripcion} en ${lugar}` : descripcion
+  if (casilla?.mostrar) texto += lugarFunciona ? ' · quedó funcionando' : ' · sigue con problemas'
+  const { valor } = validarGasto(gasto)
+  if (valor !== null) texto += ` · ${formatearPesos(valor)}`
+  return texto
+}

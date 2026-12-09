@@ -17,19 +17,26 @@
 .popup-cierre .popup-seccion { display: grid; gap: 10px; min-width: 0; }
 .popup-cierre .popup-seccion h3 { font-size: 0.9375rem; }
 
-/* La casilla "El lugar quedó funcionando" */
-.popup-cierre .popup-casilla { margin: 0; min-height: 48px; }
-.popup-cierre .popup-casilla input { width: 22px; height: 22px; margin-top: 0; }
-.popup-cierre .popup-casilla strong { font-size: 0.9375rem; }
+/* Pop-up de Finalizar (PopUpFinalizar): más ancho en la compu, con dos columnas.
+   Izquierda: estado del lugar y gasto. Derecha: comentario y fotos. La franja verde (EncabezadoFormulario) trae su propio relleno. */
+.popup-cierre .popup-ventana.popup-finalizar { width: min(100%, 900px); }
+.popup-cierre .popup-columnas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.popup-cierre .popup-columna { display: grid; gap: 18px; align-content: start; min-width: 0; }
+.popup-cierre .popup-columna:empty { display: none; }
+.popup-cierre .popup-seccion h3 { outline: none; }
+
+/* Estado del lugar */
 .popup-cierre .popup-aviso { margin: 0; padding: 10px 14px; border: 1px solid #E3BF6C; border-radius: 8px; background: #FFF7E3; color: #6B4600; font-size: 0.875rem; }
 
 /* Gastos */
-.popup-cierre .popup-monto { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--fondo); font-weight: 600; }
+/* Dos pastillas de solo texto, al lado del campo: lo declarado al crear y la diferencia en vivo */
+.popup-cierre .popup-pastillas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.popup-cierre .popup-pastilla { margin: 0; padding: 8px 14px; border-radius: 999px; background: var(--fondo); color: var(--texto); font-size: 0.875rem; font-weight: 600; }
 .popup-cierre .campo label { line-height: 1.4; }
 .popup-cierre .campo .ayuda-campo { font-size: 0.8125rem; }
 .popup-cierre .entrada-con-prefijo { max-width: 260px; }
 /* "Se gastó $ 5.000 menos de lo declarado": la diferencia en vivo, debajo del gasto total (vacía no ocupa lugar) */
-.popup-cierre .popup-diferencia { margin: 6px 0 0; color: var(--texto); font-size: 0.875rem; font-weight: 600; }
+.popup-cierre .popup-pastilla.popup-diferencia { background: #EFF8F1; }
 .popup-cierre .popup-diferencia:empty { display: none; }
 .popup-cierre textarea { min-height: 84px; }
 
@@ -46,6 +53,18 @@
 /* Botones de abajo: siempre a la vista */
 .popup-cierre .popup-pie { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--borde); background: var(--blanco); }
 .popup-cierre .popup-pie .boton { min-height: 48px; }
+.popup-cierre .popup-finalizar .popup-pie { display: grid; gap: 10px; }
+.popup-cierre .popup-pie__botones { display: flex; justify-content: flex-end; gap: 10px; }
+.popup-cierre .popup-resumen { margin: 0; color: var(--texto); font-size: 0.875rem; overflow-wrap: anywhere; }
+
+/* Avance paso a paso (solo en el celular): "1 de 3" y una barra */
+.popup-cierre .popup-avance { display: grid; gap: 6px; }
+.popup-cierre .popup-avance__texto { margin: 0; color: var(--texto-secundario); font-size: 0.875rem; font-weight: 600; }
+.popup-cierre .popup-avance__barra { height: 6px; border-radius: 3px; background: var(--borde); overflow: hidden; }
+.popup-cierre .popup-avance__relleno { height: 100%; background: var(--formulario-finalizar-fuerte); transition: width 0.2s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .popup-cierre .popup-avance__relleno { transition: none; }
+}
 .popup-cierre .popup-pie .indicador-carga { width: 16px; height: 16px; border-width: 2px; border-color: rgb(255 255 255 / 45%); border-top-color: currentColor; }
 
 /* Pop-up de "Cancelar" (PopUpCancelar): más chico. En el celular también ocupa toda la pantalla. */
@@ -59,7 +78,9 @@
   .popup-cierre .popup-encabezado { padding: 16px 16px 12px; }
   .popup-cierre .popup-cuerpo { padding: 14px 16px 18px; }
   .popup-cierre .popup-pie { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
-  .popup-cierre .popup-pie .boton { flex: 1; }
+  .popup-cierre .popup-pie .boton, .popup-cierre .popup-pie .boton-formulario { flex: 1; }
+  .popup-cierre .popup-ventana.popup-finalizar { width: 100%; }
+  .popup-cierre .popup-columnas { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .popup-cierre .entrada-con-prefijo { max-width: none; }
   /* Cancelar es corto: en vez de toda la pantalla, una hoja que sube desde abajo */
   .popup-cierre-chico { place-items: end stretch; }
