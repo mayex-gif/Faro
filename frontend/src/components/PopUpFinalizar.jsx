@@ -3,7 +3,7 @@ import { useDialogo } from '../hooks/useDialogo'
 import { useFotosElegidas } from '../hooks/useFotosElegidas'
 import { nuevoNumero } from '../offline/datosCola'
 import {
-  armarFinalizacion, casillaDelLugar, gastoInicial, hayErrores, textoDiferencia, textoMontoDeclarado,
+  armarFinalizacion, casillaDelLugar, gastoInicial, hayErrores, textoDiferencia, textoMontoDeclarado, valorHoraLocal,
 } from '../utils/cierreOrden'
 import { MAX_TEXTO, contadorTexto, fotosQueQuedan } from '../utils/comentarios'
 import Icono from './Icono'
@@ -11,6 +11,7 @@ import '../estilos-cierre.css'
 
 // El pop-up que sale al tocar "Finalizar" en Trabajos o en Mis tareas (encargado y capataz). Todo es opcional:
 // - la casilla "El lugar quedó funcionando" (solo si el lugar está Fuera de servicio),
+// - "¿Cuándo terminó el trabajo?": viene con la hora de ahora y solo viaja si la persona lo toca,
 // - "¿Cuánto se gastó en total?": viene cargado con el monto que se declaró al crear la OT y se corrige
 //   hacia arriba o hacia abajo; debajo, la diferencia con lo declarado mientras se escribe,
 // - un comentario y fotos de evidencia (se guardan como un comentario de la OT).
@@ -26,6 +27,10 @@ function PopUpFinalizar({ orden, estado, lugar, otrasAbiertas = 0, enviando = fa
   const [lugarFunciona, setLugarFunciona] = useState(casilla.marcada)
   const [gasto, setGasto] = useState(() => gastoInicial(orden.montoAproximado))
   const diferencia = textoDiferencia(gasto, orden.montoAproximado)
+  const [ahora] = useState(() => new Date()) // tope del campo de hora: el momento en que se abrió
+  const [horaTerminado, setHoraTerminado] = useState(() => valorHoraLocal(ahora))
+  // Si no lo tocó, no se manda aunque tenga la hora puesta (por qué: ver armarFinalizacion en utils/cierreOrden.js)
+  const [horaTocada, setHoraTocada] = useState(false)
   const [comentario, setComentario] = useState('')
   const [errores, setErrores] = useState({})
   // Número de comanda del comentario: el mismo en cada reintento (si el primero había llegado, no se duplica)
@@ -51,11 +56,13 @@ function PopUpFinalizar({ orden, estado, lugar, otrasAbiertas = 0, enviando = fa
     evento.preventDefault()
     const armado = armarFinalizacion(estado, {
       casilla, lugarFunciona, gasto, comentario, fotos: fotos.map((foto) => foto.blob),
+      horaTerminado, horaTocada, fechaCreacion: orden.fechaCreacion,
     })
     setErrores(armado.errores)
     if (hayErrores(armado.errores)) {
       // El foco va al primer campo con problema, para que se entienda qué corregir
-      document.getElementById(armado.errores.gasto ? `${id}-gasto` : `${id}-comentario`)?.focus()
+      const primero = armado.errores.terminadoEn ? 'hora' : armado.errores.gasto ? 'gasto' : 'comentario'
+      document.getElementById(`${id}-${primero}`)?.focus()
       return
     }
     onConfirmar({ cambio: armado.cambio, comentario: armado.comentario, numeroComentario: numeroComentario.current })
@@ -93,6 +100,20 @@ function PopUpFinalizar({ orden, estado, lugar, otrasAbiertas = 0, enviando = fa
               )}
             </section>
           )}
+
+          <section className="popup-seccion" aria-labelledby={`${id}-titulo-hora`}>
+            <h3 id={`${id}-titulo-hora`}>¿Cuándo terminó el trabajo?</h3>
+            <div className="campo">
+              <label htmlFor={`${id}-hora`}>Fecha y hora en que terminó</label>
+              <input id={`${id}-hora`} type="datetime-local" value={horaTerminado} disabled={enviando}
+                max={valorHoraLocal(ahora)} min={orden.fechaCreacion ? valorHoraLocal(orden.fechaCreacion) : undefined}
+                aria-invalid={Boolean(errores.terminadoEn)}
+                aria-describedby={`${id}-ayuda-hora${errores.terminadoEn ? ` ${id}-error-hora` : ''}`}
+                onChange={(evento) => { setHoraTerminado(evento.target.value); setHoraTocada(true); sinError('terminadoEn') }} />
+              <p id={`${id}-ayuda-hora`} className="ayuda-campo">Si lo terminaste antes de cargarlo, corregí la hora.</p>
+              {errores.terminadoEn && <p id={`${id}-error-hora`} className="error-campo">{errores.terminadoEn}</p>}
+            </div>
+          </section>
 
           <section className="popup-seccion" aria-labelledby={`${id}-titulo-gasto`}>
             <h3 id={`${id}-titulo-gasto`}>Gastos</h3>
