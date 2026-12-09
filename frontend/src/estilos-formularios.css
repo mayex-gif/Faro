@@ -147,3 +147,141 @@
   }
   .titulo-formulario { font-size: 20px; }
 }
+
+/* ---------- Opciones para elegir (ElegirOpcion.jsx) ----------
+   Botones grandes que por debajo son radios nativos. Por defecto toman los colores de "crear";
+   los modificadores --lugar y --finalizar redefinen las tres variables, igual que la franja. */
+
+.elegir-opcion {
+  --opcion-color: var(--formulario-crear);
+  --opcion-tinte: var(--formulario-crear-tinte);
+  --opcion-fuerte: var(--formulario-crear-fuerte);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.elegir-opcion--lugar {
+  --opcion-color: var(--formulario-lugar);
+  --opcion-tinte: var(--formulario-lugar-tinte);
+  --opcion-fuerte: var(--formulario-lugar-fuerte);
+}
+.elegir-opcion--finalizar {
+  --opcion-color: var(--formulario-finalizar);
+  --opcion-tinte: var(--formulario-finalizar-tinte);
+  --opcion-fuerte: var(--formulario-finalizar-fuerte);
+}
+
+/* Grupo con error: las opciones sin elegir toman el borde rojo, igual que un campo inválido
+   en App.css. Sin cambiar el grosor del borde, así no se mueve nada de lugar. */
+.elegir-opcion--con-error .opcion-elegir:not(.opcion-elegir--elegida) { border-color: var(--error); }
+
+.elegir-opcion__leyenda {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.elegir-opcion__lista { display: grid; gap: 8px; }
+.elegir-opcion--tarjetas .elegir-opcion__lista { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.elegir-opcion--pastillas .elegir-opcion__lista,
+.elegir-opcion--prioridad .elegir-opcion__lista { grid-template-columns: repeat(4, 1fr); }
+.elegir-opcion--filas .elegir-opcion__lista { grid-template-columns: 1fr; }
+
+.opcion-elegir {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: #F8FAFB;
+  color: var(--texto);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.opcion-elegir:hover { border-color: var(--borde-campo); }
+
+/* El radio real se esconde por recorte, NO con display:none: así sigue enfocable y el lector lo anuncia. */
+.opcion-elegir__radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+
+/* Como el radio es invisible, el contorno de foco lo muestra la opción entera. */
+.opcion-elegir:focus-within { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+/* Elegida: borde de 2px + fondo del tinte (el padding baja 1px para que no se mueva el texto). */
+.opcion-elegir--elegida {
+  padding: 7px 15px;
+  border: 2px solid var(--opcion-color);
+  background: var(--opcion-tinte);
+  color: var(--texto);
+}
+
+.opcion-elegir__textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.opcion-elegir__etiqueta { display: inline-flex; align-items: center; gap: 8px; color: var(--texto); }
+.opcion-elegir--elegida .opcion-elegir__etiqueta { color: var(--opcion-fuerte); }
+
+.opcion-elegir__detalle {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--texto-secundario);
+}
+
+/* Doble clase para ganarle a .icono (20x20) de index.css, sin depender del orden de los imports. */
+.opcion-elegir .opcion-elegir__icono { width: 28px; height: 28px; color: var(--opcion-fuerte); }
+
+/* Tarjetas: cuadradas, ícono arriba y etiqueta abajo. */
+.elegir-opcion--tarjetas .opcion-elegir {
+  flex-direction: column;
+  min-height: 92px;
+  padding: 12px 8px;
+}
+.elegir-opcion--tarjetas .opcion-elegir--elegida { padding: 11px 7px; }
+
+/* Prioridad: el puntito es solo adorno; la etiqueta nunca toma su color. */
+.opcion-elegir__punto {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-punto, var(--borde-campo));
+}
+.elegir-opcion--prioridad .opcion-elegir--elegida {
+  box-shadow: inset 0 -4px 0 var(--color-punto, var(--opcion-color));
+}
+
+/* Filas: una por renglón, a todo el ancho, con la etiqueta en negrita y el texto chico abajo. */
+.elegir-opcion--filas .opcion-elegir {
+  justify-content: flex-start;
+  min-height: 56px;
+  text-align: left;
+}
+.elegir-opcion--filas .opcion-elegir__etiqueta { font-weight: 700; }
+
+.elegir-opcion:disabled .opcion-elegir,
+.elegir-opcion[disabled] .opcion-elegir { opacity: 0.65; cursor: not-allowed; }
+
+@media (prefers-reduced-motion: reduce) {
+  .opcion-elegir { transition: none; }
+}
+
+@media (max-width: 760px) {
+  .elegir-opcion--tarjetas .elegir-opcion__lista { grid-template-columns: repeat(2, 1fr); }
+  .elegir-opcion--pastillas .elegir-opcion__lista,
+  .elegir-opcion--prioridad .elegir-opcion__lista { grid-template-columns: repeat(2, 1fr); }
+}

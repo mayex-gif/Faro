@@ -1,14 +1,16 @@
 // Valores posibles de una OT (tienen que coincidir con los enums del backend)
-// y el texto que se le muestra al usuario.
+// y el texto que se le muestra al usuario. Además, las listas llevan datos de
+// presentación (ícono, ejemplo, ayuda, color) para dibujar las opciones como botones.
+// Los `valor` y las `etiqueta` no se tocan: los usan el backend, las tablas, los filtros y los reportes.
 
 export const TIPOS_TRABAJO = [
-  { valor: 'PODA', etiqueta: 'Poda' },
-  { valor: 'CORTE_DE_PASTO', etiqueta: 'Corte de pasto' },
-  { valor: 'PINTURA', etiqueta: 'Pintura' },
-  { valor: 'BACHEO', etiqueta: 'Bacheo' },
-  { valor: 'LIMPIEZA', etiqueta: 'Limpieza' },
-  { valor: 'ALUMBRADO', etiqueta: 'Alumbrado' },
-  { valor: 'OTRO', etiqueta: 'Otro' },
+  { valor: 'PODA', etiqueta: 'Poda', icono: 'poda', ejemplo: 'Árboles y ramas' },
+  { valor: 'CORTE_DE_PASTO', etiqueta: 'Corte de pasto', icono: 'pasto', ejemplo: 'Plazas, banquinas, canteros' },
+  { valor: 'PINTURA', etiqueta: 'Pintura', icono: 'pintura', ejemplo: 'Bancos, cordones, juegos' },
+  { valor: 'BACHEO', etiqueta: 'Bacheo', icono: 'bacheo', ejemplo: 'Pozos en calles' },
+  { valor: 'LIMPIEZA', etiqueta: 'Limpieza', icono: 'limpieza', ejemplo: 'Basura, yuyos, escombros' },
+  { valor: 'ALUMBRADO', etiqueta: 'Alumbrado', icono: 'luminaria', ejemplo: 'Luminarias apagadas o rotas' },
+  { valor: 'OTRO', etiqueta: 'Otro', icono: 'otro', ejemplo: 'Algo que no está en la lista' },
 ]
 
 export const ORIGENES = [
@@ -17,11 +19,14 @@ export const ORIGENES = [
   { valor: 'ORDEN_DIRECTA', etiqueta: 'Orden directa' },
 ]
 
+// OJO con `color`: es SOLO para un puntito o una barra decorativa, nunca para texto.
+// El gris de "Baja" (#81949D) sobre blanco da 3.15:1: alcanza para un objeto gráfico (mínimo 3:1)
+// pero no para texto (mínimo 4.5:1). La etiqueta siempre va en var(--texto).
 export const PRIORIDADES = [
-  { valor: 'BAJA', etiqueta: 'Baja' },
-  { valor: 'MEDIA', etiqueta: 'Media' },
-  { valor: 'ALTA', etiqueta: 'Alta' },
-  { valor: 'URGENTE', etiqueta: 'Urgente' },
+  { valor: 'BAJA', etiqueta: 'Baja', ayuda: 'Cuando haya tiempo', color: '#81949D' },
+  { valor: 'MEDIA', etiqueta: 'Media', ayuda: 'Esta semana', color: '#1B9FB5' },
+  { valor: 'ALTA', etiqueta: 'Alta', ayuda: 'En los próximos días', color: '#EA6A25' },
+  { valor: 'URGENTE', etiqueta: 'Urgente', ayuda: 'Hoy: hay riesgo para alguien', color: '#A52A27' },
 ]
 
 // Busca el texto para mostrar de un valor. Ej: etiqueta(TIPOS_TRABAJO, 'PODA') → 'Poda'
