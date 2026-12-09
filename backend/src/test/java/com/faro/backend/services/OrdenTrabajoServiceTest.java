@@ -15,6 +15,7 @@ import com.faro.backend.repositories.EstadoOrdenRepository;
 import com.faro.backend.repositories.OrdenTrabajoRepository;
 import com.faro.backend.repositories.PuntoInfraestructuraRepository;
 import com.faro.backend.repositories.TransicionEstadoRepository;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -24,8 +25,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -172,6 +177,95 @@ class OrdenTrabajoServiceTest {
         ArgumentCaptor<OrdenTrabajo> captor = ArgumentCaptor.forClass(OrdenTrabajo.class);
         verify(ordenRepository).save(captor.capture());
         assertSame(plaza, captor.getValue().getLugar()); // quedó atada al lugar correcto
+    }
+
+    // ===================== FECHA DE CREACIÓN (hora en que se cargó) =====================
+    // OJO: el repository es un mock, así que el @PrePersist NO corre. Cuando no hay que
+    // creerle al celular, lo único que se puede afirmar es que la orden se manda a guardar
+    // con fechaCreacion en null; después el @PrePersist le pone la del servidor.
+
+    private OrdenTrabajo ordenQueSeMandoAGuardar(Consumer<OrdenTrabajoService> alta) {
+        when(lugarRepository.findById(3L)).thenReturn(Optional.of(lugar(3L, "Plaza San Martín")));
+        EstadoOrden pendiente = new EstadoOrden("Pendiente", "#566A73", true, false, 1);
+        pendiente.setId(1L);
+        when(estadoRepository.findFirstByInicialTrue()).thenReturn(Optional.of(pendiente));
+        when(ordenRepository.save(any(OrdenTrabajo.class))).thenAnswer(invocacion -> {
+            OrdenTrabajo guardada = invocacion.getArgument(0);
+            guardada.setId(10L);
+            return guardada;
+        });
+
+        alta.accept(service);
+
+        ArgumentCaptor<OrdenTrabajo> captor = ArgumentCaptor.forClass(OrdenTrabajo.class);
+        verify(ordenRepository).save(captor.capture());
+        return captor.getValue();
+    }
+
+    @Test
+    void crear_conHechoEnDeAyer_guardaLaOrdenConLaFechaDeAyer() {
+        OffsetDateTime ayer = OffsetDateTime.now().minusDays(1);
+
+        OrdenTrabajo capturada = ordenQueSeMandoAGuardar(
+                s -> s.crear(pedido("Cortar pasto", 3L), ayer));
+
+        assertNotNull(capturada.getFechaCreacion());
+        assertEquals(LocalDateTime.ofInstant(ayer.toInstant(), ZoneId.systemDefault()),
+                capturada.getFechaCreacion());
+        assertTrue(capturada.getFechaCreacion().isBefore(LocalDateTime.now().minusHours(23)));
+    }
+
+    @Test
+    void crear_sinHechoEn_guardaLaOrdenSinFechaYLaPoneElPrePersist() {
+        // Con el repository mockeado el @PrePersist no corre: acá solo se prueba que
+        // no se inventó ninguna fecha; la del servidor la pone la base al persistir.
+        OrdenTrabajo capturada = ordenQueSeMandoAGuardar(
+                s -> s.crear(pedido("Cortar pasto", 3L), null));
+
+        assertNull(capturada.getFechaCreacion());
+    }
+
+    @Test
+    void crear_conHechoEnEnElFuturo_noLeCreeAlCelular() {
+        // Reloj del celular adelantado: una orden "del futuro" no tiene sentido.
+        // Igual que sin fecha: va a guardarse con null y el @PrePersist pone la del servidor.
+        OffsetDateTime enElFuturo = OffsetDateTime.now().plusDays(2);
+
+        OrdenTrabajo capturada = ordenQueSeMandoAGuardar(
+                s -> s.crear(pedido("Cortar pasto", 3L), enElFuturo));
+
+        assertNull(capturada.getFechaCreacion());
+    }
+
+    @Test
+    void crear_conUnSoloArgumento_seComportaComoAntesYNoPoneFecha() {
+        OrdenTrabajo capturada = ordenQueSeMandoAGuardar(
+                s -> s.crear(pedido("Cortar pasto", 3L)));
+
+        assertNull(capturada.getFechaCreacion());
+    }
+
+    @Test
+    void crear_conHechoEnEnOtroHuso_guardaElMismoInstanteEnLaHoraDelServidor() {
+        // El huso es +09:00 y NO -03:00 a propósito: esta máquina (y el servidor) están en -03:00,
+        // así que con -03:00 el test pasaría igual aunque la conversión estuviera mal
+        // (toLocalDateTime() da lo mismo que la conversión correcta). Con un huso lejano
+        // la diferencia se nota. No "simplificar" a -03:00.
+        OffsetDateTime hechoEn = OffsetDateTime.now(ZoneOffset.ofHours(9)).minusHours(5);
+
+        OrdenTrabajo capturada = ordenQueSeMandoAGuardar(
+                s -> s.crear(pedido("Cortar pasto", 3L), hechoEn));
+
+        // Lo esperado se calcula por otro camino que el de la implementación
+        assertEquals(LocalDateTime.ofInstant(hechoEn.toInstant(), ZoneId.systemDefault()),
+                capturada.getFechaCreacion());
+
+        // Y no se guardó la hora literal que mostraba la pantalla del celular.
+        // Si el servidor justo está en +09:00 ambas coinciden y la afirmación no tiene sentido.
+        Assumptions.assumeFalse(
+                ZoneId.systemDefault().getRules().getOffset(hechoEn.toInstant()).equals(ZoneOffset.ofHours(9)),
+                "El servidor está en +09:00: no se puede distinguir de la hora del celular");
+        assertNotEquals(hechoEn.toLocalDateTime(), capturada.getFechaCreacion());
     }
 
     @Test

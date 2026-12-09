@@ -426,6 +426,8 @@ class SincronizacionServiceTest {
         assertEquals(2L, anotada.getValue().getUsuarioId());
         assertEquals(15L, anotada.getValue().getOrdenId()); // queda anotado qué OT salió de esta comanda
         assertNull(anotada.getValue().getEstadoPedidoId());
+        // la hora del celular también queda en la operación, no solo en la orden
+        assertEquals(HECHO_EN, anotada.getValue().getHechoEn());
     }
 
     @Test
