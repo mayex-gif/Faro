@@ -68,14 +68,42 @@ export function textoGastoDelEvento(gastoReal, montoAproximado) {
   return `${gastado} (${cuanto} ${diferencia < 0 ? 'menos' : 'más'} de lo declarado)`
 }
 
-// Lo que se marcó en el pop-up de "Finalizar" (solo en ese evento): si el lugar volvió a funcionar y cuánto se gastó.
+// Pasa minutos a un texto corto para mostrar: "menos de un minuto", "45 min", "2 h 15 min", "3 días 4 h".
+// Devuelve null (no cadena vacía) si el dato no sirve (null, undefined, negativo, no numérico),
+// así quien la usa puede distinguir "no hay dato" y no mostrar nada. Los decimales se truncan.
+export function duracionLegible(minutos) {
+  if (typeof minutos !== 'number' || !Number.isFinite(minutos) || minutos < 0) return null
+  const total = Math.floor(minutos)
+  if (total < 1) return 'menos de un minuto'
+  if (total < 60) return `${total} min`
+  if (total < 1440) {
+    const horas = Math.floor(total / 60)
+    const resto = total % 60
+    return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`
+  }
+  const dias = Math.floor(total / 1440)
+  const horas = Math.floor((total % 1440) / 60)
+  const textoDias = dias === 1 ? '1 día' : `${dias} días`
+  return horas === 0 ? textoDias : `${textoDias} ${horas} h`
+}
+
+// Lo que se marcó en el pop-up de "Finalizar" (solo en ese evento): si el lugar volvió a funcionar y cuánto se gastó,
+// más dos tiempos que calcula el backend en el renglón de cierre.
 // Ej: "El lugar volvió a funcionar · Se gastó $ 15.000 ($ 5.000 menos de lo declarado)". Vacío si no hay nada de eso.
+// OJO: los dos tiempos NO son la "demora" de los reportes (planificado contra ejecutado, de CalculoDesvioService).
+// Son tres números distintos; por eso estos textos evitan esa palabra y se distinguen entre sí:
+//   minutosDeEspera  = desde que se registró la OT hasta que alguien empezó a trabajarla.
+//   minutosDeTrabajo = desde que empezaron a trabajarla hasta que se finalizó (null si se canceló).
 export function cierreDelEvento(evento) {
   if (evento?.tipo !== 'CAMBIO_ESTADO') return ''
   const partes = []
   if (evento.lugarFunciona === true) partes.push('El lugar volvió a funcionar')
   if (evento.lugarFunciona === false) partes.push('El lugar siguió fuera de servicio')
   if (evento.gastoReal != null) partes.push(textoGastoDelEvento(evento.gastoReal, evento.montoAproximado))
+  const espera = duracionLegible(evento.minutosDeEspera)
+  if (espera) partes.push(`Tardó ${espera} en atenderse`)
+  const trabajo = duracionLegible(evento.minutosDeTrabajo)
+  if (trabajo) partes.push(`El trabajo llevó ${trabajo}`)
   return partes.join(' · ')
 }
 
