@@ -399,3 +399,99 @@
   .formulario-secciones-nuevo { grid-template-columns: 1fr; }
   .bloque-orden--origen .elegir-opcion--pastillas .elegir-opcion__lista { grid-template-columns: 1fr; }
 }
+
+/* ---------- Nueva OT en el celular: una pregunta por pantalla (components/PasosOrden.jsx) ----------
+   Todo va dentro de @media (max-width: 760px), el mismo corte de useEsCelular. Además las clases ".pasos-orden*"
+   solo existen en ese componente, que solo se dibuja en el celular: la compu no se entera. */
+@media (max-width: 760px) {
+  /* El cuerpo del formulario pierde su relleno: PasosOrden maneja el suyo, y la barra de arriba va de borde a borde */
+  .formulario-cuerpo:has(> .pasos-orden) { padding: 0; }
+  .formulario-cuerpo:has(> .pasos-orden) > .mensaje { margin: 16px 16px 0; }
+  .pasos-orden .mensaje { margin: 0; }
+
+  /* Barra de arriba: naranja con texto oscuro (el blanco sobre este naranja da 3.19:1, no alcanza) */
+  .pasos-orden__barra {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: var(--radio) var(--radio) 0 0;
+    background: var(--formulario-crear);
+    color: var(--formulario-crear-texto);
+  }
+  .pasos-orden__titulo-barra { flex: 1; margin: 0; font-size: 16px; font-weight: 700; text-align: center; }
+  .pasos-orden__icono {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .pasos-orden__icono svg { width: 22px; height: 22px; }
+  /* Lugar vacío de un botón que no aparece: mantiene el ancho y el título queda siempre centrado */
+  .pasos-orden__icono-lugar { flex-shrink: 0; width: 44px; height: 44px; }
+
+  /* Barra de avance: el "2 de 4" de la barra de arriba ya dice lo mismo con palabras */
+  .pasos-orden__avance { height: 6px; background: var(--borde); }
+  .pasos-orden__avance-relleno { height: 100%; background: var(--formulario-crear-fuerte); transition: width 0.2s ease; }
+
+  .pasos-orden__paso { display: grid; gap: 16px; padding: 16px; align-content: start; }
+  .pasos-orden__paso .campos { gap: 16px; }
+  /* El título recibe el foco al cambiar de paso: se deja el contorno global de :focus-visible (no se anula) */
+  .pasos-orden__titulo { margin: 0; font-size: 20px; font-weight: 700; color: var(--texto); }
+
+  /* Botón principal fijo abajo, con su propio fondo para que el contenido no se vea detrás, y espacio extra
+     para la barra del celular. Sticky (y no fixed): no tapa nada y se queda dentro del formulario. */
+  .pasos-orden__pie {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 0 -16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--borde);
+    background: var(--blanco);
+  }
+  .pasos-orden__boton { width: 100%; }
+
+  /* Pantalla de revisar */
+  .pasos-orden__tarjeta { border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; background: var(--blanco); }
+  .pasos-orden__tarjeta-tipo,
+  .pasos-orden__fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+  .pasos-orden__tarjeta-tipo { background: var(--formulario-crear-tinte); }
+  .pasos-orden__fila { border-top: 1px solid var(--borde); }
+  .pasos-orden__tarjeta-tipo > div,
+  .pasos-orden__fila > div { display: flex; flex-direction: column; min-width: 0; }
+  .pasos-orden__dato-nombre { font-size: 12.5px; color: var(--texto-secundario); }
+  .pasos-orden__dato-valor { font-size: 15px; font-weight: 600; color: var(--texto); overflow-wrap: anywhere; }
+  .pasos-orden__fila .pasos-orden__dato-valor:not(strong) { font-weight: 400; }
+  .pasos-orden__cambiar {
+    flex-shrink: 0;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--enlace);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pasos-orden__avance-relleno { transition: none; }
+}

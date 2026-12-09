@@ -14,6 +14,8 @@ import { MODOS_UBICACION, callesOfrecidas, crucesDeLaCalle, pedidoDeUbicacion, u
 import SeccionRecurrencia from './SeccionRecurrencia'
 import ElegirOpcion from './ElegirOpcion'
 import EncabezadoFormulario from './EncabezadoFormulario'
+import PasosOrden from './PasosOrden'
+import useEsCelular from '../hooks/useEsCelular'
 import '../estilos-mantenimiento.css'
 import '../estilos-calles.css'
 import '../estilos-formularios.css'
@@ -65,6 +67,7 @@ const CAMPOS_VISIBLES = ['descripcion', 'tipo', 'origen', 'prioridad', 'lugarId'
 // - onVerProgramaciones: permite revisar las reglas si no se pudo confirmar un alta
 function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onCancelar, lugarInicial, ubicacionDelMapa, tipoInicial, programarInicial, onVerProgramaciones }) {
   const { usuario } = useSesion()
+  const esCelular = useEsCelular() // en el celular el formulario es una pregunta por pantalla (PasosOrden)
   const editando = ordenEditando != null
   const [datos, setDatos] = useState(() => {
     if (editando) return ordenAFormulario(ordenEditando)
@@ -118,7 +121,8 @@ function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onC
 
   // Al editar, o si ya viene el lugar elegido, el cursor arranca en la descripción
   useEffect(() => {
-    if (editando || lugarInicial != null) document.getElementById('descripcion').focus({ preventScroll: true })
+    // En el celular el campo puede no estar en pantalla (el formulario se muestra paso a paso): por eso el ?.
+    if (editando || lugarInicial != null) document.getElementById('descripcion')?.focus({ preventScroll: true })
   }, [editando, lugarInicial])
 
   function cambiar(evento) {
@@ -264,14 +268,15 @@ function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onC
   return (
     <form id="formulario-orden" className={editando ? 'panel formulario formulario-editando' : 'panel formulario'}
       onSubmit={enviar} noValidate aria-labelledby="titulo-formulario-orden" aria-busy={guardando}>
-      <EncabezadoFormulario
+      {/* En el celular, PasosOrden trae su propia barra con el título (con el mismo id): no se repite este encabezado */}
+      {!esCelular && <EncabezadoFormulario
         tipo="crear"
         icono="orden"
         titulo={editando ? `Editar orden #${ordenEditando.id}` : 'Nueva orden de trabajo'}
         ayuda={editando ? 'Cambiá lo que haga falta y guardá.' : 'Pedir un trabajo · tocá una opción en cada bloque'}
         etiqueta={editando ? 'En edición' : undefined}
         idTitulo="titulo-formulario-orden"
-      />
+      />}
 
       <fieldset className="formulario-cuerpo" disabled={guardando || guardadoIncierto}>
         <legend className="solo-lectores">Datos de la orden de trabajo</legend>
@@ -287,6 +292,17 @@ function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onC
           </p>
         )}
 
+        {esCelular ? (
+          <PasosOrden
+            datos={datos} errores={errores} setErrores={setErrores} cambiar={cambiar} validar={validar}
+            lugares={lugares} errorLugares={errorLugares} sinLugares={sinLugares} guardando={guardando}
+            guardadoIncierto={guardadoIncierto} conConexion={conConexion} editando={editando} ordenEditando={ordenEditando}
+            error={error} onCancelar={onCancelar} accesibilidad={accesibilidad} mensajeCampo={mensajeCampo}
+            idTitulo="titulo-formulario-orden"
+            ubicacion={{ esLugarCalle, lugarSeleccionado, modoUbicacion, conTramo, callesParaTramo, tramoDeLasCalles, cruces }}
+            programacion={{ puedeProgramar, repite, recurrencia, cambiarRecurrencia, errorEnMasOpciones }}
+          />
+        ) : (
         <div className="formulario-secciones-nuevo">
           {/* ---------- Columna izquierda: qué hay que hacer ---------- */}
           <div className="columna-formulario">
@@ -435,6 +451,7 @@ function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onC
             </details>
           </div>
         </div>
+        )}
 
         {editando && ordenEditando.reglaMantenimientoId != null && <p className="mensaje mensaje-informacion">
           Estás editando esta OT. La frecuencia y las próximas órdenes se gestionan desde Mantenimiento periódico.
@@ -443,7 +460,11 @@ function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onC
         {error && <p className="mensaje mensaje-error" role="alert">{error}</p>}
       </fieldset>
 
-      <div className="formulario-pie">
+      {/* En el celular el botón de enviar vive en PasosOrden; acá solo queda el acceso a revisar programaciones */}
+      {esCelular && guardadoIncierto && <div className="formulario-pie">
+        <button type="button" className="boton boton-secundario" onClick={onVerProgramaciones}>Revisar programaciones</button>
+      </div>}
+      {!esCelular && <div className="formulario-pie">
         <p className="ayuda-campo"><span aria-hidden="true">*</span> Campos obligatorios</p>
         <p className="resumen-orden" aria-live="polite">{editando ? 'Vas a guardar:' : 'Vas a crear:'} <strong>{resumenDeLaOrden(datos, lugares)}</strong></p>
         <div className="botones">
@@ -460,7 +481,7 @@ function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onC
             {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : repite ? 'Guardar programación' : 'Crear la orden'}
           </button>
         </div>
-      </div>
+      </div>}
     </form>
   )
 }
