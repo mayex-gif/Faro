@@ -127,8 +127,10 @@ public class SincronizacionService {
         }
         try {
             // Las reglas de siempre (permisos, caminos entre estados) y el evento de la ficha
-            // (con la casilla "El lugar quedó funcionando" y el gasto total, si es un cierre)
-            return ordenService.cambiarEstado(pedido.ordenId(), pedido.comoPedido(), usuario);
+            // (con la casilla "El lugar quedó funcionando" y el gasto total, si es un cierre).
+            // Con la hora en que se tocó el botón en el celular, no con la de ahora: el cierre
+            // hecho a las 10 en un barrio sin señal que llega a las 18 queda a las 10.
+            return ordenService.cambiarEstado(pedido.ordenId(), pedido.comoPedido(), usuario, pedido.hechoEn());
         } catch (RecursoNoEncontradoException e) {
             throw new ConflictoSincronizacionException(Motivo.DATO_NO_EXISTE,
                     e.getMessage() + ": tu cambio no se aplicó.", actualId, actualNombre, false);

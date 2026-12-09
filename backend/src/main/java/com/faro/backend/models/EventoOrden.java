@@ -65,7 +65,11 @@ public class EventoOrden {
     // Se ejecuta solo, justo antes de guardar el evento: le pone la fecha y hora de ese momento
     @PrePersist
     void alRegistrar() {
-        fecha = LocalDateTime.now();
+        // Si ya trae la hora real en que se hizo (un cambio hecho sin señal), se respeta.
+        // Es la misma idea que OrdenTrabajo.alCrear() con la fecha de creación.
+        if (fecha == null) {
+            fecha = LocalDateTime.now();
+        }
     }
 
     // JPA necesita un constructor vacío para poder armar el objeto cuando lee de la base
@@ -90,6 +94,21 @@ public class EventoOrden {
     }
 
     /**
+     * El mismo cambio de estado, pero con la hora real en que se hizo. La usa el camino sin señal:
+     * el renglón de la bitácora tiene que decir cuándo se tocó el botón, no cuándo volvió el
+     * internet. Si "cuando" viene null, la pone alRegistrar() con la hora del servidor.
+     *
+     * La fecha se pone acá, en la fábrica, y NO con setFecha, que sigue siendo solo para los tests:
+     * un renglón de la bitácora se arma con su fecha y después ya no se cambia.
+     */
+    public static EventoOrden cambioDeEstado(OrdenTrabajo orden, EstadoOrden anterior, EstadoOrden nuevo,
+                                             LocalDateTime cuando) {
+        EventoOrden evento = cambioDeEstado(orden, anterior, nuevo);
+        evento.fecha = cuando;
+        return evento;
+    }
+
+    /**
      * La OT se FINALIZÓ: además del cambio de estado, se anota lo que dijo el pop-up de "Finalizar"
      * (cuánto se gastó en total y si el lugar volvió a funcionar), para mostrarlo en la ficha del lugar.
      */
@@ -98,6 +117,14 @@ public class EventoOrden {
         EventoOrden evento = cambioDeEstado(orden, anterior, nuevo);
         evento.gastoReal = gastoReal;
         evento.lugarFunciona = lugarFunciona;
+        return evento;
+    }
+
+    /** La misma finalización, con la hora real en que se hizo (ver cambioDeEstado de cuatro datos). */
+    public static EventoOrden finalizacion(OrdenTrabajo orden, EstadoOrden anterior, EstadoOrden nuevo,
+                                           BigDecimal gastoReal, Boolean lugarFunciona, LocalDateTime cuando) {
+        EventoOrden evento = finalizacion(orden, anterior, nuevo, gastoReal, lugarFunciona);
+        evento.fecha = cuando;
         return evento;
     }
 

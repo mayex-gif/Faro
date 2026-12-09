@@ -138,7 +138,7 @@ class SincronizacionServiceTest {
     void unCambioNuevoSeAnotaYSeAplica() {
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(PLANIFICADA, 1L);
-        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), capataz)).thenReturn(orden(7L, "En curso"));
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), capataz, HECHO_EN)).thenReturn(orden(7L, "En curso"));
 
         OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, A_EN_CURSO, capataz);
 
@@ -166,7 +166,7 @@ class SincronizacionServiceTest {
         OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, A_EN_CURSO, capataz);
 
         assertEquals("En curso", resultado.estadoNombre()); // responde cómo quedó la OT
-        verify(ordenService, never()).cambiarEstado(any(), any(), any()); // pero no la vuelve a cambiar
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any()); // pero no la vuelve a cambiar
         verify(operacionRepository, never()).saveAndFlush(any());
     }
 
@@ -179,7 +179,7 @@ class SincronizacionServiceTest {
                 () -> service.cambiarEstado(COMANDA, A_EN_CURSO, capataz));
 
         assertEquals("Ese número de operación ya se usó para otro cambio", error.getMessage());
-        verify(ordenService, never()).cambiarEstado(any(), any(), any());
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any());
         verify(ordenService, never()).obtener(any());
     }
 
@@ -189,7 +189,7 @@ class SincronizacionServiceTest {
                 OperacionSincronizada.cambioDeEstado(COMANDA, 5L, 8L, 3L, 2L, HECHO_EN)));
 
         assertThrows(OperacionNoPermitidaException.class, () -> service.cambiarEstado(COMANDA, A_EN_CURSO, capataz));
-        verify(ordenService, never()).cambiarEstado(any(), any(), any());
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any());
     }
 
     @Test
@@ -203,7 +203,7 @@ class SincronizacionServiceTest {
         OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, A_EN_CURSO, capataz);
 
         assertEquals("En curso", resultado.estadoNombre());
-        verify(ordenService, never()).cambiarEstado(any(), any(), any());
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any());
     }
 
     @Test
@@ -232,7 +232,7 @@ class SincronizacionServiceTest {
         assertEquals(1L, conflicto.getEstadoActualId());
         assertEquals("Pendiente", conflicto.getEstadoActual());
         assertTrue(conflicto.isSePuedeAplicar());
-        verify(ordenService, never()).cambiarEstado(any(), any(), any()); // no pisa lo que hizo el otro
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any()); // no pisa lo que hizo el otro
         verify(manejadorTransacciones).rollback(any());
         OperacionSincronizada anotada = conflictoAnotado(); // pero queda registrado
         assertEquals("ESTADO_CAMBIADO", anotada.getMotivo());
@@ -263,7 +263,7 @@ class SincronizacionServiceTest {
         assertEquals(Motivo.ORDEN_CERRADA, conflicto.getMotivo());
         assertEquals("Mientras no tenías señal, la OT #7 pasó a Finalizada: tu cambio no se aplicó.", conflicto.getMessage());
         assertFalse(conflicto.isSePuedeAplicar());
-        verify(ordenService, never()).cambiarEstado(any(), any(), any());
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any());
         assertEquals("ORDEN_CERRADA", conflictoAnotado().getMotivo());
     }
 
@@ -276,7 +276,7 @@ class SincronizacionServiceTest {
         OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, A_EN_CURSO, capataz);
 
         assertEquals("En curso", resultado.estadoNombre());
-        verify(ordenService, never()).cambiarEstado(any(), any(), any()); // no se anota otro evento en la ficha
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any()); // no se anota otro evento en la ficha
         verify(manejadorTransacciones).commit(any());
         verify(operacionRepository, never()).save(any());
     }
@@ -292,7 +292,7 @@ class SincronizacionServiceTest {
         assertEquals(Motivo.OTRA_CUADRILLA, conflicto.getMotivo());
         assertEquals("Mientras no tenías señal, la OT #7 pasó a otra cuadrilla: tu cambio no se aplicó.", conflicto.getMessage());
         assertFalse(conflicto.isSePuedeAplicar());
-        verify(ordenService, never()).cambiarEstado(any(), any(), any());
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any());
     }
 
     @Test
@@ -302,7 +302,7 @@ class SincronizacionServiceTest {
         encargado.setId(1L);
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(PLANIFICADA, 2L);
-        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), encargado)).thenReturn(orden(7L, "En curso"));
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), encargado, HECHO_EN)).thenReturn(orden(7L, "En curso"));
 
         assertEquals("En curso", service.cambiarEstado(COMANDA, A_EN_CURSO, encargado).estadoNombre());
     }
@@ -325,7 +325,7 @@ class SincronizacionServiceTest {
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(PENDIENTE, 1L);
         CambioEstadoSinSenalDTO sinAnterior = new CambioEstadoSinSenalDTO(7L, 3L, null, HECHO_EN);
-        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), capataz)).thenReturn(orden(7L, "En curso"));
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), capataz, HECHO_EN)).thenReturn(orden(7L, "En curso"));
 
         assertEquals("En curso", service.cambiarEstado(COMANDA, sinAnterior, capataz).estadoNombre());
     }
@@ -334,7 +334,7 @@ class SincronizacionServiceTest {
     void siNoHayCaminoEntreLosEstadosEsUnConflictoYSeDeshaceTodo() {
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(PLANIFICADA, 1L);
-        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), capataz))
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), capataz, HECHO_EN))
                 .thenThrow(new OperacionNoPermitidaException("No se puede pasar una orden de Planificada a En curso"));
 
         ConflictoSincronizacionException conflicto = assertThrows(ConflictoSincronizacionException.class,
@@ -353,7 +353,7 @@ class SincronizacionServiceTest {
     void siElEstadoPedidoYaNoExisteEsUnConflicto() {
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(PLANIFICADA, 1L);
-        when(ordenService.cambiarEstado(any(), any(), any())).thenThrow(new RecursoNoEncontradoException("Estado no encontrado"));
+        when(ordenService.cambiarEstado(any(), any(), any(), any())).thenThrow(new RecursoNoEncontradoException("Estado no encontrado"));
 
         ConflictoSincronizacionException conflicto = assertThrows(ConflictoSincronizacionException.class,
                 () -> service.cambiarEstado(COMANDA, A_EN_CURSO, capataz));
@@ -366,7 +366,7 @@ class SincronizacionServiceTest {
     void siLaPersonaYaNoTienePermisoEsUnConflicto() {
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(PLANIFICADA, 1L);
-        when(ordenService.cambiarEstado(any(), any(), any()))
+        when(ordenService.cambiarEstado(any(), any(), any(), any()))
                 .thenThrow(new SinPermisoException("Tu rol no puede cambiar el estado de las órdenes"));
 
         ConflictoSincronizacionException conflicto = assertThrows(ConflictoSincronizacionException.class,
@@ -392,7 +392,7 @@ class SincronizacionServiceTest {
         assertEquals("Pendiente", segundo.getEstadoActual());
         assertTrue(segundo.isSePuedeAplicar());
         verifyNoInteractions(ordenRepository);
-        verify(ordenService, never()).cambiarEstado(any(), any(), any());
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any());
     }
 
     @Test
@@ -504,7 +504,7 @@ class SincronizacionServiceTest {
                 new java.math.BigDecimal("15000"), null);
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(EN_CURSO, 1L);
-        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(4L, true, new java.math.BigDecimal("15000")), capataz))
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(4L, true, new java.math.BigDecimal("15000")), capataz, HECHO_EN))
                 .thenReturn(orden(7L, "Finalizada"));
 
         OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, aFinalizada, capataz);
@@ -519,7 +519,7 @@ class SincronizacionServiceTest {
                 null, new java.math.BigDecimal("2500"));
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(EN_CURSO, 1L);
-        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(4L, true, null, new java.math.BigDecimal("2500")), capataz))
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(4L, true, null, new java.math.BigDecimal("2500")), capataz, HECHO_EN))
                 .thenReturn(orden(7L, "Finalizada"));
 
         OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, aFinalizada, capataz);
@@ -531,7 +531,7 @@ class SincronizacionServiceTest {
     void unaComandaViejaSinLosDatosDelPopUpSeAplicaComoAntes() {
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(EN_CURSO, 1L);
-        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(4L, null, null), capataz))
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(4L, null, null), capataz, HECHO_EN))
                 .thenReturn(orden(7L, "Finalizada"));
 
         OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN), capataz);
@@ -550,7 +550,7 @@ class SincronizacionServiceTest {
                 new java.math.BigDecimal("15000"), null), capataz);
 
         assertEquals(new java.math.BigDecimal("15000"), orden.getGastoReal());
-        verify(ordenService, never()).cambiarEstado(any(), any(), any()); // no se anota otro evento en la ficha
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any()); // no se anota otro evento en la ficha
         verify(operacionRepository, never()).save(any()); // no es un conflicto
     }
 
