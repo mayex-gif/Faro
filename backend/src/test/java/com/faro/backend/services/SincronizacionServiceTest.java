@@ -591,4 +591,38 @@ class SincronizacionServiceTest {
 
         assertNull(orden.getGastoReal());
     }
+
+    // ===================== La hora en que terminó el trabajo (terminadoEn) =====================
+    // Que hechoEn llegue como cuarto argumento de ordenService.cambiarEstado ya está cubierto:
+    // los stubs de arriba piden HECHO_EN exacto y, con stubs estrictos, otro valor haría fallar el test.
+
+    @Test
+    void unaComandaConTerminadoEnLoPasaEnElPedido() {
+        OffsetDateTime terminadoEn = HECHO_EN.minusHours(4);
+        CambioEstadoSinSenalDTO aFinalizada = new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN, null, null, null, terminadoEn);
+
+        assertEquals(terminadoEn, aFinalizada.comoPedido().terminadoEn());
+        assertEquals(new CambioEstadoRequestDTO(4L, null, null, null, terminadoEn), aFinalizada.comoPedido());
+    }
+
+    @Test
+    void unaComandaViejaPasaTerminadoEnEnNull() {
+        // Constructor de compatibilidad: las comandas que ya esperan en un celular no traen el campo
+        assertNull(new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN).comoPedido().terminadoEn());
+        assertNull(new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN, true, null, null).comoPedido().terminadoEn());
+    }
+
+    @Test
+    void elTerminadoEnDeLaComandaLlegaAlServiceDeOrdenes() {
+        OffsetDateTime terminadoEn = HECHO_EN.minusHours(4);
+        when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
+        enElServidor(EN_CURSO, 1L);
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(4L, null, null, null, terminadoEn), capataz, HECHO_EN))
+                .thenReturn(orden(7L, "Finalizada"));
+
+        OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA,
+                new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN, null, null, null, terminadoEn), capataz);
+
+        assertEquals("Finalizada", resultado.estadoNombre());
+    }
 }
