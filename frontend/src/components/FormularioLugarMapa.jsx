@@ -1,10 +1,13 @@
 import { useRef, useState } from 'react'
 import { crearPunto } from '../api/infraestructura'
 import ElegirAntiguedad from './ElegirAntiguedad'
+import ElegirOpcion from './ElegirOpcion'
+import EncabezadoFormulario from './EncabezadoFormulario'
 import Icono from './Icono'
 import { TIPOS_LUGAR, estadoParaGuardar } from '../utils/lugares'
 import { FALTA_ANTIGUEDAD, antiguedadParaGuardar, faltaAntiguedad, preguntaAntiguedad } from '../utils/luminarias'
 import { puntoEnLaZona, redondearCoordenada } from '../utils/zona'
+import '../estilos-formularios.css'
 
 // Los textos del formulario según el tipo elegido desde cualquier pestaña.
 const TEXTOS = {
@@ -15,6 +18,9 @@ const TEXTOS = {
   general: { el: 'el lugar', agregar: 'Agregar un lugar', nuevo: 'Lugar nuevo', datos: 'Datos del lugar nuevo',
     ejemplo: 'Plaza San Martín', registrar: 'Registrar lugar' },
 }
+
+// Ícono de cada tipo para las tarjetas (ElegirOpcion espera { valor, etiqueta, icono }).
+const ICONOS_TIPO = { LUMINARIA: 'luminaria', CALLE: 'calle', ESPACIO_VERDE: 'espacioVerde' }
 
 function FormularioLugarMapa({ tipo, puntos, geometria, onCambiarTipo, onDeshacerPunto, onGuardado, onCancelar,
   tipos, permitirAFuturo = false, aFuturo = false }) {
@@ -85,24 +91,23 @@ function FormularioLugarMapa({ tipo, puntos, geometria, onCambiarTipo, onDeshace
 
   return (
     <section className="panel-lugar formulario-lugar-mapa" aria-labelledby="titulo-lugar-nuevo">
-      <div className="panel-lugar-cabecera">
-        <div className="panel-lugar-datos">
-          <p className="panel-lugar-tipo">{textos.agregar}</p>
-          <h2 id="titulo-lugar-nuevo">{textos.nuevo}</h2>
-        </div>
-        <button type="button" className="boton-cerrar" onClick={onCancelar} disabled={guardando}
+      <EncabezadoFormulario
+        tipo="lugar"
+        icono="lugar"
+        titulo={textos.nuevo}
+        ayuda={textos.agregar}
+        idTitulo="titulo-lugar-nuevo"
+        accion={<button type="button" className="boton-cerrar" onClick={onCancelar} disabled={guardando}
           aria-label={`Cancelar y no agregar ${textos.el}`}>
           <Icono nombre="cerrar" />
-        </button>
-      </div>
+        </button>}
+      />
 
       <form className="panel-lugar-seccion" onSubmit={enviar} noValidate aria-busy={guardando}>
         {tipos.length > 1 && <div className="campo">
-          <label htmlFor="lugar-nuevo-tipo">¿Qué querés registrar?</label>
-          <select id="lugar-nuevo-tipo" value={tipo} onChange={elegirTipo} disabled={guardando}
-            aria-describedby="ayuda-lugar-nuevo-tipo">
-            {tipos.map((valor) => <option key={valor} value={valor}>{TIPOS_LUGAR[valor]}</option>)}
-          </select>
+          <ElegirOpcion nombre="tipo" leyenda="¿Qué querés registrar?" variante="tarjetas" color="lugar"
+            opciones={tipos.map((valor) => ({ valor, etiqueta: TIPOS_LUGAR[valor], icono: ICONOS_TIPO[valor] }))}
+            valor={tipo} onCambiar={elegirTipo} deshabilitado={guardando} idAyuda="ayuda-lugar-nuevo-tipo" />
           <p className="ayuda-campo" id="ayuda-lugar-nuevo-tipo">
             Lugar: una plaza o un espacio verde (se marca su contorno).
             {tipos.includes('CALLE') && ' Si elegís Calle, el mapa pasa a la pestaña Calles.'}
@@ -151,7 +156,7 @@ function FormularioLugarMapa({ tipo, puntos, geometria, onCambiarTipo, onDeshace
         {error && <p className="mensaje mensaje-error" role="alert">{error}</p>}
         <div className="botones">
           <button type="button" className="boton boton-secundario" onClick={onCancelar} disabled={guardando}>Cancelar</button>
-          <button type="submit" className="boton boton-primario" disabled={guardando || !geometriaLista}>
+          <button type="submit" className="boton-formulario boton-formulario--lugar" disabled={guardando || !geometriaLista}>
             <Icono nombre="guardar" />{guardando ? 'Guardando…' : textos.registrar}
           </button>
         </div>

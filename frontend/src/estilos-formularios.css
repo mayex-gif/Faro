@@ -495,3 +495,57 @@
 @media (prefers-reduced-motion: reduce) {
   .pasos-orden__avance-relleno { transition: none; }
 }
+
+/* ---------- Paso 6: el resto de los formularios ---------- */
+
+/* Acción del encabezado (por ejemplo, el botón de cerrar del panel del mapa): al extremo derecho de la franja. */
+.encabezado-formulario__accion { display: flex; align-items: center; flex-shrink: 0; margin-left: auto; }
+.titulo-formulario, .encabezado-formulario__ayuda { overflow-wrap: anywhere; }
+
+/* Dentro de un .panel (usuarios, reglas, lugares de Infraestructura): la franja pisa el borde de arriba y no redondea abajo */
+.panel > .encabezado-formulario { border-radius: var(--radio) var(--radio) 0 0; }
+
+/* Dentro del panel del mapa: va de borde a borde, sin esquinas, y no se achica si el panel es bajo */
+.panel-lugar > .encabezado-formulario { flex-shrink: 0; border-radius: 0; padding: 16px 20px; }
+
+/* Dentro del pop-up de Cancelar: ocupa todo el ancho de la ventana (que ya recorta las esquinas). Tamaño del título que
+   tenía el pop-up (1.25rem) y sin recuadro cuando useDialogo le manda el foco (el título no es tabulable: solo recibe foco por código). */
+.popup-cierre .encabezado-formulario { border-radius: 0; }
+.popup-cierre .encabezado-formulario .titulo-formulario { font-size: 1.25rem; }
+.popup-cierre .encabezado-formulario .titulo-formulario:focus { outline: none; }
+
+/* ElegirAntiguedad con aspecto de pastillas (el JSX no cambia: sigue con sus radios, ids y names).
+   Doble clase para ganarle a estilos-luminarias.css sin depender del orden de los imports. */
+.elegir-antiguedad {
+  --opcion-color: var(--formulario-lugar);
+  --opcion-tinte: var(--formulario-lugar-tinte);
+  --opcion-fuerte: var(--formulario-lugar-fuerte);
+}
+.elegir-antiguedad .opcion-antiguedad {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: #F8FAFB;
+  color: var(--texto);
+  font-size: 15px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.elegir-antiguedad .opcion-antiguedad:hover { border-color: var(--borde-campo); }
+.elegir-antiguedad .opcion-antiguedad-marcada {
+  padding: 7px 15px;
+  border: 2px solid var(--opcion-color);
+  background: var(--opcion-tinte);
+}
+.elegir-antiguedad .opcion-antiguedad-marcada::after { color: var(--opcion-fuerte); }
+.elegir-antiguedad .opcion-antiguedad:has(input[aria-invalid="true"]):not(.opcion-antiguedad-marcada) { border-color: var(--error); }
+.elegir-antiguedad .opcion-antiguedad strong { font-size: 15px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .elegir-antiguedad .opcion-antiguedad { transition: none; }
+}
+
+@media (max-width: 760px) {
+  .panel-lugar > .encabezado-formulario { padding: 14px 16px; }
+}

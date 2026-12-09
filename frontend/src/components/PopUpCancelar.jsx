@@ -2,8 +2,10 @@ import { useId, useRef, useState } from 'react'
 import { useDialogo } from '../hooks/useDialogo'
 import { nuevoNumero } from '../offline/datosCola'
 import { MAX_MOTIVO, armarCancelacion, hayErrores } from '../utils/cierreOrden'
+import EncabezadoFormulario from './EncabezadoFormulario'
 import Icono from './Icono'
 import '../estilos-cierre.css'
+import '../estilos-formularios.css'
 
 // El pop-up chico que sale al tocar "Cancelar" una OT (Trabajos o Mis tareas). Solo pide un motivo, opcional:
 // si se escribe, se guarda como comentario de la OT ("Motivo de la cancelación: …"). Sin casilla, sin gasto, sin fotos.
@@ -35,12 +37,14 @@ function PopUpCancelar({ orden, estado, enviando = false, error = '', onConfirma
     <div className="popup-cierre popup-cierre-chico">
       <form ref={ventana} className="popup-ventana popup-chico" role="dialog" aria-modal="true"
         aria-labelledby={`${id}-titulo`} aria-describedby={`${id}-ayuda`} onSubmit={cancelar} aria-busy={enviando} noValidate>
-        <header className="popup-encabezado">
-          <span className="numero-orden">OT #{orden.id}</span>
-          <h2 id={`${id}-titulo`} tabIndex={-1}>¿Cancelar este trabajo?</h2>
-          <p className="popup-orden">{orden.descripcion}</p>
-          <p className="tarea-lugar"><Icono nombre="lugar" />{orden.lugarNombre}</p>
-        </header>
+        <EncabezadoFormulario
+          tipo="cancelar"
+          icono="cerrar"
+          titulo="¿Cancelar este trabajo?"
+          ayuda={`${orden.descripcion} · ${orden.lugarNombre}`}
+          etiqueta={`OT #${orden.id}`}
+          idTitulo={`${id}-titulo`}
+        />
 
         <div className="popup-cuerpo">
           <p id={`${id}-ayuda`} className="popup-ayuda">
@@ -68,9 +72,9 @@ function PopUpCancelar({ orden, estado, enviando = false, error = '', onConfirma
           <button type="button" className="boton boton-secundario" onClick={onCerrar} disabled={enviando}>
             <Icono nombre="volver" />Volver
           </button>
-          <button type="submit" className="boton boton-cancelar-ot" disabled={enviando}>
+          <button type="submit" className="boton-formulario boton-formulario--cancelar" disabled={enviando}>
             {enviando ? <span className="indicador-carga" aria-hidden="true" /> : <Icono nombre="cerrar" />}
-            {enviando ? 'Cancelando…' : 'Cancelar la OT'}
+            {enviando ? 'Cancelando…' : 'Cancelar la orden'}
           </button>
         </footer>
       </form>

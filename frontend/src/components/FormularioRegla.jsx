@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { modificarRegla } from '../api/mantenimiento'
+import ElegirOpcion from './ElegirOpcion'
+import EncabezadoFormulario from './EncabezadoFormulario'
 import Icono from './Icono'
 import CamposRecurrencia from './CamposRecurrencia'
 import {
   PRIORIDADES, TIPOS_TRABAJO, formularioDesde, pedidoDesde, validarFormulario,
 } from '../utils/mantenimiento'
+import '../estilos-formularios.css'
 
 // Edita una programación existente. Las nuevas se configuran desde el formulario de OT.
 function FormularioRegla({ reglaEditando, lugares, cuadrillas, onGuardado, onCancelar }) {
@@ -55,16 +58,14 @@ function FormularioRegla({ reglaEditando, lugares, cuadrillas, onGuardado, onCan
   return (
     <form id="formulario-regla" className="panel formulario formulario-editando"
       onSubmit={enviar} aria-labelledby="titulo-formulario-regla" aria-busy={guardando} noValidate>
-      <div className="panel-encabezado">
-        <div className="titulo-con-icono">
-          <span className="icono-panel"><Icono nombre="editar" /></span>
-          <div>
-            <h2 id="titulo-formulario-regla">Editar programación</h2>
-            <p>Estás modificando: {reglaEditando.titulo}. Las OT ya generadas conservan sus datos.</p>
-          </div>
-        </div>
-        <span className="etiqueta-edicion">En edición</span>
-      </div>
+      <EncabezadoFormulario
+        tipo="crear"
+        icono="mantenimiento"
+        titulo="Editar programación"
+        ayuda={`Estás modificando: ${reglaEditando.titulo}. Las OT ya generadas conservan sus datos.`}
+        etiqueta="En edición"
+        idTitulo="titulo-formulario-regla"
+      />
 
       <fieldset className="formulario-cuerpo" disabled={guardando}>
         <legend className="solo-lectores">Datos de la regla</legend>
@@ -81,21 +82,14 @@ function FormularioRegla({ reglaEditando, lugares, cuadrillas, onGuardado, onCan
               maxLength={500} {...marcaError('descripcion')} />
             <ErrorCampo campo="descripcion" mensaje={errores.descripcion} />
           </div>
-          <div className="campo">
-            <label htmlFor="regla-tipo">Tipo de trabajo <span aria-hidden="true">*</span></label>
-            <select id="regla-tipo" name="tipoTrabajo" value={datos.tipoTrabajo} onChange={cambiar} required {...marcaError('tipoTrabajo')}>
-              <option value="">Elegí el tipo</option>
-              {TIPOS_TRABAJO.map((t) => <option key={t.valor} value={t.valor}>{t.etiqueta}</option>)}
-            </select>
-            <ErrorCampo campo="tipoTrabajo" mensaje={errores.tipoTrabajo} />
+          {/* Los errores de estos dos grupos los dibuja ElegirOpcion (ids "error-tipoTrabajo" y "error-prioridad"). */}
+          <div className="campo campo-ancho">
+            <ElegirOpcion nombre="tipoTrabajo" leyenda="Tipo de trabajo" variante="tarjetas" obligatorio
+              opciones={TIPOS_TRABAJO} valor={datos.tipoTrabajo} onCambiar={cambiar} error={errores.tipoTrabajo} />
           </div>
-          <div className="campo">
-            <label htmlFor="regla-prioridad">Prioridad <span aria-hidden="true">*</span></label>
-            <select id="regla-prioridad" name="prioridad" value={datos.prioridad} onChange={cambiar} required {...marcaError('prioridad')}>
-              <option value="">Elegí la prioridad</option>
-              {PRIORIDADES.map((p) => <option key={p.valor} value={p.valor}>{p.etiqueta}</option>)}
-            </select>
-            <ErrorCampo campo="prioridad" mensaje={errores.prioridad} />
+          <div className="campo campo-ancho">
+            <ElegirOpcion nombre="prioridad" leyenda="Prioridad" variante="prioridad" obligatorio
+              opciones={PRIORIDADES} valor={datos.prioridad} onCambiar={cambiar} error={errores.prioridad} />
           </div>
           <div className="campo">
             <label htmlFor="regla-lugar">Lugar <span aria-hidden="true">*</span></label>
@@ -130,7 +124,7 @@ function FormularioRegla({ reglaEditando, lugares, cuadrillas, onGuardado, onCan
           <button type="button" className="boton boton-secundario" onClick={onCancelar} disabled={guardando}>
             Cancelar edición
           </button>
-          <button type="submit" className="boton boton-primario" disabled={guardando}>
+          <button type="submit" className="boton-formulario boton-formulario--crear" disabled={guardando}>
             <Icono nombre="guardar" />
             {guardando ? 'Guardando…' : 'Guardar cambios'}
           </button>
