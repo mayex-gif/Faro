@@ -209,7 +209,9 @@ public class MotorMantenimientoService {
                 orden.getFechaFinalizacion(),
                 orden.getReglaMantenimiento() != null ? orden.getReglaMantenimiento().getId() : null,
                 orden.getCalleEntre1(), orden.getCalleEntre2(), orden.getAltura(), orden.getMontoAproximado(),
-                orden.getTramo()
+                orden.getTramo(),
+                orden.getGastoReal(),
+                orden.getRecibidaEn()
         );
     }
 }

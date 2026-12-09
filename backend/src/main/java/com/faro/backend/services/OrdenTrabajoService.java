@@ -450,7 +450,8 @@ public class OrdenTrabajoService {
                 orden.getReglaMantenimiento() != null ? orden.getReglaMantenimiento().getId() : null,
                 orden.getCalleEntre1(), orden.getCalleEntre2(), orden.getAltura(), orden.getMontoAproximado(),
                 orden.getTramo(),
-                orden.getGastoReal()
+                orden.getGastoReal(),
+                orden.getRecibidaEn()
         );
     }
 }
