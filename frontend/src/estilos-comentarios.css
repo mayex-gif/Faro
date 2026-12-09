@@ -56,6 +56,7 @@
 .hoja-comentarios .hoja-contenido { display: grid; align-content: start; gap: 16px; width: min(100%, 560px); height: 100%; overflow-y: auto; padding: 20px; background: var(--blanco); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.15); }
 .hoja-comentarios .hoja-encabezado { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .hoja-comentarios .hoja-encabezado h2 { font-size: 1.125rem; overflow-wrap: anywhere; }
+.hoja-comentarios .orden-sin-senal { margin: 4px 0 0; color: var(--texto-secundario); font-size: 0.8125rem; }
 
 /* Dentro de la tarjeta de tarea (Mis tareas) */
 .tarea-comentarios summary { display: flex; align-items: center; gap: 6px; min-height: 44px; color: var(--enlace); font-size: 0.875rem; font-weight: 650; cursor: pointer; }

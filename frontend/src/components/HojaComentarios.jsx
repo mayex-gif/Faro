@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react'
 import Icono from './Icono'
 import PanelComentarios from './PanelComentarios'
+import { formatearFecha, sincronizacionDemorada } from '../utils/ordenesTrabajo'
 
 // Hoja que se abre al costado (en el celular, a pantalla completa) con el muro de una OT. La usa Trabajos.
 // Se cierra con "Cerrar", tocando afuera o con Escape.
 // Props: orden, onCerrar
 function HojaComentarios({ orden, onCerrar }) {
   const botonCerrar = useRef(null)
+  const demorada = sincronizacionDemorada(orden)
 
   // Al abrir: el foco va a "Cerrar"; al cerrar, vuelve al botón que la abrió
   useEffect(() => {
@@ -32,6 +34,7 @@ function HojaComentarios({ orden, onCerrar }) {
             <span className="numero-orden">OT #{orden.id}</span>
             <h2 id="titulo-hoja-comentarios">{orden.descripcion}</h2>
             <p className="tarea-lugar"><Icono nombre="lugar" />{orden.lugarNombre}</p>
+            {demorada && <p className="orden-sin-senal">Se cargó sin señal · sincronizada el {formatearFecha(demorada.recibidaEn)}</p>}
           </div>
           <button type="button" ref={botonCerrar} className="boton boton-secundario" onClick={onCerrar}>
             <Icono nombre="cerrar" />Cerrar
