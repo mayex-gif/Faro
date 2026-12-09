@@ -109,6 +109,57 @@ Tests que ya existen y nos importan:
 - `backend/src/test/java/com/faro/backend/controllers/SincronizacionControllerTest.java`
 - `backend/src/test/java/com/faro/backend/services/ComentarioServiceTest.java` (el precedente)
 
+### Resultado de la línea de base (09/12/2026, antes de tocar nada)
+
+**Primero hubo que resolver un problema de entorno.** `./mvnw test` no llegaba
+ni a compilar:
+
+```
+error: release version 21 not supported
+```
+
+El `pom.xml:30` pide `<java.version>21</java.version>` y el `JAVA_HOME` de esta
+máquina apunta a `C:\Program Files\Java\jdk-17`. Los únicos JDK instalados son
+el 17, dos JRE 8 y un **OpenJDK 24** en `C:\Users\54351\.jdks\openjdk-24.0.1`.
+Con ese anda. **Para correr los tests del backend en esta máquina hay que usar:**
+
+```
+cd backend
+JAVA_HOME="C:/Users/54351/.jdks/openjdk-24.0.1" ./mvnw.cmd test
+```
+
+Esto no es parte del trabajo de la fecha: es cómo está armada la máquina. Vale
+anotarlo porque sin eso parece que el backend está roto, y no lo está.
+
+**La línea de base, con el JDK 24:**
+
+| | |
+|---|---|
+| Tests corridos | **669** |
+| Fallas | 0 |
+| Errores | **1** |
+| Salteados (skipped) | 19 |
+
+El único que falla ya fallaba de antes:
+
+- `BackendApplicationTests.contextLoads` →
+  `Unable to determine Dialect without JDBC metadata`
+
+Es ambiental, no del código: ese test levanta la aplicación de verdad y necesita
+la base de datos Postgres del `docker-compose.yml`, que no está corriendo. **Se
+deja como está.** No tiene nada que ver con la fecha de creación.
+
+Los que nos importan están **todos en verde** hoy:
+
+- `SincronizacionServiceTest`: 32 tests, 0 fallas.
+- `SincronizacionControllerTest`: 16 tests, 0 fallas.
+- `OrdenTrabajoServiceTest`: 11 tests, 0 fallas.
+- `ComentarioServiceTest`: 41 tests, 0 fallas (el precedente de `horaValida`).
+
+**La regla para el resto del trabajo:** cualquier número distinto de *669
+corridos / 0 fallas / 1 error / 19 salteados* (más los tests que agreguemos
+nosotros) es algo que rompimos nosotros.
+
 ---
 
 ## 5. Los pasos
