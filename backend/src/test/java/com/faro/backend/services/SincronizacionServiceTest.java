@@ -415,7 +415,7 @@ class SincronizacionServiceTest {
         mesa.setId(2L);
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         when(operacionRepository.saveAndFlush(any())).thenAnswer(pedido -> pedido.getArgument(0));
-        when(ordenService.crear(altaDePoda().orden())).thenReturn(orden(15L, "Pendiente"));
+        when(ordenService.crear(altaDePoda().orden(), HECHO_EN)).thenReturn(orden(15L, "Pendiente"));
 
         OrdenTrabajoDTO creada = service.crearOrden(COMANDA, altaDePoda(), mesa);
 
@@ -438,7 +438,7 @@ class SincronizacionServiceTest {
         OrdenTrabajoDTO resultado = service.crearOrden(COMANDA, altaDePoda(), capataz);
 
         assertEquals(15L, resultado.id()); // la misma OT de la primera vez
-        verify(ordenService, never()).crear(any());
+        verify(ordenService, never()).crear(any(), any());
     }
 
     @Test
@@ -450,7 +450,7 @@ class SincronizacionServiceTest {
         when(ordenService.obtener(15L)).thenReturn(orden(15L, "Pendiente"));
 
         assertEquals(15L, service.crearOrden(COMANDA, altaDePoda(), capataz).id());
-        verify(ordenService, never()).crear(any());
+        verify(ordenService, never()).crear(any(), any());
     }
 
     @Test
@@ -459,14 +459,14 @@ class SincronizacionServiceTest {
                 OperacionSincronizada.cambioDeEstado(COMANDA, 5L, 7L, 3L, 2L, HECHO_EN)));
 
         assertThrows(OperacionNoPermitidaException.class, () -> service.crearOrden(COMANDA, altaDePoda(), capataz));
-        verify(ordenService, never()).crear(any());
+        verify(ordenService, never()).crear(any(), any());
     }
 
     @Test
     void siBorraronElLugarMientrasNoHabiaSenalLaOrdenNoSeCreaYQuedaAnotado() {
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         when(operacionRepository.saveAndFlush(any())).thenAnswer(pedido -> pedido.getArgument(0));
-        when(ordenService.crear(any())).thenThrow(new RecursoNoEncontradoException("Lugar no encontrado"));
+        when(ordenService.crear(any(), any())).thenThrow(new RecursoNoEncontradoException("Lugar no encontrado"));
 
         ConflictoSincronizacionException conflicto = assertThrows(ConflictoSincronizacionException.class,
                 () -> service.crearOrden(COMANDA, altaDePoda(), capataz));
@@ -491,7 +491,7 @@ class SincronizacionServiceTest {
 
         assertEquals(Motivo.DATO_NO_EXISTE, conflicto.getMotivo());
         assertNull(conflicto.getEstadoActualId());
-        verify(ordenService, never()).crear(any());
+        verify(ordenService, never()).crear(any(), any());
     }
 
     // ===================== Pop-up de "Finalizar" hecho sin señal =====================

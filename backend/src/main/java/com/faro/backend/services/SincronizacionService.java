@@ -196,7 +196,10 @@ public class SincronizacionService {
 
     private OrdenTrabajoDTO crear(AltaOrdenSinSenalDTO pedido) {
         try {
-            return ordenService.crear(pedido.orden());
+            // Con la hora en que se cargó en el celular, no con la de ahora: la OT que se cargó
+            // a las 8 en un barrio sin señal y llega a las 18 tiene que quedar con las 8.
+            // El hechoEn se sigue guardando igual en OperacionSincronizada: queda en los dos lugares.
+            return ordenService.crear(pedido.orden(), pedido.hechoEn());
         } catch (RecursoNoEncontradoException e) {
             // Ej: borraron el lugar mientras no había señal
             throw new ConflictoSincronizacionException(Motivo.DATO_NO_EXISTE,
