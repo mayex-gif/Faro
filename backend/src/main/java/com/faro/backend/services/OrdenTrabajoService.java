@@ -27,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -92,12 +94,49 @@ public class OrdenTrabajoService {
 
     // ===================== ALTA Y MODIFICACIÓN =====================
 
+    /** Alta normal, con señal: la fecha de creación es la del servidor, como siempre. */
     @Transactional
     public OrdenTrabajoDTO crear(OrdenTrabajoRequestDTO request) {
+        return crear(request, null);
+    }
+
+    /**
+     * Alta que puede traer la hora real en que se cargó la OT en el celular (`hechoEn`).
+     * La usa el camino sin señal: una OT cargada a las 8 de la mañana en un barrio sin
+     * internet, que sincroniza a las 18, tiene que quedar con la hora en que se cargó.
+     * Si `hechoEn` viene null no cambia nada respecto del alta normal.
+     */
+    @Transactional
+    public OrdenTrabajoDTO crear(OrdenTrabajoRequestDTO request, OffsetDateTime hechoEn) {
         OrdenTrabajo orden = new OrdenTrabajo();
         copiarDatos(request, orden);
         orden.setEstado(buscarEstadoInicial()); // toda OT nueva arranca en el estado inicial
+        LocalDateTime cargadaEn = horaDeCarga(hechoEn);
+        if (cargadaEn != null) {
+            orden.setFechaCreacion(cargadaEn);
+        }
+        // Si quedó en null, la pone OrdenTrabajo.alCrear() con la hora del servidor
         return convertirADto(ordenRepository.save(orden));
+    }
+
+    /**
+     * La hora en que se cargó la OT en el celular, pasada a la zona del servidor.
+     * Devuelve null cuando hay que usar la hora del servidor.
+     *
+     * No se le cree al celular si no manda la hora o si tiene el reloj adelantado: misma
+     * regla que ComentarioService.horaValida, que ya hace esto con los comentarios. Se
+     * repite acá a propósito: son tres líneas, y mover la de los comentarios, que ya
+     * funciona, es más riesgoso que repetirla.
+     */
+    private LocalDateTime horaDeCarga(OffsetDateTime hechoEn) {
+        if (hechoEn == null || hechoEn.isAfter(OffsetDateTime.now())) {
+            return null;
+        }
+        // Al MISMO instante, no a la hora que mostraba la pantalla del celular. fechaCreacion es
+        // un LocalDateTime en la zona del servidor y se compara con LocalDateTime.now() en todo
+        // el resto de la aplicación; con hechoEn.toLocalDateTime() el dato quedaría corrido tantas
+        // horas como diferencia haya entre el huso del celular y el del servidor.
+        return hechoEn.atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
     }
 
     @Transactional
