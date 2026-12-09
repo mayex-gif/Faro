@@ -1,0 +1,149 @@
+/* Estilos de la franja de color de los formularios y de su botón principal.
+   Cada tipo (crear, lugar, finalizar, cancelar, ajustes) solo cambia dos variables de color.
+   Los colores salen de index.css. Sobre naranja y cian va texto oscuro, nunca blanco. */
+
+.encabezado-formulario {
+  --encabezado-color: var(--formulario-crear);
+  --encabezado-texto: var(--formulario-crear-texto);
+  --encabezado-fuerte: var(--formulario-crear-fuerte);
+  --encabezado-pastilla: rgba(255, 255, 255, 0.55);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 22px;
+  border-radius: var(--radio);
+  background: var(--encabezado-color);
+  color: var(--encabezado-texto);
+}
+
+.encabezado-formulario--crear {
+  --encabezado-color: var(--formulario-crear);
+  --encabezado-texto: var(--formulario-crear-texto);
+  --encabezado-fuerte: var(--formulario-crear-fuerte);
+  --encabezado-pastilla: rgba(255, 255, 255, 0.55);
+}
+.encabezado-formulario--lugar {
+  --encabezado-color: var(--formulario-lugar);
+  --encabezado-texto: var(--formulario-lugar-texto);
+  --encabezado-fuerte: var(--formulario-lugar-fuerte);
+  --encabezado-pastilla: rgba(255, 255, 255, 0.55);
+}
+.encabezado-formulario--finalizar {
+  --encabezado-color: var(--formulario-finalizar);
+  --encabezado-texto: var(--formulario-finalizar-texto);
+  --encabezado-fuerte: var(--formulario-finalizar-fuerte);
+  --encabezado-pastilla: rgba(0, 0, 0, 0.25);
+}
+.encabezado-formulario--cancelar {
+  --encabezado-color: var(--formulario-cancelar);
+  --encabezado-texto: var(--formulario-cancelar-texto);
+  --encabezado-fuerte: var(--formulario-cancelar-fuerte);
+  --encabezado-pastilla: rgba(0, 0, 0, 0.25);
+}
+.encabezado-formulario--ajustes {
+  --encabezado-color: var(--formulario-ajustes);
+  --encabezado-texto: var(--formulario-ajustes-texto);
+  --encabezado-fuerte: var(--formulario-ajustes-fuerte);
+  --encabezado-pastilla: rgba(0, 0, 0, 0.25);
+}
+
+.encabezado-formulario__icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  background: var(--blanco);
+  color: var(--encabezado-fuerte);
+}
+/* Pastilla: sobre franja clara (naranja, cian) va blanca translúcida con texto oscuro;
+   sobre franja oscura (verde, rojo, azul) va negra translúcida con texto blanco. */
+/* Doble clase para ganarle a .icono (20x20) de index.css. */
+.encabezado-formulario__icono .icono-formulario {
+  width: 28px;
+  height: 28px;
+}
+
+.encabezado-formulario__textos {
+  flex: 1;
+  min-width: 0;
+}
+
+.titulo-formulario {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: normal;
+  color: inherit;
+}
+
+.encabezado-formulario__ayuda {
+  /* Sin opacity ni color más claro: sobre naranja y cian el contraste ya está justo (4.59 y 4.77)
+     y cualquier transparencia lo baja de 4.5:1. */
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: inherit;
+}
+
+.encabezado-formulario__etiqueta {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--encabezado-pastilla);
+  color: var(--encabezado-texto);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* Botón principal del formulario: no usa .boton; trae su propio alto (48px, sobre el mínimo de 44px)
+   y su color según el tipo. La fuente y el cursor los hereda de index.css (button). */
+.boton-formulario {
+  --boton-color: var(--formulario-crear);
+  --boton-texto: var(--formulario-crear-texto);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--boton-color);
+  color: var(--boton-texto);
+  font-size: 15px;
+  font-weight: 700;
+  transition: filter 0.15s ease;
+}
+.boton-formulario:hover:not(:disabled) { filter: brightness(0.92); }
+.boton-formulario:disabled { opacity: 0.65; cursor: not-allowed; }
+
+.boton-formulario--crear { --boton-color: var(--formulario-crear); --boton-texto: var(--formulario-crear-texto); }
+.boton-formulario--lugar { --boton-color: var(--formulario-lugar); --boton-texto: var(--formulario-lugar-texto); }
+.boton-formulario--finalizar { --boton-color: var(--formulario-finalizar); --boton-texto: var(--formulario-finalizar-texto); }
+.boton-formulario--cancelar { --boton-color: var(--formulario-cancelar); --boton-texto: var(--formulario-cancelar-texto); }
+.boton-formulario--ajustes { --boton-color: var(--formulario-ajustes); --boton-texto: var(--formulario-ajustes-texto); }
+
+@media (prefers-reduced-motion: reduce) {
+  .boton-formulario { transition: none; }
+}
+
+@media (max-width: 760px) {
+  .encabezado-formulario {
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  .encabezado-formulario__icono {
+    width: 40px;
+    height: 40px;
+  }
+  .encabezado-formulario__icono .icono-formulario {
+    width: 22px;
+    height: 22px;
+  }
+  .titulo-formulario { font-size: 20px; }
+}
