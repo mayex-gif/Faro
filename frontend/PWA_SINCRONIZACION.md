@@ -26,7 +26,7 @@ Endpoints aparte de `/api/ordenes-trabajo` (que no cambia). Son **PUT** con el n
 
 | Endpoint | Body | Quién |
 |---|---|---|
-| `PUT /api/sincronizacion/cambios-estado/{operacionId}` | `{ ordenId, estadoId, estadoAnteriorId, hechoEn, lugarFunciona?, gastoReal?, gastoAdicional? }` (los tres últimos, solo al finalizar con el pop-up; `gastoAdicional` solo lo traen las comandas guardadas con el pop-up anterior: ver `CIERRE_DE_OT.md`) | encargado y capataz |
+| `PUT /api/sincronizacion/cambios-estado/{operacionId}` | `{ ordenId, estadoId, estadoAnteriorId, hechoEn, lugarFunciona?, gastoReal?, gastoAdicional?, terminadoEn? }` (los tres últimos, solo al finalizar con el pop-up; `gastoAdicional` solo lo traen las comandas guardadas con el pop-up anterior: ver `CIERRE_DE_OT.md`) | encargado y capataz |
 | `PUT /api/sincronizacion/altas-orden/{operacionId}` | `{ orden: { descripcion, tipo, origen, prioridad, lugarId }, hechoEn }` | encargado y mesa |
 
 - Responde **200** con la OT. Si la misma comanda vuelve a llegar, responde lo mismo que la primera vez (la OT como está ahora, o el mismo conflicto) **sin volver a aplicarla**. Un número usado por otra persona u otra OT → 409.
@@ -74,6 +74,21 @@ reclamo", y no se nota mirando la pantalla.
   aparece meses después en un número que nadie puede explicar. Lo cuida un test
   con huso +09:00 (`OrdenTrabajoServiceTest`), a propósito distinto del `-03:00`
   de acá: con `-03:00` el test pasaría igual aunque la conversión estuviera mal.
+- **Al cerrar, la hora que escribió la persona gana sobre todas.** El pop-up de
+  "Finalizar" tiene un campo "¿Cuándo terminó el trabajo?" (`terminadoEn`), que
+  viaja en la comanda y le gana al `hechoEn`: el `hechoEn` sabe cuándo se
+  **cargó** el cierre, no cuándo se **terminó** el trabajo, y sin señal pueden ser
+  días distintos. Ese campo **solo viaja si la persona lo toca**, porque
+  mandarlo siempre dejaría sin poder cerrar una OT a cualquiera con el reloj
+  adelantado (el backend rechaza una hora futura con 400, mientras que un
+  `hechoEn` futuro lo descarta en silencio). El por qué completo está en
+  [../CIERRE_DE_OT.md](../CIERRE_DE_OT.md), sección 2. Lo conserva
+  `soloDatosDeCierre` en `offline/datosCola.js`, así que sobrevive a la cola y a
+  "Aplicar igual".
+- **Para qué sirve todo esto.** Con fechas confiables en las dos puntas, la ficha
+  histórica puede decir cuánto tardó en atenderse una OT y cuánto llevó el
+  trabajo, sin guardar ningún dato nuevo: ver la sección 9 de
+  [../CIERRE_DE_OT.md](../CIERRE_DE_OT.md).
 - **Ojo con los reportes:** `CalculoDesvioService` usa `fechaCreacion` cuando la
   OT no tiene fecha planificada, así que **el desvío de una OT cargada sin señal
   cambia** respecto de antes. El número nuevo es el correcto; el viejo estaba
@@ -133,4 +148,4 @@ La lista completa de prueba manual de la hora de carga, ordenada por riesgo, est
 
 **Con service worker** (abrir `sin-conexion.html` sin señal, versión nueva, Background Sync): con el build (`npm run build` + `npm run preview`, ver [PWA_CONSULTA_LOCAL.md](./PWA_CONSULTA_LOCAL.md#cómo-revisar)) o en Render.
 
-**Pruebas de código:** backend `.\mvnw.cmd test` (679 al 09/12/2026; `BackendApplicationTests.contextLoads` falla sin la base de datos levantada); frontend, desde `frontend`, `npm test` (469) y `npm run lint`. Además se probó todo con Playwright contra el backend real (red cortada de verdad, respuesta perdida, dos personas a la vez sobre la misma OT, cuenta dada de baja, deploy simulado y envío con FARO cerrado) a 390, 1280 y 1920 px.
+**Pruebas de código:** backend `.\mvnw.cmd test` (711 al 09/12/2026; `BackendApplicationTests.contextLoads` falla sin la base de datos levantada); frontend, desde `frontend`, `npm test` (485, con una falla heredada en auditoría) y `npm run lint`. Además se probó todo con Playwright contra el backend real (red cortada de verdad, respuesta perdida, dos personas a la vez sobre la misma OT, cuenta dada de baja, deploy simulado y envío con FARO cerrado) a 390, 1280 y 1920 px.
