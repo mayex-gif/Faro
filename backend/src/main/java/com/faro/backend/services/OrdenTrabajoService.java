@@ -198,9 +198,12 @@ public class OrdenTrabajoService {
         boolean finaliza = nuevo.isCierre() && !esCancelacion(nuevo);
         validarDatosDelCierre(request, finaliza);
 
-        // Cuándo se hizo el cambio: la hora del celular si llegó y es creíble, si no la del servidor.
-        // null quiere decir "la del servidor", y la ponen los @PrePersist.
-        LocalDateTime cuando = horaDeCarga(hechoEn);
+        // Cuándo pasó esto, de la fuente que más sabe a la que menos:
+        // 1) la hora que escribió la persona ("terminé a las 10"), que es la única que puede saberlo;
+        // 2) la hora en que se cargó el cambio en el celular, si llegó y es creíble;
+        // 3) la del servidor. null quiere decir esta última, y la ponen los @PrePersist.
+        LocalDateTime declarada = horaDeCierreDeclarada(orden, request.terminadoEn());
+        LocalDateTime cuando = declarada != null ? declarada : horaDeCarga(hechoEn);
 
         orden.setEstado(nuevo);
         if (nuevo.isCierre()) {
@@ -246,6 +249,33 @@ public class OrdenTrabajoService {
         if (request.lugarFunciona() != null) {
             throw new DatoInvalidoException("lugarFunciona", "Si el lugar quedó funcionando se indica solo al finalizar la orden");
         }
+        if (request.terminadoEn() != null) {
+            throw new DatoInvalidoException("terminadoEn", "La hora en que terminó el trabajo se carga solo al finalizar la orden");
+        }
+    }
+
+    /**
+     * La hora en que la persona dice que terminó el trabajo, pasada a la zona del servidor.
+     * Devuelve null si no la completó, y entonces se usa la hora en que se cargó el cierre.
+     *
+     * Las dos reglas son las que piden que el dato sea creíble: nadie termina un trabajo en el
+     * futuro, y nadie lo termina antes de que la orden exista. Acá sí se rechaza con un error en
+     * vez de usar la del servidor en silencio, porque este dato lo escribió una persona: si se
+     * equivocó, tiene que poder corregirlo.
+     */
+    private LocalDateTime horaDeCierreDeclarada(OrdenTrabajo orden, OffsetDateTime terminadoEn) {
+        if (terminadoEn == null) {
+            return null;
+        }
+        LocalDateTime cuando = enHoraDelServidor(terminadoEn);
+        if (cuando.isAfter(LocalDateTime.now())) {
+            throw new DatoInvalidoException("terminadoEn", "La hora en que terminó el trabajo no puede ser futura");
+        }
+        if (orden.getFechaCreacion() != null && cuando.isBefore(orden.getFechaCreacion())) {
+            throw new DatoInvalidoException("terminadoEn",
+                    "La hora en que terminó el trabajo no puede ser anterior a la creación de la orden");
+        }
+        return cuando;
     }
 
     // Los estados son configurables: "Cancelada" se reconoce por el nombre (igual que en los reportes).

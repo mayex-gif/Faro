@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 
 /**
  * Lo que manda la pantalla para cambiar el estado de una OT: a qué estado pasarla.
@@ -16,6 +17,8 @@ import java.math.BigDecimal;
  * - gastoAdicional: el dato VIEJO del pop-up de #74 ("lo que se gastó de más"). Lo siguen mandando las pantallas
  *   que quedaron guardadas en algún celular y las comandas que esperan en el cuaderno sin señal.
  *   Si llega solo, el gasto total es monto aproximado + gasto adicional (ver gastoTotal).
+ * - terminadoEn: "¿A qué hora terminó el trabajo?". null = no se informó: se usa la hora en que se
+ *   cargó el cierre. No puede ser futura ni anterior a la creación de la OT.
  * En cualquier otro cambio de estado estos datos no van (si vienen, responde 400).
  */
 public record CambioEstadoRequestDTO(
@@ -31,16 +34,29 @@ public record CambioEstadoRequestDTO(
 
         @DecimalMin(value = "0.00", message = "El gasto adicional no puede ser negativo")
         @Digits(integer = 12, fraction = 2, message = "El gasto adicional admite hasta 12 enteros y 2 decimales")
-        BigDecimal gastoAdicional
+        BigDecimal gastoAdicional,
+
+        // "¿A qué hora terminó el trabajo?" del pop-up de "Finalizar" (opcional).
+        // Resuelve lo que el celular NO puede saber: el capataz termina tres trabajos a la mañana
+        // y los carga juntos a las 17. La hora en que los cargó es verdad, pero ninguno terminó a
+        // esa hora, y eso solo lo sabe la persona. Si no viene, se usa la hora en que se cargó
+        // el cierre, que es lo correcto en todos los demás casos.
+        OffsetDateTime terminadoEn
 ) {
     /** Un cambio de estado sin los datos del cierre (pasar a Planificada, a En curso, cancelar...). */
     public CambioEstadoRequestDTO(Long estadoId) {
-        this(estadoId, null, null, null);
+        this(estadoId, null, null, null, null);
     }
 
     /** Lo que manda el pop-up de "Finalizar" de ahora: la casilla y el gasto total. */
     public CambioEstadoRequestDTO(Long estadoId, Boolean lugarFunciona, BigDecimal gastoReal) {
-        this(estadoId, lugarFunciona, gastoReal, null);
+        this(estadoId, lugarFunciona, gastoReal, null, null);
+    }
+
+    /** Compatibilidad con la forma anterior a la hora de cierre (con el gasto adicional viejo). */
+    public CambioEstadoRequestDTO(Long estadoId, Boolean lugarFunciona, BigDecimal gastoReal,
+                                  BigDecimal gastoAdicional) {
+        this(estadoId, lugarFunciona, gastoReal, gastoAdicional, null);
     }
 
     /** ¿Vino algún dato de gasto (nuevo o viejo)? */
