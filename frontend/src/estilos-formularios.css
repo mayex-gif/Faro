@@ -285,3 +285,117 @@
   .elegir-opcion--pastillas .elegir-opcion__lista,
   .elegir-opcion--prioridad .elegir-opcion__lista { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---------- Formulario de Nueva OT: dos columnas con bloques numerados ---------- */
+/* Nombre propio (no .formulario-secciones): esa clase ya existe en App.css y el orden de imports decidiría cuál gana. */
+.formulario-secciones-nuevo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.columna-formulario { display: grid; gap: 20px; min-width: 0; }
+
+.bloque-orden {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px;
+  background: var(--blanco, #fff);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+.columna-formulario--derecha .bloque-orden { padding: 20px 24px; }
+
+.bloque-orden__titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--texto);
+}
+.bloque-orden__numero {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--lateral);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+/* El título del bloque ya se ve: la leyenda del grupo queda solo para el lector de pantalla */
+.bloque-orden .elegir-opcion__leyenda {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+/* El origen tiene 3 opciones: 3 columnas (más específico que la regla de 4 columnas) */
+.bloque-orden--origen .elegir-opcion--pastillas .elegir-opcion__lista { grid-template-columns: repeat(3, 1fr); }
+
+/* Etiqueta que no es <label> (la tarjeta del lugar no es un control): copia los valores de ".campo label" y
+   ".campo label > span" de App.css para verse igual que las demás etiquetas. */
+.etiqueta-campo { display: block; margin-bottom: 7px; font-size: 0.8125rem; font-weight: 600; }
+.etiqueta-campo > span { color: #A44013; }
+
+/* Tarjeta del lugar ya elegido */
+.lugar-elegido {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 2px solid var(--formulario-lugar);
+  border-radius: var(--radio);
+  background: var(--formulario-lugar-tinte);
+}
+.lugar-elegido__icono { flex-shrink: 0; width: 20px; height: 20px; color: var(--formulario-lugar-fuerte); }
+.lugar-elegido__textos { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.lugar-elegido__nombre { font-size: 15px; font-weight: 600; color: var(--texto); overflow-wrap: anywhere; }
+.lugar-elegido__detalle { font-size: 12.5px; color: var(--texto-secundario); }
+.lugar-elegido__cambiar {
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  background: none;
+  color: var(--enlace);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* "Más opciones" */
+.mas-opciones {
+  padding: 14px 24px;
+  background: var(--blanco, #fff);
+  border: 1px dashed var(--borde-campo);
+  border-radius: var(--radio);
+}
+.mas-opciones > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--enlace);
+  font-weight: 600;
+  cursor: pointer;
+}
+.mas-opciones__contenido { display: grid; gap: 16px; padding-top: 8px; }
+
+/* Resumen en vivo del pie */
+.resumen-orden { margin: 0; font-size: 15px; color: var(--texto); }
+
+@media (max-width: 760px) {
+  .formulario-secciones-nuevo { grid-template-columns: 1fr; }
+  .bloque-orden--origen .elegir-opcion--pastillas .elegir-opcion__lista { grid-template-columns: 1fr; }
+}

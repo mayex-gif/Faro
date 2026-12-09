@@ -34,6 +34,19 @@ export function etiqueta(lista, valor) {
   return lista.find((opcion) => opcion.valor === valor)?.etiqueta ?? valor
 }
 
+// Texto del pie del formulario de Nueva OT: dice qué falta elegir o, si está todo, qué orden se va a crear.
+// Solo devuelve el texto; el componente decide cómo mostrarlo. Orden de prioridad: tipo, lugar, prioridad.
+// El lugarId del formulario es un texto y el id del lugar un número, por eso se comparan como texto.
+// Ej: resumenDeLaOrden({ tipo: 'PODA', lugarId: '3', prioridad: 'ALTA' }, [{ id: 3, nombre: 'Plaza principal' }])
+//     → 'Poda en Plaza principal · prioridad alta'
+export function resumenDeLaOrden(datos, lugares) {
+  if (!datos.tipo) return 'Elegí el tipo de trabajo'
+  const lugar = lugares.find((opcion) => String(opcion.id) === String(datos.lugarId))
+  if (!lugar) return 'Elegí el lugar'
+  if (!datos.prioridad) return 'Elegí la prioridad'
+  return `${etiqueta(TIPOS_TRABAJO, datos.tipo)} en ${lugar.nombre} · prioridad ${etiqueta(PRIORIDADES, datos.prioridad).toLowerCase()}`
+}
+
 // "2026-10-01T18:50:05" → "1/10/26, 18:50"
 export function formatearFecha(fechaIso) {
   if (!fechaIso) return '—'

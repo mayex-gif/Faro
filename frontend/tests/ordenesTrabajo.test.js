@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ORIGENES, PRIORIDADES, TIPOS_TRABAJO, etiqueta } from '../src/utils/ordenesTrabajo.js'
+import { ORIGENES, PRIORIDADES, TIPOS_TRABAJO, etiqueta, resumenDeLaOrden } from '../src/utils/ordenesTrabajo.js'
 
 const valores = (lista) => lista.map((opcion) => opcion.valor)
 
@@ -49,4 +49,36 @@ test('los orígenes quedaron intactos: solo valor y etiqueta, sin datos de prese
   for (const origen of ORIGENES) {
     assert.deepEqual(Object.keys(origen).sort(), ['etiqueta', 'valor'])
   }
+})
+
+const LUGARES_RESUMEN = [{ id: 3, nombre: 'Plaza principal' }, { id: 4, nombre: 'Calle Mitre' }]
+
+test('resumenDeLaOrden() pide el tipo si falta', () => {
+  assert.equal(resumenDeLaOrden({ tipo: '', lugarId: '3', prioridad: 'ALTA' }, LUGARES_RESUMEN), 'Elegí el tipo de trabajo')
+})
+
+test('resumenDeLaOrden() pide el lugar si falta', () => {
+  assert.equal(resumenDeLaOrden({ tipo: 'PODA', lugarId: '', prioridad: 'ALTA' }, LUGARES_RESUMEN), 'Elegí el lugar')
+})
+
+test('resumenDeLaOrden() pide la prioridad si falta', () => {
+  assert.equal(resumenDeLaOrden({ tipo: 'PODA', lugarId: '3', prioridad: '' }, LUGARES_RESUMEN), 'Elegí la prioridad')
+})
+
+test('resumenDeLaOrden() avisa primero lo que falta en el orden tipo, lugar, prioridad', () => {
+  assert.equal(resumenDeLaOrden({ tipo: '', lugarId: '', prioridad: '' }, LUGARES_RESUMEN), 'Elegí el tipo de trabajo')
+  assert.equal(resumenDeLaOrden({ tipo: 'PODA', lugarId: '', prioridad: '' }, LUGARES_RESUMEN), 'Elegí el lugar')
+})
+
+test('resumenDeLaOrden() arma el resumen cuando está todo completo', () => {
+  assert.equal(resumenDeLaOrden({ tipo: 'PODA', lugarId: '3', prioridad: 'ALTA' }, LUGARES_RESUMEN), 'Poda en Plaza principal · prioridad alta')
+})
+
+test('resumenDeLaOrden() compara el lugarId como texto contra un id numérico', () => {
+  assert.equal(resumenDeLaOrden({ tipo: 'BACHEO', lugarId: '4', prioridad: 'URGENTE' }, LUGARES_RESUMEN), 'Bacheo en Calle Mitre · prioridad urgente')
+  assert.equal(resumenDeLaOrden({ tipo: 'BACHEO', lugarId: 4, prioridad: 'BAJA' }, LUGARES_RESUMEN), 'Bacheo en Calle Mitre · prioridad baja')
+})
+
+test('resumenDeLaOrden() trata un lugarId que no está en la lista como lugar faltante', () => {
+  assert.equal(resumenDeLaOrden({ tipo: 'PODA', lugarId: '99', prioridad: 'ALTA' }, LUGARES_RESUMEN), 'Elegí el lugar')
 })
