@@ -271,20 +271,17 @@ saberlo para no asustarse si un número se mueve.
 
 ---
 
-## 8. Lo que queda afuera
+## 8. Lo que queda afuera de ESTA pull request
 
-- **Cuánto duró una orden.** Es el otro pedido del profesor. Ya verificamos que
-  se puede calcular con datos que ya se guardan: `EventoOrden` registra cada
-  cambio de estado con su fecha, y entre los estados por defecto está "En
-  curso" (`InicializadorEstados.java:48`). Así que de "En curso" a
-  `fechaFinalizacion` es el tiempo real de trabajo, sin pedirle horas a nadie.
-  **Va en otra PR**, porque es una función nueva de reportes y no un arreglo de
-  un dato mal guardado.
-- El campo opcional *"¿cuándo te lo reportaron?"*, si es que era eso lo que el
-  profesor pedía.
-- Rellenar las órdenes viejas.
+Esta PR arregla **solo la fecha de creación**. Lo demás tiene su lugar en el
+camino del punto 10.
 
----
+- La fecha real de **cierre** y de los cambios de estado (PR 2).
+- El campo **"hora de cierre"** en el pop-up de finalizar (PR 2).
+- Mostrar **cuánto duró** una orden (PR 3).
+- Rellenar las órdenes viejas que ya están con la fecha mal.
+- El campo opcional *"¿cuándo te lo reportaron?"*, si era eso lo que el
+  profesor pedía. No se sabe todavía.
 
 ## 9. Diferencia importante con el trabajo de formularios
 
@@ -296,3 +293,114 @@ El de formularios fue **todo frontend** y con la regla de no tocar lógica.
 - Hay que tener la línea de base del backend antes de empezar (punto 4).
 - Un error acá no se ve en pantalla: se ve meses después, en un número de un
   reporte que nadie puede explicar. Por eso el test de la zona horaria.
+
+---
+
+## 10. El camino completo: tres pull requests
+
+Los dos pedidos del profesor resultaron ser **el mismo bug** en dos lugares
+distintos: la hora que manda el celular llega al servidor y no se usa.
+
+Verificado en el código:
+
+| Qué | Dónde | Qué hora guarda hoy |
+|---|---|---|
+| Fecha de creación | `OrdenTrabajo.java:93` | `LocalDateTime.now()`, del servidor |
+| Evento de cambio de estado | `EventoOrden.java:68` | `LocalDateTime.now()`, del servidor |
+| Fecha de finalización | `OrdenTrabajoService.java:138` | `LocalDateTime.now()`, del servidor |
+| Y el `hechoEn` del celular… | `SincronizacionService.java:92` y `:182` | llega, pero se guarda solo en `OperacionSincronizada` |
+
+**Lo que pasa en la realidad:** un capataz termina un corte de pasto a las 10 de
+la mañana en un barrio sin señal. Vuelve y se conecta a las 18. El sistema
+registra el cierre a las 18.
+
+Si calculáramos la duración hoy, ese corte de pasto "duró" **8 horas más** de
+las que duró. Es muy probable que el "corte de pasto de 12 horas" que le llamó
+la atención al profesor **sea este bug y no un problema de medición**.
+
+### PR 1 · La fecha de creación (esta)
+
+Lo que describen los puntos 1 al 9. Chica y sin riesgo para el resto.
+Es también donde se resuelve **bien y una sola vez** la conversión de zona
+horaria que las otras dos van a reutilizar.
+
+### PR 2 · La fecha de cierre, y la hora que pone la persona
+
+Dos cosas que van juntas porque las dos tocan el cierre.
+
+**a) La parte automática.** Que `fechaFinalizacion` y el `EventoOrden` del
+cambio de estado usen el `hechoEn` del celular, igual que la PR 1 hace con la
+creación. El `hechoEn` ya llega: `SincronizacionService.java:92` lo recibe y lo
+guarda en `OperacionSincronizada`, pero `aplicarCambio` no lo usa.
+
+Ojo: `EventoOrden.setFecha` existe pero su comentario dice "Solo para los
+tests" (`EventoOrden.java:131`). Hay que resolver cómo pasarle la fecha sin
+romper esa intención, no usar el setter de test desde la aplicación.
+
+**b) El campo "hora de cierre" en el pop-up de finalizar.** Idea de Santino, y
+resuelve un caso que la parte automática **no puede** resolver.
+
+El capataz no siempre carga el cierre cuando termina. Termina tres trabajos a la
+mañana y los carga juntos a las 17. El celular anota las 17 en los tres, y es
+verdad que los cargó a las 17, pero ninguno terminó a esa hora. Eso el celular
+no lo puede saber: solo lo sabe la persona.
+
+| Situación | Lo arregla (a) | Lo arregla (b) |
+|---|---|---|
+| Cerró a las 10 sin señal, sincronizó a las 18 | **Sí** | Solo si lo completa |
+| Cerró a las 10, lo cargó a las 17 del mismo día | No puede | **Sí** |
+| Cerró ayer, lo carga hoy | No puede | **Sí** |
+
+Las dos son necesarias. Con las dos: vacío → la hora en que cargó el cierre
+(correcta siempre); completado → la hora en que terminó el trabajo.
+
+Cómo tiene que ser el campo:
+
+- **Viene ya completado con la hora de ahora.** Un campo vacío y opcional se
+  saltea, y entonces el dato sigue mal en la mayoría de los casos. Uno que ya
+  dice "14:30" se lee, y solo lo toca el que tiene algo distinto que decir. El
+  valor por defecto pasa a ser la respuesta correcta.
+- **No puede ser una hora futura.**
+- **No puede ser anterior a la fecha de creación** de la orden.
+- Va **junto al gasto**, no en un paso propio. El pop-up en el celular hoy tiene
+  2 o 3 pasos y este campo lo llevaría a 3 o 4; ponerlo con el gasto evita
+  sumar una pantalla más en cada cierre.
+- El endpoint de cambio de estado necesita un campo nuevo **opcional** en el
+  cuerpo. Es aditivo: si no viene, se comporta como hoy.
+
+### PR 3 · Mostrar cuánto duró
+
+Recién acá, cuando las fechas sean confiables. **No hay que guardar ningún dato
+nuevo**: `EventoOrden` ya registra cada cambio de estado con su fecha, y entre
+los estados por defecto está "En curso" (`InicializadorEstados.java:48`).
+
+- De creada a "En curso" → **"tardó 3 días en atenderse"**.
+- De "En curso" a finalizada → **"el trabajo llevó 2 horas"**.
+
+Cuatro cosas a cuidar:
+
+1. **Dos números con nombres distintos.** Son cosas diferentes y si se llaman
+   parecido nadie va a saber cuál es cuál.
+2. **Los estados son configurables** (`InicializadorEstados.java:39`: solo se
+   cargan si la tabla está vacía). El cálculo no puede tener "En curso" escrito
+   a mano: tiene que usar la estructura (el estado que no es inicial ni de
+   cierre).
+3. **Las canceladas no tienen duración de trabajo.** `fechaFinalizacion` también
+   se setea al cancelar (`OrdenTrabajoService.java:138`), así que si no se
+   excluyen muestran cualquier cosa.
+4. **Ya existe "X días de demora"** en los reportes
+   (`CalculoDesvioService.java:47`, `PaginaReportes.jsx:257`), que es planificado
+   contra ejecutado. Es otra cosa. Si agregamos un número parecido sin cuidado,
+   se confunden.
+
+También hay que decidir qué pasar con las órdenes **reabiertas**:
+`OrdenTrabajoService.java:140` pone `fechaFinalizacion` en null al reabrir, y
+entonces puede haber varios eventos de "En curso". Propuesta: usar la **última**
+entrada a "En curso" antes del cierre final.
+
+### Lo que NO vamos a hacer
+
+Pedirle las **horas trabajadas** al capataz en cada cierre. Es trabajo real en
+todos los cierres y es el tipo de dato que se llena con un número redondo
+inventado. Medir horas de verdad es un cronómetro con arranque y parada, y eso
+es otro producto.
