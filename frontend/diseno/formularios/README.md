@@ -27,3 +27,29 @@ Lienzo con todas las propuestas: https://claude.ai/artifact/JMTWXjgkDpQ3JZheMtj3
 
 Los datos de las pantallas (Plaza principal, orden #128, montos) son de ejemplo.
 Las referencias usan las fuentes Montserrat e Inter; la app sigue con Segoe UI.
+
+## Estado: implementado
+
+Fecha: 09/12/2026. Los 7 pasos del plan están hechos:
+
+| Commit | Qué hizo |
+|---|---|
+| `5307352` | El diseño como referencia |
+| `e2d7f46` | Paso 1: encabezado con color e ícono por tipo de formulario |
+| `8ec6d37` | Paso 2: botones grandes para elegir opciones |
+| `088bb10` | Paso 3: el formulario de la orden con botones grandes y resumen |
+| `ba007ce` | Paso 4: la orden nueva paso a paso en el celular |
+| `0f022c0` | Paso 6: colores y botones grandes en el resto de los formularios |
+| `c95722c` | Paso 5: Finalizar en verde y paso a paso en el celular |
+
+**Dos correcciones al plan**, porque el plan quedó mal:
+
+1. El plan daba `pasosDeFinalizar` y `textoResumenCierre` como funciones que ya existían en `cierreOrden.js`. **No existían**
+   y se crearon en el Paso 5.
+2. El plan pedía convertir `ElegirAntiguedad` a `ElegirOpcion`. **No se hizo**, y con razón: ya era un `fieldset` con radios
+   nativos, y los `id` que genera los usan `FormularioLugarMapa` y `FormularioPunto` para mover el foco con
+   `getElementById`. Convertirlo habría roto el foco en dos pantallas sin que fallara ningún test. Solo se le cambió el
+   aspecto a pastillas, por CSS.
+
+**Nada se probó en pantalla todavía**: solo lint, build y tests. La prueba manual está en
+`frontend/diseno/formularios/PRUEBA_MANUAL.md`.
