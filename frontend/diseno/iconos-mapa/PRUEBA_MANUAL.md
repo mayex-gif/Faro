@@ -82,7 +82,7 @@ toque y no se podría elegir el punto.
 
 **Qué deberías ver:**
 - [ ] El **ícono** es el del tipo de trabajo (pasto, poda, pintura, bacheo, limpieza, luminaria u otro).
-- [ ] El **relleno** es el color de ese tipo (el mismo de la pastilla en Trabajos).
+- [ ] El **relleno** es el color fuerte de ese tipo (el de la franja de la fila en Trabajos) y el ícono es blanco.
 - [ ] El **borde** es el color de la **prioridad** de la OT (el mismo de la leyenda).
 - [ ] Cambiá a **Colorear por: Estado**: el borde pasa a ser el **color del estado** de la OT.
 - [ ] Sin numerito (hay una sola OT).

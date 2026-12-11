@@ -1,13 +1,15 @@
 /* Íconos de las OT sobre el mapa (components/MapaLugares.jsx, HTML de utils/iconosMapa.js).
-   Los colores de relleno y de ícono vienen de las clases .tipo-* (--tipo-fondo y --tipo-texto);
-   el color del borde lo pone el style en línea de cada círculo (prioridad o estado de la OT). */
+   El relleno es el color fuerte del tipo (--tipo-franja de las clases .tipo-*) con el ícono en blanco: el tono
+   clarito (--tipo-fondo) sobre el mapa se veía casi blanco. Blanco sobre la franja da 3,46:1 o más (gráficos: 3:1).
+   El color del borde lo pone el style en línea de cada círculo (prioridad o estado de la OT). */
 
 /* Leaflet le da a los divIcon un fondo y un borde blancos: acá no */
 .marca-ordenes-mapa { border: 0; background: none; }
 /* Las medidas (30px y 4px) tienen que coincidir con DIAMETRO_CIRCULO y SEPARACION_CIRCULOS de utils/iconosMapa.js:
    con ellas se calcula el centro de la marca */
 .marca-ordenes { display: flex; gap: 4px; }
-.circulo-orden { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 3px solid var(--borde-campo); border-radius: 50%; background: var(--tipo-fondo, var(--blanco)); color: var(--tipo-texto, var(--texto)); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+.circulo-orden { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 3px solid var(--borde-campo); border-radius: 50%; background: var(--tipo-franja, var(--borde-campo)); color: var(--blanco); box-shadow: inset 0 0 0 1px var(--blanco), 0 1px 4px rgba(0, 0, 0, 0.3); }
+/* La línea blanca de adentro separa el borde (prioridad) del relleno (tipo), por si los dos colores se parecen */
 .icono-orden { width: 18px; height: 18px; }
 /* El numerito de "varias OT de este tipo", en la esquina de arriba a la derecha.
    z-index: sale 6px del círculo y el círculo de al lado (a 4px, más adelante en el HTML) lo taparía */

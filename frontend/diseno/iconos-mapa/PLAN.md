@@ -11,7 +11,9 @@ ni el backend.
 
 - Sobre cada lugar con OT abiertas, un **círculo con el ícono del tipo de trabajo** (los mismos dibujos de `Icono.jsx`:
   poda, pasto, pintura, bacheo, limpieza, luminaria, otro).
-  - Relleno del círculo y color del ícono: los del tipo (`--tipo-*-fondo` y `--tipo-*-texto`, vía `aspectoDelTipo`).
+  - Relleno del círculo: el color fuerte del tipo (`--tipo-*-franja`, vía `aspectoDelTipo`), con el ícono en blanco.
+    Al principio era el tono clarito (`--tipo-*-fondo`), pero sobre el mapa se veía casi blanco: se cambió al verlo en
+    el navegador, a pedido del usuario. Blanco sobre la franja da 3,46:1 o más (alcanza el 3:1 de los gráficos).
   - Borde del círculo (3px): el color de la **OT más urgente de ese tipo**, con el **mismo criterio** con que se pinta el
     lugar (`colorDelResumen`): por prioridad (`COLORES_PRIORIDAD`) o, si el mapa está coloreado "por estado", el color
     del estado.

@@ -124,7 +124,8 @@ Una capa nueva **encima** del mapa: no cambia cómo se dibujan los lugares, las 
 ### Qué se dibuja
 
 - Un **círculo por cada tipo de trabajo** de las OT abiertas del lugar (poda, pasto, pintura, bacheo, limpieza,
-  luminaria, otro). El **relleno** y el **ícono** son los colores del tipo (`aspectoDelTipo`, clases `.tipo-*`).
+  luminaria, otro). El **relleno** es el color fuerte del tipo (`--tipo-*-franja`, vía `aspectoDelTipo` y las clases `.tipo-*`) y el
+  **ícono** va en blanco, con una línea blanca fina entre el relleno y el borde.
 - El **borde** (3 px) es el color de la **OT más urgente de ese tipo**, con el mismo criterio con que se pinta el lugar
   (`colorDelResumen`): la prioridad o, si se colorea "por estado", el estado.
 - Si hay **más de una OT del mismo tipo**, el círculo lleva un numerito (por ejemplo "2") arriba a la derecha.
