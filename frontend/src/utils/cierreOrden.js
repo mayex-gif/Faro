@@ -154,6 +154,32 @@ export function validarGasto(texto) {
   return { valor: Number(limpio.replace(',', '.')), error: null }
 }
 
+// "¿Cuándo terminó el trabajo?": el valor de un <input type="datetime-local"> ("2026-12-09T14:30", hora local, sin huso)
+// para un instante, que es lo que el campo muestra y acepta. Se usa para completarlo con la hora de ahora y para min/max.
+export function valorHoraLocal(instante) {
+  const fecha = new Date(instante)
+  if (Number.isNaN(fecha.getTime())) return ''
+  const dos = (numero) => String(numero).padStart(2, '0')
+  return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}T${dos(fecha.getHours())}:${dos(fecha.getMinutes())}`
+}
+
+// Revisa la hora en que terminó el trabajo, como la dejó el campo. Devuelve el mensaje de error, o null si está bien
+// (vacía también está bien: no se informó). fechaCreacion es la de la OT; el backend la manda como hora local de
+// Argentina sin huso, y acá se lee como hora local del aparato, igual que el valor del campo. Sin fechaCreacion
+// (OT vieja) solo se controla que no sea futura. Igual a la fecha de creación es válido.
+export function validarHoraTerminado(valor, { fechaCreacion = null, ahora = new Date() } = {}) {
+  const limpio = String(valor ?? '').trim()
+  if (!limpio) return null
+  const hora = new Date(limpio)
+  if (Number.isNaN(hora.getTime())) return 'La fecha y la hora no son válidas.'
+  if (hora > ahora) return 'La hora no puede ser posterior a ahora.'
+  if (fechaCreacion) {
+    const creacion = new Date(fechaCreacion)
+    if (!Number.isNaN(creacion.getTime()) && hora < creacion) return 'La hora no puede ser anterior a la creación de la orden.'
+  }
+  return null
+}
+
 // El comentario de evidencia: null si no escribió nada ni sumó fotos (no se manda nada)
 function comentarioDeEvidencia(comentario = '', fotos = []) {
   const texto = comentario.trim()
@@ -166,14 +192,21 @@ function comentarioDeEvidencia(comentario = '', fotos = []) {
 /**
  * Arma lo que se manda al tocar "Finalizar" en el pop-up. Nada es obligatorio.
  * datos = { casilla (lo de casillaDelLugar), lugarFunciona (si la casilla quedó marcada), gasto (texto: el total),
- *           comentario (texto), fotos (ya achicadas) }
+ *           comentario (texto), fotos (ya achicadas), horaTerminado (valor del campo datetime-local),
+ *           horaTocada (si la persona lo tocó), fechaCreacion (de la OT), ahora (solo para probar) }
  * Devuelve { errores, comentario, cambio }:
- * - errores: { gasto?, comentario? } (vacío si está todo bien; si hay alguno, no se manda nada)
+ * - errores: { terminadoEn?, gasto?, comentario? } (vacío si está todo bien; si hay alguno, no se manda nada)
  * - comentario: { texto, fotos } o null
- * - cambio: { estadoId, lugarFunciona?, gastoReal? } (lo que no se completó no viaja: el backend hace lo de siempre)
+ * - cambio: { estadoId, lugarFunciona?, gastoReal?, terminadoEn? } (lo que no se completó no viaja: el backend hace lo de siempre)
  */
-export function armarFinalizacion(estadoNuevo, { casilla, lugarFunciona = false, gasto = '', comentario = '', fotos = [] } = {}) {
+export function armarFinalizacion(estadoNuevo, {
+  casilla, lugarFunciona = false, gasto = '', comentario = '', fotos = [],
+  horaTerminado = '', horaTocada = false, fechaCreacion = null, ahora = new Date(),
+} = {}) {
   const errores = {}
+  // La hora solo se controla (y se manda) si la persona la tocó: ver el comentario de más abajo
+  const errorHora = horaTocada ? validarHoraTerminado(horaTerminado, { fechaCreacion, ahora }) : null
+  if (errorHora) errores.terminadoEn = errorHora
   const gastoRevisado = validarGasto(gasto)
   if (gastoRevisado.error) errores.gasto = gastoRevisado.error
   const evidencia = comentarioDeEvidencia(comentario, fotos)
@@ -182,6 +215,15 @@ export function armarFinalizacion(estadoNuevo, { casilla, lugarFunciona = false,
   const cambio = { estadoId: estadoNuevo.id }
   if (casilla?.mostrar) cambio.lugarFunciona = Boolean(lugarFunciona)
   if (gastoRevisado.valor != null) cambio.gastoReal = gastoRevisado.valor
+  // terminadoEn viaja SOLO si la persona tocó el campo, aunque venga completado con la hora de ahora:
+  // - Sin señal, mandar siempre la hora del celular haría que un reloj adelantado reciba un 400 del backend
+  //   (le llega como futura) y no pueda cerrar la orden. La hora de carga automática (hechoEn) no tiene ese
+  //   problema: si el reloj está mal, el backend la descarta sola y usa la suya.
+  // - Con señal, mandarla siempre haría que la fecha de finalización pase a venir del reloj del navegador
+  //   en vez del servidor, que es peor que hoy.
+  // El campo completado cumple igual: se ve, se lee y es la respuesta correcta; solo viaja si alguien dice otra cosa.
+  // new Date(valor) lee el valor como hora local y toISOString() lo pasa a un instante con huso (lo que pide el backend).
+  if (horaTocada && String(horaTerminado ?? '').trim() && !errorHora) cambio.terminadoEn = new Date(horaTerminado).toISOString()
   return { errores, comentario: evidencia.comentario, cambio }
 }
 

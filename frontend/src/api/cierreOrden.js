@@ -7,7 +7,7 @@
 import { pedir } from './cliente.js'
 import { publicarComentario } from './comentarios.js'
 
-// cierre = { cambio: { estadoId, lugarFunciona?, gastoReal? }, comentario: { texto, fotos } | null, numeroComentario }
+// cierre = { cambio: { estadoId, lugarFunciona?, gastoReal?, terminadoEn? }, comentario: { texto, fotos } | null, numeroComentario }
 // Devuelve { orden (la OT como quedó), comentario (el publicado, o null) }.
 // Si algo falla, el error dice en qué parte falló (error.etapa = 'comentario' o 'estado').
 export async function enviarCierre(ordenId, { cambio, comentario = null, numeroComentario }, { ahora = new Date() } = {}) {

@@ -85,8 +85,25 @@ public class OrdenTrabajo {
     @Column(name = "fecha_finalizacion")
     private LocalDateTime fechaFinalizacion;
 
+    // Cuándo se cargó la OT. En una OT cargada con señal es casi lo mismo que recibidaEn;
+    // en una cargada sin señal es bastante antes (ver OrdenTrabajoService.horaDeCarga)
     @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private LocalDateTime fechaCreacion;
+
+    /*
+     * Cuándo llegó la OT al servidor. Es el espejo de ComentarioOrden.recibidoEn, y con las dos
+     * fechas juntas se puede decir "creada a las 8, sincronizada a las 18": una vez que
+     * fechaCreacion tiene la hora real, sin este campo se perdería el dato de que llegó tarde.
+     *
+     * A diferencia del precedente va SIN nullable = false, a propósito. La tabla de comentarios
+     * nació con ese campo; la de órdenes ya tiene OT guardadas, y la columna la agrega Hibernate
+     * con ddl-auto=update (application.properties:16). Pedirla NOT NULL haría un
+     * "alter table ... add column recibida_en ... not null" sobre filas que ya existen, y eso
+     * Postgres lo rechaza. Las OT de antes de este cambio quedan con recibidaEn vacío, que además
+     * es la verdad: de esas no sabemos cuándo llegaron.
+     */
+    @Column(name = "recibida_en", updatable = false)
+    private LocalDateTime recibidaEn;
 
     // Se ejecuta solo, justo antes de guardar la OT por primera vez
     @PrePersist
@@ -94,6 +111,8 @@ public class OrdenTrabajo {
         if (fechaCreacion == null) {
             fechaCreacion = LocalDateTime.now();
         }
+        // Esta siempre es la hora del servidor: es cuándo llegó, no cuándo se cargó
+        recibidaEn = LocalDateTime.now();
     }
 
     // Getters y Setters
@@ -144,4 +163,9 @@ public class OrdenTrabajo {
 
     public LocalDateTime getFechaCreacion() { return fechaCreacion; }
     public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
+
+    public LocalDateTime getRecibidaEn() { return recibidaEn; }
+
+    // Solo para los tests: en la aplicación la pone alCrear() con la hora del servidor
+    public void setRecibidaEn(LocalDateTime recibidaEn) { this.recibidaEn = recibidaEn; }
 }

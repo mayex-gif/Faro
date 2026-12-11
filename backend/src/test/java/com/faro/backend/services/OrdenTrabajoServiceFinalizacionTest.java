@@ -306,4 +306,185 @@ class OrdenTrabajoServiceFinalizacionTest {
         assertNull(evento.getLugarFunciona());
         assertNull(evento.getGastoReal());
     }
+
+    // ===================== La fecha del cierre: hora del celular y hora declarada =====================
+
+    private OrdenTrabajo guardadaAlCambiar(OrdenTrabajo orden, EstadoOrden destino, CambioEstadoRequestDTO pedido,
+                                           java.time.OffsetDateTime hechoEn) {
+        when(ordenRepository.findById(7L)).thenReturn(Optional.of(orden));
+        when(estadoRepository.findById(destino.getId())).thenReturn(Optional.of(destino));
+        when(transicionRepository.existsByOrigenIdAndDestinoId(3L, destino.getId())).thenReturn(true);
+        lenient().when(ordenRepository.save(any(OrdenTrabajo.class))).thenAnswer(i -> i.getArgument(0));
+        service.cambiarEstado(7L, pedido, ENCARGADO, hechoEn);
+        ArgumentCaptor<OrdenTrabajo> captor = ArgumentCaptor.forClass(OrdenTrabajo.class);
+        verify(ordenRepository).save(captor.capture());
+        return captor.getValue();
+    }
+
+    private static java.time.OffsetDateTime haceHoras(long horas) {
+        return java.time.OffsetDateTime.now().minusHours(horas);
+    }
+
+    @Test
+    void alFinalizarConLaHoraDelCelular_laFechaDeFinalizacionYLaDeLaBitacoraSonEsaHora() {
+        java.time.OffsetDateTime hechoEn = haceHoras(8);
+        OrdenTrabajo orden = ordenEnCurso("CALLE", true);
+
+        OrdenTrabajo guardada = guardadaAlCambiar(orden, finalizada, new CambioEstadoRequestDTO(4L), hechoEn);
+
+        java.time.LocalDateTime esperada = java.time.LocalDateTime.ofInstant(hechoEn.toInstant(), java.time.ZoneId.systemDefault());
+        assertEquals(esperada, guardada.getFechaFinalizacion());
+        assertEquals(esperada, eventoAnotado().getFecha());
+    }
+
+    @Test
+    void alFinalizarSinHoraDelCelularNiDeclarada_secomportaComoAntes() {
+        OrdenTrabajo orden = ordenEnCurso("CALLE", true);
+        java.time.LocalDateTime antes = java.time.LocalDateTime.now();
+
+        pasarA(orden, finalizada, null, null); // el cambiarEstado de 3 argumentos
+
+        // La fecha de finalización es la de ahora; la de la bitácora queda en null y la pone el @PrePersist
+        // (con los repositories mockeados el @PrePersist no corre, por eso no se puede afirmar más que null)
+        assertFalse(orden.getFechaFinalizacion().isBefore(antes));
+        assertNull(eventoAnotado().getFecha());
+    }
+
+    @Test
+    void alFinalizarConUnaHoraDelCelularFutura_seUsaLaDelServidor() {
+        OrdenTrabajo orden = ordenEnCurso("CALLE", true);
+        java.time.LocalDateTime antes = java.time.LocalDateTime.now();
+
+        guardadaAlCambiar(orden, finalizada, new CambioEstadoRequestDTO(4L), java.time.OffsetDateTime.now().plusHours(3));
+
+        // Un reloj adelantado no se cree: se ignora, como con la fecha de creación
+        assertFalse(orden.getFechaFinalizacion().isBefore(antes));
+        assertNull(eventoAnotado().getFecha());
+    }
+
+    @Test
+    void unCambioQueNoEsCierre_conLaHoraDelCelular_dejaLaHoraEnElEventoYNoFinaliza() {
+        java.time.OffsetDateTime hechoEn = haceHoras(8);
+        EstadoOrden pendiente = estado(1L, "Pendiente", false);
+        OrdenTrabajo orden = ordenEnCurso("CALLE", true);
+        orden.setEstado(pendiente);
+        when(ordenRepository.findById(7L)).thenReturn(Optional.of(orden));
+        when(estadoRepository.findById(3L)).thenReturn(Optional.of(enCurso));
+        when(transicionRepository.existsByOrigenIdAndDestinoId(1L, 3L)).thenReturn(true);
+        lenient().when(ordenRepository.save(any(OrdenTrabajo.class))).thenAnswer(i -> i.getArgument(0));
+
+        service.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), ENCARGADO, hechoEn);
+
+        assertEquals(java.time.LocalDateTime.ofInstant(hechoEn.toInstant(), java.time.ZoneId.systemDefault()),
+                eventoAnotado().getFecha());
+        assertNull(orden.getFechaFinalizacion());
+    }
+
+    @Test
+    void laHoraDelCelularEnOtroHusoSeGuardaComoElMismoInstanteEnLaHoraDelServidor() {
+        // El huso es +09:00 y NO -03:00 a propósito: esta máquina (y el servidor) están en -03:00,
+        // así que con -03:00 el test pasaría igual aunque la conversión estuviera mal
+        // (toLocalDateTime() da lo mismo que la conversión correcta). Con un huso lejano
+        // la diferencia se nota. No "simplificar" a -03:00.
+        java.time.OffsetDateTime hechoEn = java.time.OffsetDateTime.now(java.time.ZoneOffset.ofHours(9)).minusHours(5);
+        OrdenTrabajo orden = ordenEnCurso("CALLE", true);
+
+        OrdenTrabajo guardada = guardadaAlCambiar(orden, finalizada, new CambioEstadoRequestDTO(4L), hechoEn);
+
+        // Lo esperado se calcula por otro camino que el de la implementación
+        java.time.LocalDateTime esperada = java.time.LocalDateTime.ofInstant(hechoEn.toInstant(), java.time.ZoneId.systemDefault());
+        assertEquals(esperada, guardada.getFechaFinalizacion());
+        assertEquals(esperada, eventoAnotado().getFecha());
+        // Y no la hora literal que mostraba la pantalla del celular (si el servidor está en +09:00 no se distinguen)
+        org.junit.jupiter.api.Assumptions.assumeFalse(
+                java.time.ZoneId.systemDefault().getRules().getOffset(hechoEn.toInstant()).equals(java.time.ZoneOffset.ofHours(9)),
+                "El servidor está en +09:00: no se puede distinguir de la hora del celular");
+        assertNotEquals(hechoEn.toLocalDateTime(), guardada.getFechaFinalizacion());
+    }
+
+    // ===================== terminadoEn: la hora que escribió la persona =====================
+
+    private static CambioEstadoRequestDTO finalizarCon(java.time.OffsetDateTime terminadoEn) {
+        return new CambioEstadoRequestDTO(4L, null, null, null, terminadoEn);
+    }
+
+    @Test
+    void siVienenTerminadoEnYHechoEn_ganaTerminadoEn() {
+        // El capataz terminó a la mañana (hace 6 h) y cargó a la tarde (hace 1 h): vale cuándo terminó
+        java.time.OffsetDateTime terminadoEn = haceHoras(6);
+        OrdenTrabajo orden = ordenEnCurso("CALLE", true);
+
+        OrdenTrabajo guardada = guardadaAlCambiar(orden, finalizada, finalizarCon(terminadoEn), haceHoras(1));
+
+        java.time.LocalDateTime esperada = java.time.LocalDateTime.ofInstant(terminadoEn.toInstant(), java.time.ZoneId.systemDefault());
+        assertEquals(esperada, guardada.getFechaFinalizacion());
+        assertEquals(esperada, eventoAnotado().getFecha());
+    }
+
+    @Test
+    void unTerminadoEnFuturoSeRechazaYNoSeGuardaNada() {
+        OrdenTrabajo orden = ordenEnCurso("CALLE", true);
+
+        DatoInvalidoException error = assertThrows(DatoInvalidoException.class,
+                () -> pasarA(orden, finalizarCon(java.time.OffsetDateTime.now().plusHours(2)), finalizada));
+
+        assertEquals("terminadoEn", error.getCampo());
+        assertSame(enCurso, orden.getEstado());
+        verify(ordenRepository, never()).save(any());
+        verify(eventoRepository, never()).save(any());
+    }
+
+    @Test
+    void unTerminadoEnAnteriorALaCreacionDeLaOrdenSeRechaza() {
+        OrdenTrabajo orden = ordenEnCurso("CALLE", true);
+        orden.setFechaCreacion(java.time.LocalDateTime.now().minusHours(2));
+
+        DatoInvalidoException error = assertThrows(DatoInvalidoException.class,
+                () -> pasarA(orden, finalizarCon(haceHoras(5)), finalizada));
+
+        assertEquals("terminadoEn", error.getCampo());
+        verify(ordenRepository, never()).save(any());
+        verify(eventoRepository, never()).save(any());
+    }
+
+    @Test
+    void unTerminadoEnIgualALaCreacionDeLaOrdenSeAcepta() {
+        // El borde no es un error: una orden se puede crear y cerrar en el mismo instante.
+        // Se parte de un OffsetDateTime y se deriva la fecha de creación de él, para que sean idénticos.
+        java.time.OffsetDateTime terminadoEn = haceHoras(3);
+        OrdenTrabajo orden = ordenEnCurso("CALLE", true);
+        orden.setFechaCreacion(java.time.LocalDateTime.ofInstant(terminadoEn.toInstant(), java.time.ZoneId.systemDefault()));
+
+        OrdenTrabajo guardada = guardadaAlCambiar(orden, finalizada, finalizarCon(terminadoEn), null);
+
+        assertEquals(orden.getFechaCreacion(), guardada.getFechaFinalizacion());
+    }
+
+    @Test
+    void unTerminadoEnEnUnCambioQueNoEsCierreSeRechaza() {
+        EstadoOrden pendiente = estado(1L, "Pendiente", false);
+        OrdenTrabajo orden = ordenEnCurso("CALLE", true);
+        orden.setEstado(pendiente);
+        when(ordenRepository.findById(7L)).thenReturn(Optional.of(orden));
+        when(estadoRepository.findById(3L)).thenReturn(Optional.of(enCurso));
+        when(transicionRepository.existsByOrigenIdAndDestinoId(1L, 3L)).thenReturn(true);
+
+        DatoInvalidoException error = assertThrows(DatoInvalidoException.class,
+                () -> service.cambiarEstado(7L, new CambioEstadoRequestDTO(3L, null, null, null, haceHoras(2)), ENCARGADO));
+
+        assertEquals("terminadoEn", error.getCampo());
+        verify(ordenRepository, never()).save(any());
+        verify(eventoRepository, never()).save(any());
+    }
+
+    @Test
+    void unTerminadoEnAlCancelarSeRechaza() {
+        OrdenTrabajo orden = ordenEnCurso("CALLE", false);
+
+        DatoInvalidoException error = assertThrows(DatoInvalidoException.class,
+                () -> pasarA(orden, new CambioEstadoRequestDTO(5L, null, null, null, haceHoras(2)), cancelada));
+
+        assertEquals("terminadoEn", error.getCampo());
+        verify(ordenRepository, never()).save(any());
+    }
 }

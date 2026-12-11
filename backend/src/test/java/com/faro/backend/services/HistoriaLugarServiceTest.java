@@ -257,4 +257,99 @@ class HistoriaLugarServiceTest {
         assertNull(evento.gastoReal());
         assertNull(evento.montoAproximado()); // la ficha no dice nada del gasto
     }
+
+    // ===================== Duraciones (espera y trabajo) =====================
+
+    private EventoHistoriaDTO deCierreDe(List<EventoHistoriaDTO> eventos, Long ordenId) {
+        return eventos.stream()
+                .filter(e -> e.cierre() && ordenId.equals(e.ordenId()))
+                .findFirst().orElseThrow();
+    }
+
+    @Test
+    void elCierreDeUnaOrdenFinalizadaTraeLaEsperaYElTrabajo() {
+        OrdenTrabajo poda = orden(10L, "Podar el fresno", finalizada, dia(1, 9));
+        poda.setFechaFinalizacion(dia(4, 18));
+
+        when(lugarRepository.findById(3L)).thenReturn(Optional.of(plaza()));
+        when(ordenRepository.findByLugarIdOrderByFechaCreacionDesc(3L)).thenReturn(List.of(poda));
+        when(eventoRepository.findByOrdenLugarIdOrderByFechaDesc(3L)).thenReturn(List.of(
+                conFecha(EventoOrden.cambioDeEstado(poda, enCurso, finalizada), dia(4, 18)),
+                conFecha(EventoOrden.cambioDeEstado(poda, pendiente, enCurso), dia(2, 9))
+        ));
+
+        EventoHistoriaDTO cierre = deCierreDe(service.obtenerHistoria(3L).eventos(), 10L);
+
+        assertEquals(24 * 60L, cierre.minutosDeEspera());          // dia 1 9:00 -> dia 2 9:00
+        assertEquals((2 * 24 + 9) * 60L, cierre.minutosDeTrabajo()); // dia 2 9:00 -> dia 4 18:00
+    }
+
+    @Test
+    void losDemasEventos_incluidaLaCreacion_traenLasDuracionesEnNull() {
+        OrdenTrabajo poda = orden(10L, "Podar el fresno", finalizada, dia(1, 9));
+        poda.setFechaFinalizacion(dia(4, 18));
+
+        when(lugarRepository.findById(3L)).thenReturn(Optional.of(plaza()));
+        when(ordenRepository.findByLugarIdOrderByFechaCreacionDesc(3L)).thenReturn(List.of(poda));
+        when(eventoRepository.findByOrdenLugarIdOrderByFechaDesc(3L)).thenReturn(List.of(
+                conFecha(EventoOrden.cambioDeEstado(poda, enCurso, finalizada), dia(4, 18)),
+                conFecha(EventoOrden.cambioDeEstado(poda, pendiente, enCurso), dia(2, 9))
+        ));
+
+        List<EventoHistoriaDTO> eventos = service.obtenerHistoria(3L).eventos();
+
+        assertEquals(3, eventos.size());
+        eventos.stream().filter(e -> !e.cierre()).forEach(e -> {
+            assertNull(e.minutosDeEspera(), e.tipo());
+            assertNull(e.minutosDeTrabajo(), e.tipo());
+        });
+        assertEquals(1, eventos.stream().filter(e -> e.minutosDeEspera() != null).count());
+    }
+
+    @Test
+    void elCierreDeUnaOrdenCancelada_traeElTrabajoEnNull() {
+        EstadoOrden cancelada = estado(5L, "Cancelada", "#8A8A8A", true);
+        OrdenTrabajo poda = orden(10L, "Podar el fresno", cancelada, dia(1, 9));
+        poda.setFechaFinalizacion(dia(3, 12));
+
+        when(lugarRepository.findById(3L)).thenReturn(Optional.of(plaza()));
+        when(ordenRepository.findByLugarIdOrderByFechaCreacionDesc(3L)).thenReturn(List.of(poda));
+        when(eventoRepository.findByOrdenLugarIdOrderByFechaDesc(3L)).thenReturn(List.of(
+                conFecha(EventoOrden.cambioDeEstado(poda, enCurso, cancelada), dia(3, 12)),
+                conFecha(EventoOrden.cambioDeEstado(poda, pendiente, enCurso), dia(2, 9))
+        ));
+
+        EventoHistoriaDTO cierre = deCierreDe(service.obtenerHistoria(3L).eventos(), 10L);
+
+        // Una OT cancelada no se atendio nunca: no muestra NINGUNA de las dos duraciones.
+        assertNull(cierre.minutosDeTrabajo());
+        assertNull(cierre.minutosDeEspera());
+    }
+
+    @Test
+    void conVariasOrdenesEnElMismoLugar_cadaUnaMideLoSuyo() {
+        OrdenTrabajo poda = orden(10L, "Podar el fresno", finalizada, dia(1, 9));
+        poda.setFechaFinalizacion(dia(1, 17));
+        OrdenTrabajo pasto = orden(11L, "Cortar el pasto", finalizada, dia(5, 9));
+        pasto.setFechaFinalizacion(dia(9, 9));
+
+        when(lugarRepository.findById(3L)).thenReturn(Optional.of(plaza()));
+        when(ordenRepository.findByLugarIdOrderByFechaCreacionDesc(3L)).thenReturn(List.of(pasto, poda));
+        // Las bitácoras de las dos OT vienen mezcladas, como las devuelve la consulta del lugar
+        when(eventoRepository.findByOrdenLugarIdOrderByFechaDesc(3L)).thenReturn(List.of(
+                conFecha(EventoOrden.cambioDeEstado(pasto, enCurso, finalizada), dia(9, 9)),
+                conFecha(EventoOrden.cambioDeEstado(pasto, pendiente, enCurso), dia(6, 9)),
+                conFecha(EventoOrden.cambioDeEstado(poda, enCurso, finalizada), dia(1, 17)),
+                conFecha(EventoOrden.cambioDeEstado(poda, pendiente, enCurso), dia(1, 11))
+        ));
+
+        List<EventoHistoriaDTO> eventos = service.obtenerHistoria(3L).eventos();
+        EventoHistoriaDTO cierrePoda = deCierreDe(eventos, 10L);
+        EventoHistoriaDTO cierrePasto = deCierreDe(eventos, 11L);
+
+        assertEquals(2 * 60L, cierrePoda.minutosDeEspera());
+        assertEquals(6 * 60L, cierrePoda.minutosDeTrabajo());
+        assertEquals(24 * 60L, cierrePasto.minutosDeEspera());
+        assertEquals(3 * 24 * 60L, cierrePasto.minutosDeTrabajo());
+    }
 }

@@ -127,8 +127,10 @@ public class SincronizacionService {
         }
         try {
             // Las reglas de siempre (permisos, caminos entre estados) y el evento de la ficha
-            // (con la casilla "El lugar quedó funcionando" y el gasto total, si es un cierre)
-            return ordenService.cambiarEstado(pedido.ordenId(), pedido.comoPedido(), usuario);
+            // (con la casilla "El lugar quedó funcionando" y el gasto total, si es un cierre).
+            // Con la hora en que se tocó el botón en el celular, no con la de ahora: el cierre
+            // hecho a las 10 en un barrio sin señal que llega a las 18 queda a las 10.
+            return ordenService.cambiarEstado(pedido.ordenId(), pedido.comoPedido(), usuario, pedido.hechoEn());
         } catch (RecursoNoEncontradoException e) {
             throw new ConflictoSincronizacionException(Motivo.DATO_NO_EXISTE,
                     e.getMessage() + ": tu cambio no se aplicó.", actualId, actualNombre, false);
@@ -196,7 +198,10 @@ public class SincronizacionService {
 
     private OrdenTrabajoDTO crear(AltaOrdenSinSenalDTO pedido) {
         try {
-            return ordenService.crear(pedido.orden());
+            // Con la hora en que se cargó en el celular, no con la de ahora: la OT que se cargó
+            // a las 8 en un barrio sin señal y llega a las 18 tiene que quedar con las 8.
+            // El hechoEn se sigue guardando igual en OperacionSincronizada: queda en los dos lugares.
+            return ordenService.crear(pedido.orden(), pedido.hechoEn());
         } catch (RecursoNoEncontradoException e) {
             // Ej: borraron el lugar mientras no había señal
             throw new ConflictoSincronizacionException(Motivo.DATO_NO_EXISTE,

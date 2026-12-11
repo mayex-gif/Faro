@@ -70,6 +70,8 @@ function soloDatosDeCierre(datos = {}) {
   if (typeof datos.lugarFunciona === 'boolean') cierre.lugarFunciona = datos.lugarFunciona
   if (typeof datos.gastoReal === 'number' && Number.isFinite(datos.gastoReal)) cierre.gastoReal = datos.gastoReal
   if (typeof datos.gastoAdicional === 'number' && Number.isFinite(datos.gastoAdicional)) cierre.gastoAdicional = datos.gastoAdicional
+  // A qué hora terminó el trabajo (ISO con huso): solo viene si la persona la corrigió. Las comandas viejas no lo traen.
+  if (typeof datos.terminadoEn === 'string' && datos.terminadoEn) cierre.terminadoEn = datos.terminadoEn
   return cierre
 }
 

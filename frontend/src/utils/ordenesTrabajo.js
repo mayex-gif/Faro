@@ -52,3 +52,19 @@ export function formatearFecha(fechaIso) {
   if (!fechaIso) return '—'
   return new Date(fechaIso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
 }
+
+// Diferencia mínima entre "se cargó" y "llegó al servidor" para avisar que se cargó sin señal.
+// Con señal, las dos fechas las pone el mismo @PrePersist del backend, una detrás de la otra,
+// así que difieren en microsegundos. El umbral solo evita mostrar el aviso en una orden cargada
+// sin señal que sincronizó casi enseguida, donde el dato no le dice nada a nadie.
+export const UMBRAL_SINCRONIZACION_DEMORADA_MS = 2 * 60 * 1000
+
+// Si la orden se cargó sin señal y tardó en llegar, devuelve { recibidaEn }; si no, null.
+// Las órdenes viejas y las que siguen en la cola sin enviar no tienen recibidaEn: dan null.
+export function sincronizacionDemorada(orden) {
+  if (!orden?.fechaCreacion || !orden?.recibidaEn) return null
+  const demora = new Date(orden.recibidaEn) - new Date(orden.fechaCreacion)
+  // NaN (fecha que no parsea) no es >= umbral, así que también cae en null
+  if (!(demora >= UMBRAL_SINCRONIZACION_DEMORADA_MS)) return null
+  return { recibidaEn: orden.recibidaEn }
+}

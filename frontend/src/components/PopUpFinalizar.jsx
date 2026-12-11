@@ -5,7 +5,7 @@ import { useFotosElegidas } from '../hooks/useFotosElegidas'
 import { nuevoNumero } from '../offline/datosCola'
 import {
   armarFinalizacion, casillaDelLugar, gastoInicial, hayErrores, pasosDeFinalizar, textoDiferencia, textoMontoDeclarado,
-  textoResumenCierre, validarGasto,
+  textoResumenCierre, validarGasto, validarHoraTerminado, valorHoraLocal,
 } from '../utils/cierreOrden'
 import { MAX_TEXTO, contadorTexto, fotosQueQuedan } from '../utils/comentarios'
 import Icono from './Icono'
@@ -22,12 +22,14 @@ const OPCIONES_LUGAR = [
 
 // El pop-up que sale al tocar "Finalizar" en Trabajos o en Mis tareas (encargado y capataz). Todo es opcional:
 // - "¿El lugar quedó funcionando?", con dos botones grandes (solo si el lugar está Fuera de servicio),
+// - "¿Cuándo terminó el trabajo?": viene con la hora de ahora y solo viaja si la persona lo toca,
 // - "¿Cuánto se gastó en total?": viene cargado con el monto que se declaró al crear la OT y se corrige
 //   hacia arriba o hacia abajo; debajo, la diferencia con lo declarado mientras se escribe,
 // - un comentario y fotos de evidencia (se guardan como un comentario de la OT).
 // Las reglas están en utils/cierreOrden.js. Lo que se arma se le pasa a la página (onConfirmar), que lo manda.
 // En la compu es una ventana en el medio, con dos columnas (estado y gasto a la izquierda; comentario y fotos a la derecha).
 // En el celular ocupa toda la pantalla y va paso a paso (uno por pantalla: estado del lugar si corresponde, gasto y evidencia).
+// La hora en que terminó va en el mismo paso que el gasto, arriba: así no suma una pantalla más en cada cierre.
 // Se cierra con "Volver" o Escape (no tocando afuera: así no se pierde lo escrito por un toque sin querer).
 // Props: orden, estado (al que pasa: Finalizada), lugar (o null si no se sabe), otrasAbiertas,
 //        enviando, error (lo que contestó el servidor), onConfirmar({ cambio, comentario, numeroComentario }), onCerrar
@@ -38,6 +40,10 @@ function PopUpFinalizar({ orden, estado, lugar, otrasAbiertas = 0, enviando = fa
   const [lugarFunciona, setLugarFunciona] = useState(casilla.marcada)
   const [gasto, setGasto] = useState(() => gastoInicial(orden.montoAproximado))
   const diferencia = textoDiferencia(gasto, orden.montoAproximado)
+  const [ahora] = useState(() => new Date()) // tope del campo de hora: el momento en que se abrió
+  const [horaTerminado, setHoraTerminado] = useState(() => valorHoraLocal(ahora))
+  // Si no lo tocó, no se manda aunque tenga la hora puesta (por qué: ver armarFinalizacion en utils/cierreOrden.js)
+  const [horaTocada, setHoraTocada] = useState(false)
   const [comentario, setComentario] = useState('')
   const [errores, setErrores] = useState({})
   // Número de comanda del comentario: el mismo en cada reintento (si el primero había llegado, no se duplica)
@@ -86,11 +92,13 @@ function PopUpFinalizar({ orden, estado, lugar, otrasAbiertas = 0, enviando = fa
     evento.preventDefault()
     const armado = armarFinalizacion(estado, {
       casilla, lugarFunciona, gasto, comentario, fotos: fotos.map((foto) => foto.blob),
+      horaTerminado, horaTocada, fechaCreacion: orden.fechaCreacion,
     })
     setErrores(armado.errores)
     if (hayErrores(armado.errores)) {
       // El foco va al primer campo con problema, para que se entienda qué corregir
-      document.getElementById(armado.errores.gasto ? `${id}-gasto` : `${id}-comentario`)?.focus()
+      const primero = armado.errores.terminadoEn ? 'hora' : armado.errores.gasto ? 'gasto' : 'comentario'
+      document.getElementById(`${id}-${primero}`)?.focus()
       return
     }
     onConfirmar({ cambio: armado.cambio, comentario: armado.comentario, numeroComentario: numeroComentario.current })
@@ -106,9 +114,11 @@ function PopUpFinalizar({ orden, estado, lugar, otrasAbiertas = 0, enviando = fa
       return
     }
     finalizar(evento)
-    // Si el gasto está mal escrito y estamos en otro paso, volvemos al gasto para que se vea el error
-    // (finalizar ya lo guardó en errores; con el paso del gasto a la vista, el campo lo muestra).
-    if (esCelular && paso !== 'gasto' && validarGasto(gasto).error) setPaso('gasto')
+    // Si el gasto o la hora están mal y estamos en otro paso, volvemos a ese paso (los dos van juntos) para que se vea
+    // el error (finalizar ya lo guardó en errores; con el paso a la vista, el campo lo muestra).
+    // La hora solo se revisa si la tocó, igual que en armarFinalizacion.
+    const horaMal = horaTocada && validarHoraTerminado(horaTerminado, { fechaCreacion: orden.fechaCreacion })
+    if (esCelular && paso !== 'gasto' && (validarGasto(gasto).error || horaMal)) setPaso('gasto')
   }
 
   const resumen = textoResumenCierre(orden, { casilla, lugarFunciona, gasto })
@@ -169,8 +179,24 @@ function PopUpFinalizar({ orden, estado, lugar, otrasAbiertas = 0, enviando = fa
           )}
 
           {veo('gasto') && (
+          <>
+          <section className="popup-seccion" aria-labelledby={`${id}-titulo-hora`}>
+            {/* Es el título del paso del gasto en el celular (va primero en ese paso): por eso lleva la ref y el tabIndex */}
+            <h3 id={`${id}-titulo-hora`} ref={paso === 'gasto' ? tituloPaso : null} tabIndex={-1}>¿Cuándo terminó el trabajo?</h3>
+            <div className="campo">
+              <label htmlFor={`${id}-hora`}>Fecha y hora en que terminó</label>
+              <input id={`${id}-hora`} type="datetime-local" value={horaTerminado} disabled={enviando}
+                max={valorHoraLocal(ahora)} min={orden.fechaCreacion ? valorHoraLocal(orden.fechaCreacion) : undefined}
+                aria-invalid={Boolean(errores.terminadoEn)}
+                aria-describedby={`${id}-ayuda-hora${errores.terminadoEn ? ` ${id}-error-hora` : ''}`}
+                onChange={(evento) => { setHoraTerminado(evento.target.value); setHoraTocada(true); sinError('terminadoEn') }} />
+              <p id={`${id}-ayuda-hora`} className="ayuda-campo">Si lo terminaste antes de cargarlo, corregí la hora.</p>
+              {errores.terminadoEn && <p id={`${id}-error-hora`} className="error-campo">{errores.terminadoEn}</p>}
+            </div>
+          </section>
+
           <section className="popup-seccion" aria-labelledby={`${id}-titulo-gasto`}>
-            <h3 id={`${id}-titulo-gasto`} ref={paso === 'gasto' ? tituloPaso : null} tabIndex={-1}>Gastos</h3>
+            <h3 id={`${id}-titulo-gasto`}>Gastos</h3>
             <div className="campo">
               <label htmlFor={`${id}-gasto`}>¿Cuánto se gastó en total? <span className="opcional">(opcional)</span></label>
               <div className="entrada-con-prefijo">
@@ -189,6 +215,7 @@ function PopUpFinalizar({ orden, estado, lugar, otrasAbiertas = 0, enviando = fa
               {errores.gasto && <p id={`${id}-error-gasto`} className="error-campo">{errores.gasto}</p>}
             </div>
           </section>
+          </>
           )}
           </div>
 

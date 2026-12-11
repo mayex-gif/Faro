@@ -5,6 +5,7 @@ import {
   casillaDelLugar, esCancelacion, esFinalizacion, formatearPesos, hayErrores, lugaresDespuesDelCierre, mensajeDeCierre, mensajeDeErrorCierre,
   otrasAbiertasDelLugar, popUpDelCambio, resumenLugares, textoMontoDeclarado, validarGasto,
   gastoInicial, diferenciaDeGasto, textoDiferencia, formatearDiferencia, textoGastoDeLaOrden,
+  validarHoraTerminado, valorHoraLocal,
   pasosDeFinalizar, textoResumenCierre,
 } from '../src/utils/cierreOrden.js'
 import { MAX_TEXTO } from '../src/utils/comentarios.js'
@@ -307,6 +308,76 @@ test('al cancelar, el aviso habla del motivo y el error dice "cancelar"', () => 
   assert.equal(mensajeDeErrorCierre(conflicto, { cancelar: true }),
     'El motivo se guardó, pero no se pudo cancelar la OT: Esta orden no es de tu cuadrilla')
   assert.equal(mensajeDeErrorCierre(new Error('x'), { cancelar: true }), 'No se pudo cancelar la OT: x')
+})
+
+// ===================== ¿Cuándo terminó el trabajo? =====================
+
+// Hora local sin huso, como la da un <input type="datetime-local">, y los instantes que usan estas pruebas
+const AHORA = new Date(2026, 11, 9, 14, 30, 0)
+const CREACION = '2026-12-09T08:00:00'
+const hace = (minutos) => valorHoraLocal(new Date(AHORA.getTime() - minutos * 60000))
+
+test('la hora de terminado que se tocó entra en el cambio como instante ISO con huso', () => {
+  const armado = armarFinalizacion(FINALIZADA, { horaTerminado: hace(90), horaTocada: true, fechaCreacion: CREACION, ahora: AHORA })
+  assert.deepEqual(armado.errores, {})
+  assert.deepEqual(armado.cambio, { estadoId: 4, terminadoEn: new Date(2026, 11, 9, 13, 0).toISOString() })
+  assert.match(armado.cambio.terminadoEn, /Z$/)
+})
+
+test('si no se tocó el campo, terminadoEn NO viaja aunque tenga la hora de ahora puesta', () => {
+  const armado = armarFinalizacion(FINALIZADA, { horaTerminado: valorHoraLocal(AHORA), horaTocada: false, fechaCreacion: CREACION, ahora: AHORA })
+  assert.deepEqual(armado.cambio, { estadoId: 4 })
+  assert.equal('terminadoEn' in armado.cambio, false)
+  // Tampoco se controla: un reloj adelantado no puede trabar el cierre si nadie tocó el campo
+  const adelantado = armarFinalizacion(FINALIZADA, { horaTerminado: hace(-600), horaTocada: false, ahora: AHORA })
+  assert.deepEqual(adelantado, { errores: {}, comentario: null, cambio: { estadoId: 4 } })
+})
+
+test('la hora vacía no viaja y no es un error', () => {
+  const armado = armarFinalizacion(FINALIZADA, { horaTerminado: '', horaTocada: true, fechaCreacion: CREACION, ahora: AHORA })
+  assert.deepEqual(armado, { errores: {}, comentario: null, cambio: { estadoId: 4 } })
+})
+
+test('una hora futura es un error y no entra en el cambio', () => {
+  const armado = armarFinalizacion(FINALIZADA, { horaTerminado: hace(-5), horaTocada: true, fechaCreacion: CREACION, ahora: AHORA })
+  assert.deepEqual(armado.errores, { terminadoEn: 'La hora no puede ser posterior a ahora.' })
+  assert.equal('terminadoEn' in armado.cambio, false)
+  assert.equal(hayErrores(armado.errores), true)
+})
+
+test('una hora anterior a la creación de la orden es un error', () => {
+  const armado = armarFinalizacion(FINALIZADA, { horaTerminado: '2026-12-09T07:59', horaTocada: true, fechaCreacion: CREACION, ahora: AHORA })
+  assert.deepEqual(armado.errores, { terminadoEn: 'La hora no puede ser anterior a la creación de la orden.' })
+  assert.equal('terminadoEn' in armado.cambio, false)
+})
+
+test('exactamente igual a la fecha de creación es válido (y "ahora" también)', () => {
+  assert.equal(validarHoraTerminado('2026-12-09T08:00', { fechaCreacion: CREACION, ahora: AHORA }), null)
+  assert.equal(validarHoraTerminado(valorHoraLocal(AHORA), { fechaCreacion: CREACION, ahora: AHORA }), null)
+  const armado = armarFinalizacion(FINALIZADA, { horaTerminado: '2026-12-09T08:00', horaTocada: true, fechaCreacion: CREACION, ahora: AHORA })
+  assert.deepEqual(armado.errores, {})
+  assert.equal(armado.cambio.terminadoEn, new Date(2026, 11, 9, 8, 0).toISOString())
+})
+
+test('una OT sin fechaCreacion no explota: solo se controla que no sea futura', () => {
+  for (const fechaCreacion of [undefined, null, '']) {
+    assert.equal(validarHoraTerminado('2020-01-01T00:00', { fechaCreacion, ahora: AHORA }), null)
+  }
+  const armado = armarFinalizacion(FINALIZADA, { horaTerminado: hace(30), horaTocada: true, ahora: AHORA })
+  assert.deepEqual(armado.errores, {})
+  assert.ok(armado.cambio.terminadoEn)
+  assert.equal(validarHoraTerminado(hace(-5), { ahora: AHORA }), 'La hora no puede ser posterior a ahora.')
+})
+
+test('"terminó ayer, lo cargo hoy" se puede expresar y la fecha de creación sin huso (o con huso) se entiende', () => {
+  assert.equal(validarHoraTerminado('2026-12-08T18:00', { fechaCreacion: '2026-12-08T09:00:00', ahora: AHORA }), null)
+  assert.equal(valorHoraLocal('2026-12-09T08:00:00'), '2026-12-09T08:00')
+  assert.equal(valorHoraLocal('no es una fecha'), '')
+})
+
+test('un error de hora se suma a los de gasto y comentario', () => {
+  const armado = armarFinalizacion(FINALIZADA, { horaTerminado: hace(-5), horaTocada: true, gasto: '-1', ahora: AHORA })
+  assert.deepEqual(Object.keys(armado.errores).sort(), ['gasto', 'terminadoEn'])
 })
 
 // ===================== Pasos del pop-up en el celular =====================

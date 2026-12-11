@@ -32,7 +32,10 @@ public record OrdenTrabajoDTO(
         String altura,
         BigDecimal montoAproximado,
         Geometry tramo,       // null = toda la calle (o el lugar no es una calle)
-        BigDecimal gastoReal  // cuánto se gastó en total al finalizar (null = no se informó)
+        BigDecimal gastoReal, // cuánto se gastó en total al finalizar (null = no se informó)
+        // Cuándo llegó la OT al servidor. En una cargada sin señal es bastante después de
+        // fechaCreacion. null = OT de antes de que se guardara este dato
+        LocalDateTime recibidaEn
 ) {
     /** Constructor de conveniencia para casos donde no hay cuadrilla asignada */
     public OrdenTrabajoDTO(Long id, String descripcion, TipoTrabajo tipo, OrigenOrden origen,
@@ -40,7 +43,7 @@ public record OrdenTrabajoDTO(
                            LocalDateTime fechaCreacion, Long estadoId, String estadoNombre,
                            String estadoColor) {
         this(id, descripcion, tipo, origen, prioridad, lugarId, lugarNombre, fechaCreacion,
-                estadoId, estadoNombre, estadoColor, null, null, null, null, null, null, null, null, null, null, null);
+                estadoId, estadoNombre, estadoColor, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     /** Constructor de compatibilidad con 13 parámetros (usado previamente) */
@@ -49,7 +52,7 @@ public record OrdenTrabajoDTO(
                            LocalDateTime fechaCreacion, Long estadoId, String estadoNombre,
                            String estadoColor, Long cuadrillaId, String cuadrillaNombre) {
         this(id, descripcion, tipo, origen, prioridad, lugarId, lugarNombre, fechaCreacion,
-                estadoId, estadoNombre, estadoColor, cuadrillaId, cuadrillaNombre, null, null, null, null, null, null, null, null, null);
+                estadoId, estadoNombre, estadoColor, cuadrillaId, cuadrillaNombre, null, null, null, null, null, null, null, null, null, null);
     }
 
     /** Compatibilidad con el constructor canónico anterior a los campos de ubicación vial y gasto. */
@@ -61,7 +64,7 @@ public record OrdenTrabajoDTO(
                            Long reglaMantenimientoId) {
         this(id, descripcion, tipo, origen, prioridad, lugarId, lugarNombre, fechaCreacion,
                 estadoId, estadoNombre, estadoColor, cuadrillaId, cuadrillaNombre,
-                fechaPlanificada, fechaFinalizacion, reglaMantenimientoId, null, null, null, null, null, null);
+                fechaPlanificada, fechaFinalizacion, reglaMantenimientoId, null, null, null, null, null, null, null);
     }
 
     /** Compatibilidad con el constructor canónico anterior al tramo de calle (OT de toda la calle). */
@@ -75,7 +78,7 @@ public record OrdenTrabajoDTO(
         this(id, descripcion, tipo, origen, prioridad, lugarId, lugarNombre, fechaCreacion,
                 estadoId, estadoNombre, estadoColor, cuadrillaId, cuadrillaNombre,
                 fechaPlanificada, fechaFinalizacion, reglaMantenimientoId,
-                calleEntre1, calleEntre2, altura, montoAproximado, null, null);
+                calleEntre1, calleEntre2, altura, montoAproximado, null, null, null);
     }
 
     /** Compatibilidad con el constructor canónico anterior al gasto real. */
@@ -89,6 +92,6 @@ public record OrdenTrabajoDTO(
         this(id, descripcion, tipo, origen, prioridad, lugarId, lugarNombre, fechaCreacion,
                 estadoId, estadoNombre, estadoColor, cuadrillaId, cuadrillaNombre,
                 fechaPlanificada, fechaFinalizacion, reglaMantenimientoId,
-                calleEntre1, calleEntre2, altura, montoAproximado, tramo, null);
+                calleEntre1, calleEntre2, altura, montoAproximado, tramo, null, null);
     }
 }

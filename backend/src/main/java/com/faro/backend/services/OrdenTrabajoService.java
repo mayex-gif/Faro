@@ -27,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -92,12 +94,60 @@ public class OrdenTrabajoService {
 
     // ===================== ALTA Y MODIFICACIÓN =====================
 
+    /** Alta normal, con señal: la fecha de creación es la del servidor, como siempre. */
     @Transactional
     public OrdenTrabajoDTO crear(OrdenTrabajoRequestDTO request) {
+        return crear(request, null);
+    }
+
+    /**
+     * Alta que puede traer la hora real en que se cargó la OT en el celular (`hechoEn`).
+     * La usa el camino sin señal: una OT cargada a las 8 de la mañana en un barrio sin
+     * internet, que sincroniza a las 18, tiene que quedar con la hora en que se cargó.
+     * Si `hechoEn` viene null no cambia nada respecto del alta normal.
+     */
+    @Transactional
+    public OrdenTrabajoDTO crear(OrdenTrabajoRequestDTO request, OffsetDateTime hechoEn) {
         OrdenTrabajo orden = new OrdenTrabajo();
         copiarDatos(request, orden);
         orden.setEstado(buscarEstadoInicial()); // toda OT nueva arranca en el estado inicial
+        LocalDateTime cargadaEn = horaDeCarga(hechoEn);
+        if (cargadaEn != null) {
+            orden.setFechaCreacion(cargadaEn);
+        }
+        // Si quedó en null, la pone OrdenTrabajo.alCrear() con la hora del servidor
         return convertirADto(ordenRepository.save(orden));
+    }
+
+    /**
+     * La hora en que se cargó la OT en el celular, pasada a la zona del servidor.
+     * Devuelve null cuando hay que usar la hora del servidor.
+     *
+     * No se le cree al celular si no manda la hora o si tiene el reloj adelantado: misma
+     * regla que ComentarioService.horaValida, que ya hace esto con los comentarios. Se
+     * repite acá a propósito: son tres líneas, y mover la de los comentarios, que ya
+     * funciona, es más riesgoso que repetirla.
+     */
+    private LocalDateTime horaDeCarga(OffsetDateTime hechoEn) {
+        if (hechoEn == null || hechoEn.isAfter(OffsetDateTime.now())) {
+            return null;
+        }
+        return enHoraDelServidor(hechoEn);
+    }
+
+    /**
+     * Un instante que mandó el celular, pasado a la zona del servidor. **Al MISMO instante**, no a
+     * la hora que mostraba la pantalla del celular: las fechas de la aplicación son LocalDateTime
+     * en la zona del servidor y se comparan con LocalDateTime.now() en todas partes. Con un
+     * momento.toLocalDateTime() el dato quedaría corrido tantas horas como diferencia haya entre
+     * el huso del celular y el del servidor, no se vería en pantalla y aparecería meses después en
+     * un número de un reporte que nadie puede explicar.
+     *
+     * Acá, en un solo lugar, para las tres fechas que vienen del celular: la de creación, la de
+     * finalización y la del renglón de la bitácora.
+     */
+    private static LocalDateTime enHoraDelServidor(OffsetDateTime momento) {
+        return momento.atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
     }
 
     @Transactional
@@ -114,9 +164,24 @@ public class OrdenTrabajoService {
 
     // ===================== CAMBIO DE ESTADO (el "árbitro") =====================
 
-    /** Pasa una OT a otro estado, SOLO si existe el camino en la tabla de transiciones. */
+    /**
+     * Pasa una OT a otro estado, SOLO si existe el camino en la tabla de transiciones.
+     * Cambio hecho con señal: las fechas son las del servidor, como siempre.
+     */
     @Transactional
     public OrdenTrabajoDTO cambiarEstado(Long id, CambioEstadoRequestDTO request, Usuario quienLaCambia) {
+        return cambiarEstado(id, request, quienLaCambia, null);
+    }
+
+    /**
+     * El mismo cambio de estado, pero con la hora real en que se hizo en el celular (`hechoEn`).
+     * La usa el camino sin señal: un capataz que termina un trabajo a las 10 de la mañana en un
+     * barrio sin señal y se conecta a las 18 tiene que quedar registrado cerrando a las 10.
+     * Si `hechoEn` viene null no cambia nada respecto del cambio de estado normal.
+     */
+    @Transactional
+    public OrdenTrabajoDTO cambiarEstado(Long id, CambioEstadoRequestDTO request, Usuario quienLaCambia,
+                                         OffsetDateTime hechoEn) {
         OrdenTrabajo orden = buscarOrden(id);
         validarQuePuedeCambiarElEstado(orden, quienLaCambia);
         EstadoOrden nuevo = estadoRepository.findById(request.estadoId())
@@ -133,17 +198,24 @@ public class OrdenTrabajoService {
         boolean finaliza = nuevo.isCierre() && !esCancelacion(nuevo);
         validarDatosDelCierre(request, finaliza);
 
+        // Cuándo pasó esto, de la fuente que más sabe a la que menos:
+        // 1) la hora que escribió la persona ("terminé a las 10"), que es la única que puede saberlo;
+        // 2) la hora en que se cargó el cambio en el celular, si llegó y es creíble;
+        // 3) la del servidor. null quiere decir esta última, y la ponen los @PrePersist.
+        LocalDateTime declarada = horaDeCierreDeclarada(orden, request.terminadoEn());
+        LocalDateTime cuando = declarada != null ? declarada : horaDeCarga(hechoEn);
+
         orden.setEstado(nuevo);
         if (nuevo.isCierre()) {
-            orden.setFechaFinalizacion(LocalDateTime.now());
+            orden.setFechaFinalizacion(cuando != null ? cuando : LocalDateTime.now());
         } else if (actual != null && actual.isCierre()) {
             orden.setFechaFinalizacion(null);
         }
         if (!finaliza) {
             // Si la OT se canceló (o pasó a cualquier otro estado), el lugar queda como estaba
             OrdenTrabajo guardada = ordenRepository.save(orden);
-            // Anotamos en la bitácora lo que pasó: de qué estado a qué estado
-            eventoRepository.save(EventoOrden.cambioDeEstado(orden, actual, nuevo));
+            // Anotamos en la bitácora lo que pasó: de qué estado a qué estado, y cuándo
+            eventoRepository.save(EventoOrden.cambioDeEstado(orden, actual, nuevo, cuando));
             return convertirADto(guardada);
         }
 
@@ -159,7 +231,7 @@ public class OrdenTrabajoService {
         OrdenTrabajo guardada = ordenRepository.save(orden);
         // En la bitácora va el cambio de estado + lo del pop-up (para la ficha del lugar)
         Boolean volvioAFuncionar = estabaFueraDeServicio ? Boolean.TRUE.equals(lugar.getEstadoOperativo()) : null;
-        eventoRepository.save(EventoOrden.finalizacion(orden, actual, nuevo, gastoReal, volvioAFuncionar));
+        eventoRepository.save(EventoOrden.finalizacion(orden, actual, nuevo, gastoReal, volvioAFuncionar, cuando));
         return convertirADto(guardada);
     }
 
@@ -177,6 +249,33 @@ public class OrdenTrabajoService {
         if (request.lugarFunciona() != null) {
             throw new DatoInvalidoException("lugarFunciona", "Si el lugar quedó funcionando se indica solo al finalizar la orden");
         }
+        if (request.terminadoEn() != null) {
+            throw new DatoInvalidoException("terminadoEn", "La hora en que terminó el trabajo se carga solo al finalizar la orden");
+        }
+    }
+
+    /**
+     * La hora en que la persona dice que terminó el trabajo, pasada a la zona del servidor.
+     * Devuelve null si no la completó, y entonces se usa la hora en que se cargó el cierre.
+     *
+     * Las dos reglas son las que piden que el dato sea creíble: nadie termina un trabajo en el
+     * futuro, y nadie lo termina antes de que la orden exista. Acá sí se rechaza con un error en
+     * vez de usar la del servidor en silencio, porque este dato lo escribió una persona: si se
+     * equivocó, tiene que poder corregirlo.
+     */
+    private LocalDateTime horaDeCierreDeclarada(OrdenTrabajo orden, OffsetDateTime terminadoEn) {
+        if (terminadoEn == null) {
+            return null;
+        }
+        LocalDateTime cuando = enHoraDelServidor(terminadoEn);
+        if (cuando.isAfter(LocalDateTime.now())) {
+            throw new DatoInvalidoException("terminadoEn", "La hora en que terminó el trabajo no puede ser futura");
+        }
+        if (orden.getFechaCreacion() != null && cuando.isBefore(orden.getFechaCreacion())) {
+            throw new DatoInvalidoException("terminadoEn",
+                    "La hora en que terminó el trabajo no puede ser anterior a la creación de la orden");
+        }
+        return cuando;
     }
 
     // Los estados son configurables: "Cancelada" se reconoce por el nombre (igual que en los reportes).
@@ -411,7 +510,8 @@ public class OrdenTrabajoService {
                 orden.getReglaMantenimiento() != null ? orden.getReglaMantenimiento().getId() : null,
                 orden.getCalleEntre1(), orden.getCalleEntre2(), orden.getAltura(), orden.getMontoAproximado(),
                 orden.getTramo(),
-                orden.getGastoReal()
+                orden.getGastoReal(),
+                orden.getRecibidaEn()
         );
     }
 }

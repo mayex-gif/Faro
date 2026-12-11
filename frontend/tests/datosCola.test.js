@@ -291,3 +291,27 @@ test('"Aplicar igual" conserva la casilla y el gasto del cierre', () => {
   assert.equal(cuerpoDeEnvio(otraVez).gastoReal, 800)
   assert.equal(cuerpoDeEnvio(otraVez).estadoAnteriorId, 3)
 })
+
+test('un cierre que corrigió la hora de terminado la guarda y la manda en el cuerpo', () => {
+  const operacion = crearCambioEstado(capataz, { ...ot7, estadoId: 3 }, finalizada, {
+    ahora: new Date(Date.UTC(2026, 11, 9, 20, 0)), numero: 'n-15',
+    datosCierre: { estadoId: 4, gastoReal: 500, terminadoEn: '2026-12-09T17:30:00.000Z' },
+  })
+  assert.equal(operacion.terminadoEn, '2026-12-09T17:30:00.000Z')
+  assert.deepEqual(cuerpoDeEnvio(operacion), {
+    ordenId: 7, estadoId: 4, estadoAnteriorId: 3, hechoEn: '2026-12-09T20:00:00.000Z', gastoReal: 500, terminadoEn: '2026-12-09T17:30:00.000Z',
+  })
+  assert.equal(JSON.parse(pedidoDeEnvio(operacion).body).terminadoEn, '2026-12-09T17:30:00.000Z')
+  assert.equal(cuerpoDeEnvio(aplicarIgual(marcarConflicto(operacion, { mensaje: 'x', sePuedeAplicar: true }), { numero: 'n-16' })).terminadoEn,
+    '2026-12-09T17:30:00.000Z')
+})
+
+test('una comanda sin terminadoEn arma el cuerpo igual que antes (y lo que no es texto no se guarda)', () => {
+  const sin = crearCambioEstado(capataz, ot7, finalizada, { numero: 'n-17', datosCierre: { estadoId: 4, gastoReal: 10 } })
+  assert.equal('terminadoEn' in sin, false)
+  assert.deepEqual(Object.keys(cuerpoDeEnvio(sin)), ['ordenId', 'estadoId', 'estadoAnteriorId', 'hechoEn', 'gastoReal'])
+  const raro = crearCambioEstado(capataz, ot7, finalizada, { numero: 'n-18', datosCierre: { terminadoEn: 12345 } })
+  assert.equal('terminadoEn' in raro, false)
+  const vacio = crearCambioEstado(capataz, ot7, finalizada, { numero: 'n-19', datosCierre: { terminadoEn: '' } })
+  assert.equal('terminadoEn' in vacio, false)
+})
