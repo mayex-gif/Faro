@@ -125,7 +125,8 @@ const CLASES_TIPO = {
 export function aspectoDelTipo(tipoTrabajo) {
   const tipo = TIPOS_TRABAJO.find((opcion) => opcion.valor === tipoTrabajo)
     ?? TIPOS_TRABAJO.find((opcion) => opcion.valor === 'OTRO')
-  return { clase: CLASES_TIPO[tipo.valor], etiqueta: tipo.etiqueta, icono: tipo.icono }
+  // Si alguien suma un tipo a TIPOS_TRABAJO y se olvida de su clase acá, se pinta como "Otro" (y no queda class="undefined")
+  return { clase: CLASES_TIPO[tipo.valor] ?? CLASES_TIPO.OTRO, etiqueta: tipo.etiqueta, icono: tipo.icono }
 }
 
 // Qué pasó en el evento: { icono, clase, texto, color }. El texto es para lectores de pantalla;
