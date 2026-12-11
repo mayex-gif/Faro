@@ -20,6 +20,30 @@
   --radio: 12px;
   --fuente: 'Segoe UI', system-ui, -apple-system, sans-serif;
 
+  /* Cada formulario tiene su color: franja de arriba, botón principal y tarjeta elegida.
+     OJO con el contraste: sobre naranja y cian va texto OSCURO; sobre verde, rojo y azul oscuro va BLANCO.
+     Nunca blanco sobre naranja o cian: da 3.19:1 y 3.15:1 y no llega al mínimo de 4.5:1. */
+  --formulario-crear: #EA6A25;            /* naranja: crear/editar OT y programación */
+  --formulario-crear-texto: #172B36;      /* oscuro, 4.59:1 sobre el naranja */
+  --formulario-crear-tinte: #FFF1E8;      /* fondo de la opción elegida */
+  --formulario-crear-fuerte: #A44013;     /* texto sobre el tinte, 5.72:1 */
+  --formulario-lugar: #1B9FB5;            /* cian: lugares */
+  --formulario-lugar-texto: #0E2A33;      /* oscuro, 4.77:1 sobre el cian */
+  --formulario-lugar-tinte: #EFF8FA;
+  --formulario-lugar-fuerte: #086C80;     /* 5.62:1 sobre el tinte */
+  --formulario-finalizar: #22633E;        /* verde: finalizar una OT */
+  --formulario-finalizar-texto: #FFFFFF;  /* blanco, 7.19:1 */
+  --formulario-finalizar-tinte: #EFF8F1;
+  --formulario-finalizar-fuerte: #22633E; /* 6.63:1 sobre el tinte */
+  --formulario-cancelar: #A52A27;         /* rojo: cancelar una OT */
+  --formulario-cancelar-texto: #FFFFFF;   /* blanco, 7.09:1 */
+  --formulario-cancelar-tinte: #FFF3F2;
+  --formulario-cancelar-fuerte: #A52A27;
+  --formulario-ajustes: #143D48;          /* azul oscuro: usuarios y ajustes */
+  --formulario-ajustes-texto: #FFFFFF;    /* blanco, 11.73:1 */
+  --formulario-ajustes-tinte: #F0F5F6;
+  --formulario-ajustes-fuerte: #143D48;
+
   font-family: var(--fuente);
   font-size: 16px;
   line-height: 1.5;

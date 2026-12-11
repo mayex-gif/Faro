@@ -1,21 +1,33 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useDialogo } from '../hooks/useDialogo'
+import useEsCelular from '../hooks/useEsCelular'
 import { useFotosElegidas } from '../hooks/useFotosElegidas'
 import { nuevoNumero } from '../offline/datosCola'
 import {
-  armarFinalizacion, casillaDelLugar, gastoInicial, hayErrores, textoDiferencia, textoMontoDeclarado,
+  armarFinalizacion, casillaDelLugar, gastoInicial, hayErrores, pasosDeFinalizar, textoDiferencia, textoMontoDeclarado,
+  textoResumenCierre, validarGasto,
 } from '../utils/cierreOrden'
 import { MAX_TEXTO, contadorTexto, fotosQueQuedan } from '../utils/comentarios'
 import Icono from './Icono'
+import ElegirOpcion from './ElegirOpcion'
+import EncabezadoFormulario from './EncabezadoFormulario'
+import '../estilos-formularios.css'
 import '../estilos-cierre.css'
 
+// Las dos respuestas a "¿El lugar quedó funcionando?". Son textos ('si' / 'no'); el estado del pop-up sigue siendo un booleano.
+const OPCIONES_LUGAR = [
+  { valor: 'si', etiqueta: 'Sí, quedó bien' },
+  { valor: 'no', etiqueta: 'No, sigue con problemas' },
+]
+
 // El pop-up que sale al tocar "Finalizar" en Trabajos o en Mis tareas (encargado y capataz). Todo es opcional:
-// - la casilla "El lugar quedó funcionando" (solo si el lugar está Fuera de servicio),
+// - "¿El lugar quedó funcionando?", con dos botones grandes (solo si el lugar está Fuera de servicio),
 // - "¿Cuánto se gastó en total?": viene cargado con el monto que se declaró al crear la OT y se corrige
 //   hacia arriba o hacia abajo; debajo, la diferencia con lo declarado mientras se escribe,
 // - un comentario y fotos de evidencia (se guardan como un comentario de la OT).
 // Las reglas están en utils/cierreOrden.js. Lo que se arma se le pasa a la página (onConfirmar), que lo manda.
-// En la compu es una ventana en el medio; en el celular ocupa toda la pantalla.
+// En la compu es una ventana en el medio, con dos columnas (estado y gasto a la izquierda; comentario y fotos a la derecha).
+// En el celular ocupa toda la pantalla y va paso a paso (uno por pantalla: estado del lugar si corresponde, gasto y evidencia).
 // Se cierra con "Volver" o Escape (no tocando afuera: así no se pierde lo escrito por un toque sin querer).
 // Props: orden, estado (al que pasa: Finalizada), lugar (o null si no se sabe), otrasAbiertas,
 //        enviando, error (lo que contestó el servidor), onConfirmar({ cambio, comentario, numeroComentario }), onCerrar
@@ -34,9 +46,32 @@ function PopUpFinalizar({ orden, estado, lugar, otrasAbiertas = 0, enviando = fa
   const inputGaleria = useRef(null)
   const { fotos, preparando, problema, agregar, quitar } = useFotosElegidas()
   const ocupado = enviando || preparando
+  const esCelular = useEsCelular()
+  const pasos = pasosDeFinalizar(casilla)
+  const [paso, setPaso] = useState(pasos[0])
+  const ultimoPaso = pasos[pasos.length - 1]
+  const numeroDePaso = pasos.indexOf(paso) + 1
+  const tituloPaso = useRef(null)
+  const pasoDondeEstaElFoco = useRef(paso)
 
   // Foco, Escape, Tab y la página de atrás quieta (hooks/useDialogo.js)
   useDialogo(ventana, { ocupado: enviando, onCerrar })
+
+  // Al cambiar de paso, el foco va al título del paso. En el primer render no se mueve:
+  // useDialogo ya le dio el foco al título del diálogo al abrir y no hay que pelearle.
+  useEffect(() => {
+    if (pasoDondeEstaElFoco.current === paso) return
+    pasoDondeEstaElFoco.current = paso
+    tituloPaso.current?.focus()
+  }, [paso])
+
+  // En el celular se ve un solo paso; en la compu se ven todos a la vez
+  const veo = (nombre) => !esCelular || paso === nombre
+
+  function irAlSiguientePaso() {
+    const siguiente = pasos[pasos.indexOf(paso) + 1]
+    if (siguiente) setPaso(siguiente)
+  }
 
   // Al corregir un campo, se borra su aviso de error
   function sinError(campo) {
@@ -61,42 +96,81 @@ function PopUpFinalizar({ orden, estado, lugar, otrasAbiertas = 0, enviando = fa
     onConfirmar({ cambio: armado.cambio, comentario: armado.comentario, numeroComentario: numeroComentario.current })
   }
 
+  // Envoltorio del envío: finalizar() queda tal cual.
+  function alEnviar(evento) {
+    // En el celular, Enter dentro de un campo dispara el submit: si todavía no estamos
+    // en el último paso, avanzamos en vez de finalizar.
+    if (esCelular && paso !== ultimoPaso) {
+      evento.preventDefault()
+      irAlSiguientePaso()
+      return
+    }
+    finalizar(evento)
+    // Si el gasto está mal escrito y estamos en otro paso, volvemos al gasto para que se vea el error
+    // (finalizar ya lo guardó en errores; con el paso del gasto a la vista, el campo lo muestra).
+    if (esCelular && paso !== 'gasto' && validarGasto(gasto).error) setPaso('gasto')
+  }
+
+  const resumen = textoResumenCierre(orden, { casilla, lugarFunciona, gasto })
+
   return (
     <div className="popup-cierre">
-      <form ref={ventana} className="popup-ventana" role="dialog" aria-modal="true" aria-labelledby={`${id}-titulo`}
-        aria-describedby={`${id}-ayuda`} onSubmit={finalizar} aria-busy={ocupado} noValidate>
-        <header className="popup-encabezado">
-          <span className="numero-orden">OT #{orden.id}</span>
-          <h2 id={`${id}-titulo`} tabIndex={-1}>Finalizar el trabajo</h2>
-          <p className="popup-orden">{orden.descripcion}</p>
-          <p className="tarea-lugar"><Icono nombre="lugar" />{orden.lugarNombre}</p>
-        </header>
+      <form ref={ventana} className="popup-ventana popup-finalizar" role="dialog" aria-modal="true" aria-labelledby={`${id}-titulo`}
+        aria-describedby={`${id}-ayuda`} onSubmit={alEnviar} aria-busy={ocupado} noValidate>
+        <EncabezadoFormulario
+          tipo="finalizar"
+          icono="finalizar"
+          titulo={`Finalizar la orden #${orden.id}`}
+          ayuda={orden.lugarNombre ? `${orden.descripcion} · ${orden.lugarNombre}` : orden.descripcion}
+          idTitulo={`${id}-titulo`}
+        />
 
         <div className="popup-cuerpo">
+          {esCelular && (
+            <div className="popup-avance">
+              <p className="popup-avance__texto">{numeroDePaso} de {pasos.length}</p>
+              <div className="popup-avance__barra" role="progressbar" aria-label="Avance de la finalización"
+                aria-valuenow={Math.round((numeroDePaso / pasos.length) * 100)} aria-valuemin="0" aria-valuemax="100">
+                <div className="popup-avance__relleno" style={{ width: `${(numeroDePaso / pasos.length) * 100}%` }} />
+              </div>
+            </div>
+          )}
           <p id={`${id}-ayuda`} className="popup-ayuda">Todo es opcional: si no completás nada, la orden se finaliza igual.</p>
 
-          {casilla.mostrar && (
-            <section className="popup-seccion" aria-label="Estado del lugar">
-              <label className="campo-check popup-casilla" htmlFor={`${id}-funciona`}>
-                <input id={`${id}-funciona`} type="checkbox" checked={lugarFunciona} disabled={enviando}
-                  aria-describedby={casilla.aviso ? `${id}-aviso` : undefined}
-                  onChange={(evento) => setLugarFunciona(evento.target.checked)} />
-                <span>
-                  <strong>El lugar quedó funcionando</strong>
-                  <span>Hoy figura “Fuera de servicio”. Si lo marcás, vuelve a figurar como “Funciona”.</span>
-                </span>
-              </label>
+          <div className="popup-columnas">
+          <div className="popup-columna">
+
+          {casilla.mostrar && veo('estado') && (
+            <section className="popup-seccion" aria-labelledby={`${id}-titulo-estado`}>
+              <h3 id={`${id}-titulo-estado`} ref={paso === 'estado' ? tituloPaso : null} tabIndex={-1}>Estado del lugar</h3>
+              <p id={`${id}-estado-ayuda`} className="ayuda-campo">
+                Hoy figura “Fuera de servicio”. Si elegís que quedó bien, vuelve a figurar como “Funciona”.
+              </p>
+              {/* OJO: ElegirOpcion trabaja con textos ('si' / 'no'), pero lugarFunciona es un BOOLEANO y armarFinalizacion
+                  lo espera así. La traducción se hace acá, en ambos sentidos, y nunca se le pasa el texto a armarFinalizacion:
+                  Boolean('no') da true, y el lugar quedaría marcado como funcionando justo cuando el capataz dijo que NO. */}
+              <ElegirOpcion
+                nombre="lugarFunciona"
+                leyenda="¿El lugar quedó funcionando?"
+                variante="filas"
+                color="finalizar"
+                opciones={OPCIONES_LUGAR}
+                valor={lugarFunciona ? 'si' : 'no'}
+                onCambiar={(evento) => setLugarFunciona(evento.target.value === 'si')}
+                idAyuda={`${id}-estado-ayuda${casilla.aviso ? ` ${id}-aviso` : ''}`}
+                deshabilitado={enviando}
+              />
               {casilla.aviso && (
                 <p id={`${id}-aviso`} className="popup-aviso">
-                  <strong>{casilla.aviso}.</strong> Marcalo solo si el lugar ya anda.
+                  <strong>{casilla.aviso}.</strong> Elegí que quedó bien solo si el lugar ya anda.
                 </p>
               )}
             </section>
           )}
 
+          {veo('gasto') && (
           <section className="popup-seccion" aria-labelledby={`${id}-titulo-gasto`}>
-            <h3 id={`${id}-titulo-gasto`}>Gastos</h3>
-            <p className="popup-monto">{textoMontoDeclarado(orden.montoAproximado)}</p>
+            <h3 id={`${id}-titulo-gasto`} ref={paso === 'gasto' ? tituloPaso : null} tabIndex={-1}>Gastos</h3>
             <div className="campo">
               <label htmlFor={`${id}-gasto`}>¿Cuánto se gastó en total? <span className="opcional">(opcional)</span></label>
               <div className="entrada-con-prefijo">
@@ -108,13 +182,20 @@ function PopUpFinalizar({ orden, estado, lugar, otrasAbiertas = 0, enviando = fa
               </div>
               <p id={`${id}-ayuda-gasto`} className="ayuda-campo">Contá también nafta, materiales o repuestos.</p>
               {/* La diferencia con lo declarado, en vivo (el lector de pantalla la lee cuando cambia) */}
-              <p id={`${id}-diferencia`} className="popup-diferencia" aria-live="polite">{diferencia}</p>
+              <div className="popup-pastillas">
+                <p className="popup-pastilla popup-monto">{textoMontoDeclarado(orden.montoAproximado)}</p>
+                <p id={`${id}-diferencia`} className="popup-pastilla popup-diferencia" aria-live="polite">{diferencia}</p>
+              </div>
               {errores.gasto && <p id={`${id}-error-gasto`} className="error-campo">{errores.gasto}</p>}
             </div>
           </section>
+          )}
+          </div>
 
+          <div className="popup-columna">
+          {veo('evidencia') && (
           <section className="popup-seccion" aria-labelledby={`${id}-titulo-evidencia`}>
-            <h3 id={`${id}-titulo-evidencia`}>Evidencia del trabajo</h3>
+            <h3 id={`${id}-titulo-evidencia`} ref={paso === 'evidencia' ? tituloPaso : null} tabIndex={-1}>Evidencia del trabajo</h3>
             <div className="campo">
               <label htmlFor={`${id}-comentario`}>Comentario <span className="opcional">(opcional)</span></label>
               <textarea id={`${id}-comentario`} rows={3} maxLength={MAX_TEXTO} value={comentario} disabled={enviando}
@@ -157,6 +238,9 @@ function PopUpFinalizar({ orden, estado, lugar, otrasAbiertas = 0, enviando = fa
               {preparando ? 'Preparando fotos…' : problema || 'Hasta 5 fotos. Se achican antes de enviarlas.'}
             </p>
           </section>
+          )}
+          </div>
+          </div>
 
           <div aria-live="assertive" aria-atomic="true">
             {error && <p className="mensaje mensaje-error" role="alert">{error}</p>}
@@ -164,13 +248,25 @@ function PopUpFinalizar({ orden, estado, lugar, otrasAbiertas = 0, enviando = fa
         </div>
 
         <footer className="popup-pie">
-          <button type="button" className="boton boton-secundario" onClick={onCerrar} disabled={enviando}>
-            <Icono nombre="volver" />Volver
-          </button>
-          <button type="submit" className="boton boton-primario" disabled={ocupado}>
-            {enviando ? <span className="indicador-carga" aria-hidden="true" /> : <Icono nombre="guardar" />}
-            {enviando ? 'Finalizando…' : 'Finalizar la OT'}
-          </button>
+          {(!esCelular || paso === ultimoPaso) && (
+            <p className="popup-resumen" aria-live="polite">Vas a cerrar: <strong>{resumen}</strong></p>
+          )}
+          <div className="popup-pie__botones">
+            <button type="button" className="boton boton-secundario" onClick={onCerrar} disabled={enviando}>
+              <Icono nombre="volver" />Volver
+            </button>
+            {/* key distinta en cada botón: así React no reutiliza el mismo botón al pasar de "Siguiente" a "Finalizar" (cambiaría a submit en pleno clic y enviaría) */}
+            {esCelular && paso !== ultimoPaso ? (
+              <button key="siguiente" type="button" className="boton-formulario boton-formulario--finalizar" onClick={irAlSiguientePaso}>
+                Siguiente
+              </button>
+            ) : (
+              <button key="finalizar" type="submit" className="boton-formulario boton-formulario--finalizar" disabled={ocupado}>
+                {enviando ? <span className="indicador-carga" aria-hidden="true" /> : <Icono nombre="guardar" />}
+                {enviando ? 'Finalizando…' : 'Finalizar la orden'}
+              </button>
+            )}
+          </div>
         </footer>
       </form>
     </div>

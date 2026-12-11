@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { actualizarOrden } from '../api/ordenesTrabajo'
 import { crearRegla } from '../api/mantenimiento'
 import { enviarOperacion } from '../api/sincronizacion'
-import { ORIGENES, PRIORIDADES, TIPOS_TRABAJO } from '../utils/ordenesTrabajo'
+import { ORIGENES, PRIORIDADES, TIPOS_TRABAJO, resumenDeLaOrden } from '../utils/ordenesTrabajo'
 import Icono from './Icono'
 import { useSesion } from '../context/useSesion'
 import { guardarOperacion } from '../offline/cola'
@@ -12,8 +12,13 @@ import { fechaProgramada, pedidoDeProgramacion, recurrenciaInicial, validarProgr
 import { textoTramo, tramoEntre } from '../utils/tramos'
 import { MODOS_UBICACION, callesOfrecidas, crucesDeLaCalle, pedidoDeUbicacion, ubicacionInicial, validarUbicacion } from '../utils/ubicacionEnCalle'
 import SeccionRecurrencia from './SeccionRecurrencia'
+import ElegirOpcion from './ElegirOpcion'
+import EncabezadoFormulario from './EncabezadoFormulario'
+import PasosOrden from './PasosOrden'
+import useEsCelular from '../hooks/useEsCelular'
 import '../estilos-mantenimiento.css'
 import '../estilos-calles.css'
+import '../estilos-formularios.css'
 
 // Valores con los que arranca el formulario al crear una OT.
 // Tipo, origen y lugar arrancan vacíos para obligar a elegirlos; la prioridad arranca en "Media".
@@ -47,6 +52,9 @@ function ordenAFormulario(orden) {
   }
 }
 
+// Campos que tienen su lugar a la vista en los bloques 1 a 4 (cualquier otro error está en "Más opciones")
+const CAMPOS_VISIBLES = ['descripcion', 'tipo', 'origen', 'prioridad', 'lugarId', 'modoUbicacion', 'tramo', 'calleEntre1', 'calleEntre2', 'altura']
+
 // Props:
 // - lugares: lista de lugares para el desplegable
 // - errorLugares: true si no se pudieron cargar los lugares
@@ -59,6 +67,7 @@ function ordenAFormulario(orden) {
 // - onVerProgramaciones: permite revisar las reglas si no se pudo confirmar un alta
 function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onCancelar, lugarInicial, ubicacionDelMapa, tipoInicial, programarInicial, onVerProgramaciones }) {
   const { usuario } = useSesion()
+  const esCelular = useEsCelular() // en el celular el formulario es una pregunta por pantalla (PasosOrden)
   const editando = ordenEditando != null
   const [datos, setDatos] = useState(() => {
     if (editando) return ordenAFormulario(ordenEditando)
@@ -77,6 +86,11 @@ function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onC
   const [conConexion, setConConexion] = useState(() => navigator.onLine !== false)
   const [guardadoIncierto, setGuardadoIncierto] = useState(false)
   const envioEnCurso = useRef(false)
+
+  // Solo de presentación: si el usuario está cambiando el lugar, se ve el desplegable en vez de la tarjeta
+  const [cambiandoLugar, setCambiandoLugar] = useState(false)
+  // Solo de presentación: la sección "Más opciones" (monto y programación) está cerrada hasta que el usuario la abre
+  const [masOpciones, setMasOpciones] = useState(false)
 
   useEffect(() => {
     function actualizarConexion() { setConConexion(navigator.onLine !== false) }
@@ -101,9 +115,14 @@ function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onC
   const tramoDeLasCalles = modoUbicacion === MODOS_UBICACION.ENTRE_CALLES && datos.calleEntre1 && datos.calleEntre2
     ? tramoEntre(lugarSeleccionado, cruces, datos.calleEntre1, datos.calleEntre2) : null
 
+  // Hay un error en algo escondido en "Más opciones": el monto o la programación.
+  // Es cualquier error cuya clave no es un campo visible de los bloques 1 a 4.
+  const errorEnMasOpciones = Object.entries(errores).some(([campo, texto]) => texto && !CAMPOS_VISIBLES.includes(campo))
+
   // Al editar, o si ya viene el lugar elegido, el cursor arranca en la descripción
   useEffect(() => {
-    if (editando || lugarInicial != null) document.getElementById('descripcion').focus({ preventScroll: true })
+    // En el celular el campo puede no estar en pantalla (el formulario se muestra paso a paso): por eso el ?.
+    if (editando || lugarInicial != null) document.getElementById('descripcion')?.focus({ preventScroll: true })
   }, [editando, lugarInicial])
 
   function cambiar(evento) {
@@ -249,16 +268,15 @@ function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onC
   return (
     <form id="formulario-orden" className={editando ? 'panel formulario formulario-editando' : 'panel formulario'}
       onSubmit={enviar} noValidate aria-labelledby="titulo-formulario-orden" aria-busy={guardando}>
-      <div className="panel-encabezado">
-        <div className="titulo-con-icono">
-          <span className="icono-panel"><Icono nombre={editando ? 'editar' : 'agregar'} /></span>
-          <div>
-            <h2 id="titulo-formulario-orden">{editando ? `Editar orden #${ordenEditando.id}` : 'Registrar una orden de trabajo'}</h2>
-            <p>{editando ? `Estás modificando: ${ordenEditando.descripcion}` : 'Indicá qué hay que hacer, dónde y con qué urgencia.'}</p>
-          </div>
-        </div>
-        {editando && <span className="etiqueta-edicion">En edición</span>}
-      </div>
+      {/* En el celular, PasosOrden trae su propia barra con el título (con el mismo id): no se repite este encabezado */}
+      {!esCelular && <EncabezadoFormulario
+        tipo="crear"
+        icono="orden"
+        titulo={editando ? `Editar orden #${ordenEditando.id}` : 'Nueva orden de trabajo'}
+        ayuda={editando ? 'Cambiá lo que haga falta y guardá.' : 'Pedir un trabajo · tocá una opción en cada bloque'}
+        etiqueta={editando ? 'En edición' : undefined}
+        idTitulo="titulo-formulario-orden"
+      />}
 
       <fieldset className="formulario-cuerpo" disabled={guardando || guardadoIncierto}>
         <legend className="solo-lectores">Datos de la orden de trabajo</legend>
@@ -274,132 +292,167 @@ function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onC
           </p>
         )}
 
-        <div className="formulario-secciones">
-          {/* ---------- Sección 1: qué hay que hacer ---------- */}
-          <section className="seccion-formulario" aria-labelledby="titulo-trabajo">
-            <h3 id="titulo-trabajo">Trabajo a realizar</h3>
-            <div className="campos">
-              <div className="campo campo-ancho">
-                <label htmlFor="descripcion">Descripción <span aria-hidden="true">*</span></label>
-                <textarea id="descripcion" name="descripcion" rows={3} maxLength={500}
-                  value={datos.descripcion} onChange={cambiar} required
-                  {...accesibilidad('descripcion', 'ayuda-descripcion')} />
-                {mensajeCampo('descripcion', 'ayuda-descripcion', 'Qué hay que hacer. Ej.: Cortar el pasto del sector juegos.')}
-              </div>
+        {esCelular ? (
+          <PasosOrden
+            datos={datos} errores={errores} setErrores={setErrores} cambiar={cambiar} validar={validar}
+            lugares={lugares} errorLugares={errorLugares} sinLugares={sinLugares} guardando={guardando}
+            guardadoIncierto={guardadoIncierto} conConexion={conConexion} editando={editando} ordenEditando={ordenEditando}
+            error={error} onCancelar={onCancelar} accesibilidad={accesibilidad} mensajeCampo={mensajeCampo}
+            idTitulo="titulo-formulario-orden"
+            ubicacion={{ esLugarCalle, lugarSeleccionado, modoUbicacion, conTramo, callesParaTramo, tramoDeLasCalles, cruces }}
+            programacion={{ puedeProgramar, repite, recurrencia, cambiarRecurrencia, errorEnMasOpciones }}
+          />
+        ) : (
+        <div className="formulario-secciones-nuevo">
+          {/* ---------- Columna izquierda: qué hay que hacer ---------- */}
+          <div className="columna-formulario">
+            <section className="bloque-orden" aria-labelledby="titulo-bloque-tipo">
+              <h3 id="titulo-bloque-tipo" className="bloque-orden__titulo">
+                <span className="bloque-orden__numero" aria-hidden="true">1</span>Tipo de trabajo <span aria-hidden="true">*</span>
+              </h3>
+              {/* La leyenda del grupo se esconde a la vista (el título del bloque ya está) pero le da nombre al grupo */}
+              <ElegirOpcion variante="tarjetas" nombre="tipo" leyenda="Tipo de trabajo" opciones={TIPOS_TRABAJO}
+                valor={datos.tipo} onCambiar={cambiar} error={errores.tipo} obligatorio />
+            </section>
 
-              <div className="campo campo-ancho">
-                <label htmlFor="tipo">Tipo de trabajo <span aria-hidden="true">*</span></label>
-                <select id="tipo" name="tipo" value={datos.tipo} onChange={cambiar} required
-                  {...accesibilidad('tipo')}>
-                  <option value="">Elegí un tipo…</option>
-                  {TIPOS_TRABAJO.map((opcion) => (
-                    <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>
-                  ))}
-                </select>
-                {mensajeCampo('tipo')}
-              </div>
-            </div>
-          </section>
-
-          {/* ---------- Sección 2: dónde, de dónde surge y urgencia ---------- */}
-          <section className="seccion-formulario" aria-labelledby="titulo-lugar-prioridad">
-            <h3 id="titulo-lugar-prioridad"><Icono nombre="lugar" />Lugar y prioridad</h3>
-            <div className="campos">
-              <div className="campo campo-ancho">
-                <label htmlFor="lugarId">Lugar <span aria-hidden="true">*</span></label>
-                <select id="lugarId" name="lugarId" value={datos.lugarId} onChange={cambiar} required
-                  disabled={sinLugares || errorLugares} {...accesibilidad('lugarId', 'ayuda-lugar')}>
-                  <option value="">Elegí un lugar…</option>
-                  {lugares.filter((lugar) => lugar.instalada !== false).map((lugar) => ( // sin luminarias a futuro: no llevan OT
-                    <option key={lugar.id} value={lugar.id}>{lugar.nombre}</option>
-                  ))}
-                </select>
-                {mensajeCampo('lugarId', 'ayuda-lugar', 'El lugar del pueblo donde se va a realizar el trabajo.')}
-              </div>
-
-              {esLugarCalle && <div className="campo">
-                <label htmlFor="modoUbicacion">Ubicación dentro de la calle</label>
-                <select id="modoUbicacion" name="modoUbicacion" value={datos.modoUbicacion} onChange={cambiar}
-                  {...accesibilidad(errores.tramo ? 'tramo' : 'modoUbicacion')}>
-                  <option value="NINGUNA">Toda la calle</option>
-                  {datos.tramo && <option value="TRAMO">Tramo marcado</option>}
-                  <option value="ENTRE_CALLES">Entre calles</option>
-                  <option value="ALTURA">Por altura</option>
-                </select>
-                {errores.tramo ? mensajeCampo('tramo') : mensajeCampo('modoUbicacion')}
-              </div>}
-              {/* Tramo marcado en el mapa (o el que ya tenía la OT): se muestra cuál es y se puede volver a toda la calle */}
-              {esLugarCalle && conTramo && <div className="campo campo-ancho resumen-tramo" aria-live="polite">
-                <p><Icono nombre="calle" /><span><strong>Tramo marcado:</strong> {textoTramo(lugarSeleccionado, cruces, datos.tramo)}</span></p>
-                <button type="button" className="boton boton-secundario" onClick={() => setDatos((anterior) => ({ ...anterior, modoUbicacion: 'NINGUNA' }))}>
-                  Usar toda la calle
-                </button>
-              </div>}
-              {esLugarCalle && modoUbicacion === MODOS_UBICACION.ENTRE_CALLES && callesParaTramo.length === 0 && !errores.modoUbicacion && (
-                <p className="mensaje mensaje-informacion campo-ancho">
-                  {lugarSeleccionado.nombre} no cruza con ninguna calle cargada: usá "Por altura" o "Toda la calle".
-                </p>
-              )}
-              {esLugarCalle && (modoUbicacion === MODOS_UBICACION.ENTRE_CALLES || conTramo) && callesParaTramo.length >= 2 && <>
-                <div className="campo"><label htmlFor="calleEntre1">Entre calle {!conTramo && <span aria-hidden="true">*</span>}</label>
-                  <select id="calleEntre1" name="calleEntre1" value={datos.calleEntre1} onChange={cambiar} {...accesibilidad('calleEntre1', 'ayuda-entre-calles')}>
-                    <option value="">{conTramo ? 'Sin elegir' : 'Elegí una calle…'}</option>
-                    {callesParaTramo.map((nombre) => <option key={nombre} value={nombre}>{nombre}</option>)}
-                  </select>
-                  {mensajeCampo('calleEntre1', 'ayuda-entre-calles', conTramo
-                    ? 'Solo las calles que limitan el tramo.'
-                    : `Solo las calles que cruzan ${lugarSeleccionado.nombre}.`)}</div>
-                <div className="campo"><label htmlFor="calleEntre2">Y calle {!conTramo && <span aria-hidden="true">*</span>}</label>
-                  <select id="calleEntre2" name="calleEntre2" value={datos.calleEntre2} onChange={cambiar} {...accesibilidad('calleEntre2')}>
-                    <option value="">{conTramo ? 'Sin elegir' : 'Elegí una calle…'}</option>
-                    {callesParaTramo.filter((nombre) => nombre !== datos.calleEntre1).map((nombre) => <option key={nombre} value={nombre}>{nombre}</option>)}
-                  </select>
-                  {mensajeCampo('calleEntre2')}</div>
-              </>}
-              {tramoDeLasCalles && <p className="ayuda-campo campo-ancho" aria-live="polite">
-                Tramo: {textoTramo(lugarSeleccionado, cruces, tramoDeLasCalles)}. Se dibuja en el mapa.
-              </p>}
-              {esLugarCalle && datos.modoUbicacion === 'ALTURA' && <div className="campo">
-                <label htmlFor="altura">Altura <span aria-hidden="true">*</span></label>
-                <input id="altura" name="altura" maxLength={20} value={datos.altura} onChange={cambiar} {...accesibilidad('altura')} />
-                {mensajeCampo('altura')}</div>}
-              <div className="campo">
-                <label htmlFor="montoAproximado">Monto aproximado gastado</label>
-                <div className="entrada-con-prefijo">
-                  <span aria-hidden="true">$</span>
-                  <input id="montoAproximado" name="montoAproximado" type="number" min="0" step="0.01"
-                    value={datos.montoAproximado} onChange={cambiar} {...accesibilidad('montoAproximado')} />
+            <section className="bloque-orden" aria-labelledby="titulo-bloque-descripcion">
+              <h3 id="titulo-bloque-descripcion" className="bloque-orden__titulo">Contalo en una línea</h3>
+              <div className="campos">
+                <div className="campo campo-ancho">
+                  <label htmlFor="descripcion">Descripción <span aria-hidden="true">*</span></label>
+                  <textarea id="descripcion" name="descripcion" rows={3} maxLength={500}
+                    value={datos.descripcion} onChange={cambiar} required
+                    {...accesibilidad('descripcion', 'ayuda-descripcion')} />
+                  {mensajeCampo('descripcion', 'ayuda-descripcion', 'Qué hay que hacer. Ej.: Cortar el pasto del sector juegos.')}
                 </div>
-                {mensajeCampo('montoAproximado', null, 'Opcional. Se incluye en los reportes como estimación.')}
               </div>
+            </section>
+          </div>
 
-              <div className="campo">
-                <label htmlFor="origen">Origen <span aria-hidden="true">*</span></label>
-                <select id="origen" name="origen" value={repite ? 'PLAN_MANTENIMIENTO' : datos.origen} onChange={cambiar} required disabled={repite}
-                  {...accesibilidad('origen')}>
-                  <option value="">Elegí el origen…</option>
-                  {ORIGENES.map((opcion) => (
-                    <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>
-                  ))}
-                </select>
-                {mensajeCampo('origen')}
-              </div>
+          {/* ---------- Columna derecha: dónde, de dónde surge y urgencia ---------- */}
+          <div className="columna-formulario columna-formulario--derecha">
+            <section className="bloque-orden" aria-labelledby="titulo-bloque-donde">
+              <h3 id="titulo-bloque-donde" className="bloque-orden__titulo">
+                <span className="bloque-orden__numero" aria-hidden="true">2</span>¿Dónde?
+              </h3>
+              <div className="campos">
+                <div className="campo campo-ancho">
+                  {(!lugarSeleccionado || cambiandoLugar || errores.lugarId) ? (<>
+                    <label htmlFor="lugarId">Lugar <span aria-hidden="true">*</span></label>
+                    <select id="lugarId" name="lugarId" value={datos.lugarId} required autoFocus={cambiandoLugar}
+                      onChange={(evento) => { cambiar(evento); setCambiandoLugar(false) }}
+                      disabled={sinLugares || errorLugares} {...accesibilidad('lugarId', 'ayuda-lugar')}>
+                      <option value="">Elegí un lugar…</option>
+                      {lugares.filter((lugar) => lugar.instalada !== false).map((lugar) => ( // sin luminarias a futuro: no llevan OT
+                        <option key={lugar.id} value={lugar.id}>{lugar.nombre}</option>
+                      ))}
+                    </select>
+                  </>) : (<>
+                    <span className="etiqueta-campo" id="etiqueta-lugar">Lugar <span aria-hidden="true">*</span></span>
+                    <div className="lugar-elegido" role="group" aria-labelledby="etiqueta-lugar">
+                      <Icono nombre="lugar" className="lugar-elegido__icono" />
+                      <div className="lugar-elegido__textos">
+                        <strong className="lugar-elegido__nombre">{lugarSeleccionado.nombre}</strong>
+                        {esLugarCalle && <span className="lugar-elegido__detalle">Calle</span>}
+                      </div>
+                      <button type="button" className="lugar-elegido__cambiar" onClick={() => setCambiandoLugar(true)}
+                        aria-label={`Cambiar el lugar (ahora: ${lugarSeleccionado.nombre})`}>
+                        Cambiar
+                      </button>
+                    </div>
+                  </>)}
+                  {mensajeCampo('lugarId', 'ayuda-lugar', 'El lugar del pueblo donde se va a realizar el trabajo.')}
+                </div>
 
-              <div className="campo">
-                <label htmlFor="prioridad">Prioridad <span aria-hidden="true">*</span></label>
-                <select id="prioridad" name="prioridad" value={datos.prioridad} onChange={cambiar} required
-                  {...accesibilidad('prioridad')}>
-                  {PRIORIDADES.map((opcion) => (
-                    <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>
-                  ))}
-                </select>
-                {mensajeCampo('prioridad')}
+                {esLugarCalle && <div className="campo">
+                  <label htmlFor="modoUbicacion">Ubicación dentro de la calle</label>
+                  <select id="modoUbicacion" name="modoUbicacion" value={datos.modoUbicacion} onChange={cambiar}
+                    {...accesibilidad(errores.tramo ? 'tramo' : 'modoUbicacion')}>
+                    <option value="NINGUNA">Toda la calle</option>
+                    {datos.tramo && <option value="TRAMO">Tramo marcado</option>}
+                    <option value="ENTRE_CALLES">Entre calles</option>
+                    <option value="ALTURA">Por altura</option>
+                  </select>
+                  {errores.tramo ? mensajeCampo('tramo') : mensajeCampo('modoUbicacion')}
+                </div>}
+                {/* Tramo marcado en el mapa (o el que ya tenía la OT): se muestra cuál es y se puede volver a toda la calle */}
+                {esLugarCalle && conTramo && <div className="campo campo-ancho resumen-tramo" aria-live="polite">
+                  <p><Icono nombre="calle" /><span><strong>Tramo marcado:</strong> {textoTramo(lugarSeleccionado, cruces, datos.tramo)}</span></p>
+                  <button type="button" className="boton boton-secundario" onClick={() => setDatos((anterior) => ({ ...anterior, modoUbicacion: 'NINGUNA' }))}>
+                    Usar toda la calle
+                  </button>
+                </div>}
+                {esLugarCalle && modoUbicacion === MODOS_UBICACION.ENTRE_CALLES && callesParaTramo.length === 0 && !errores.modoUbicacion && (
+                  <p className="mensaje mensaje-informacion campo-ancho">
+                    {lugarSeleccionado.nombre} no cruza con ninguna calle cargada: usá "Por altura" o "Toda la calle".
+                  </p>
+                )}
+                {esLugarCalle && (modoUbicacion === MODOS_UBICACION.ENTRE_CALLES || conTramo) && callesParaTramo.length >= 2 && <>
+                  <div className="campo"><label htmlFor="calleEntre1">Entre calle {!conTramo && <span aria-hidden="true">*</span>}</label>
+                    <select id="calleEntre1" name="calleEntre1" value={datos.calleEntre1} onChange={cambiar} {...accesibilidad('calleEntre1', 'ayuda-entre-calles')}>
+                      <option value="">{conTramo ? 'Sin elegir' : 'Elegí una calle…'}</option>
+                      {callesParaTramo.map((nombre) => <option key={nombre} value={nombre}>{nombre}</option>)}
+                    </select>
+                    {mensajeCampo('calleEntre1', 'ayuda-entre-calles', conTramo
+                      ? 'Solo las calles que limitan el tramo.'
+                      : `Solo las calles que cruzan ${lugarSeleccionado.nombre}.`)}</div>
+                  <div className="campo"><label htmlFor="calleEntre2">Y calle {!conTramo && <span aria-hidden="true">*</span>}</label>
+                    <select id="calleEntre2" name="calleEntre2" value={datos.calleEntre2} onChange={cambiar} {...accesibilidad('calleEntre2')}>
+                      <option value="">{conTramo ? 'Sin elegir' : 'Elegí una calle…'}</option>
+                      {callesParaTramo.filter((nombre) => nombre !== datos.calleEntre1).map((nombre) => <option key={nombre} value={nombre}>{nombre}</option>)}
+                    </select>
+                    {mensajeCampo('calleEntre2')}</div>
+                </>}
+                {tramoDeLasCalles && <p className="ayuda-campo campo-ancho" aria-live="polite">
+                  Tramo: {textoTramo(lugarSeleccionado, cruces, tramoDeLasCalles)}. Se dibuja en el mapa.
+                </p>}
+                {esLugarCalle && datos.modoUbicacion === 'ALTURA' && <div className="campo">
+                  <label htmlFor="altura">Altura <span aria-hidden="true">*</span></label>
+                  <input id="altura" name="altura" maxLength={20} value={datos.altura} onChange={cambiar} {...accesibilidad('altura')} />
+                  {mensajeCampo('altura')}</div>}
               </div>
-            </div>
-          </section>
+            </section>
+
+            <section className="bloque-orden bloque-orden--origen" aria-labelledby="titulo-bloque-origen">
+              <h3 id="titulo-bloque-origen" className="bloque-orden__titulo">
+                <span className="bloque-orden__numero" aria-hidden="true">3</span>¿De dónde surge? <span aria-hidden="true">*</span>
+              </h3>
+              <ElegirOpcion variante="pastillas" nombre="origen" leyenda="¿De dónde surge?" opciones={ORIGENES}
+                valor={repite ? 'PLAN_MANTENIMIENTO' : datos.origen} onCambiar={cambiar} error={errores.origen}
+                deshabilitado={repite} obligatorio />
+            </section>
+
+            <section className="bloque-orden" aria-labelledby="titulo-bloque-urgencia">
+              <h3 id="titulo-bloque-urgencia" className="bloque-orden__titulo">
+                <span className="bloque-orden__numero" aria-hidden="true">4</span>¿Qué tan urgente? <span aria-hidden="true">*</span>
+              </h3>
+              <ElegirOpcion variante="prioridad" nombre="prioridad" leyenda="¿Qué tan urgente?" opciones={PRIORIDADES}
+                valor={datos.prioridad} onCambiar={cambiar} error={errores.prioridad} obligatorio />
+            </section>
+
+            {/* Abierta si el usuario la abrió o si hay un error adentro. Mientras haya un error sin resolver no se puede
+                colapsar, a propósito: no tiene sentido esconder algo que impide guardar. */}
+            <details className="mas-opciones" open={masOpciones || errorEnMasOpciones} onToggle={(evento) => setMasOpciones(evento.currentTarget.open)}>
+              <summary>Más opciones</summary>
+              <div className="mas-opciones__contenido">
+                <div className="campos">
+                  <div className="campo">
+                    <label htmlFor="montoAproximado">Monto aproximado gastado</label>
+                    <div className="entrada-con-prefijo">
+                      <span aria-hidden="true">$</span>
+                      <input id="montoAproximado" name="montoAproximado" type="number" min="0" step="0.01"
+                        value={datos.montoAproximado} onChange={cambiar} {...accesibilidad('montoAproximado')} />
+                    </div>
+                    {mensajeCampo('montoAproximado', null, 'Opcional. Se incluye en los reportes como estimación.')}
+                  </div>
+                </div>
+                {puedeProgramar && <SeccionRecurrencia datos={recurrencia} errores={errores} onCambiar={cambiarRecurrencia} conConexion={conConexion} />}
+              </div>
+            </details>
+          </div>
         </div>
+        )}
 
-        {puedeProgramar && <SeccionRecurrencia datos={recurrencia} errores={errores} onCambiar={cambiarRecurrencia} conConexion={conConexion} />}
         {editando && ordenEditando.reglaMantenimientoId != null && <p className="mensaje mensaje-informacion">
           Estás editando esta OT. La frecuencia y las próximas órdenes se gestionan desde Mantenimiento periódico.
         </p>}
@@ -407,8 +460,13 @@ function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onC
         {error && <p className="mensaje mensaje-error" role="alert">{error}</p>}
       </fieldset>
 
-      <div className="formulario-pie">
+      {/* En el celular el botón de enviar vive en PasosOrden; acá solo queda el acceso a revisar programaciones */}
+      {esCelular && guardadoIncierto && <div className="formulario-pie">
+        <button type="button" className="boton boton-secundario" onClick={onVerProgramaciones}>Revisar programaciones</button>
+      </div>}
+      {!esCelular && <div className="formulario-pie">
         <p className="ayuda-campo"><span aria-hidden="true">*</span> Campos obligatorios</p>
+        <p className="resumen-orden" aria-live="polite">{editando ? 'Vas a guardar:' : 'Vas a crear:'} <strong>{resumenDeLaOrden(datos, lugares)}</strong></p>
         <div className="botones">
           {guardadoIncierto && <button type="button" className="boton boton-secundario" onClick={onVerProgramaciones}>
             Revisar programaciones
@@ -418,12 +476,12 @@ function FormularioOrden({ lugares, errorLugares, ordenEditando, onGuardado, onC
               Cancelar edición
             </button>
           )}
-          <button type="submit" className="boton boton-primario" disabled={guardando || sinLugares || guardadoIncierto || (repite && !conConexion)}>
+          <button type="submit" className="boton-formulario boton-formulario--crear" disabled={guardando || sinLugares || guardadoIncierto || (repite && !conConexion)}>
             <Icono nombre="guardar" />
-            {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : repite ? 'Guardar programación' : 'Registrar orden'}
+            {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : repite ? 'Guardar programación' : 'Crear la orden'}
           </button>
         </div>
-      </div>
+      </div>}
     </form>
   )
 }

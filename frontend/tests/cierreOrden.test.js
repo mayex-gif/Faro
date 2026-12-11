@@ -5,6 +5,7 @@ import {
   casillaDelLugar, esCancelacion, esFinalizacion, formatearPesos, hayErrores, lugaresDespuesDelCierre, mensajeDeCierre, mensajeDeErrorCierre,
   otrasAbiertasDelLugar, popUpDelCambio, resumenLugares, textoMontoDeclarado, validarGasto,
   gastoInicial, diferenciaDeGasto, textoDiferencia, formatearDiferencia, textoGastoDeLaOrden,
+  pasosDeFinalizar, textoResumenCierre,
 } from '../src/utils/cierreOrden.js'
 import { MAX_TEXTO } from '../src/utils/comentarios.js'
 
@@ -306,4 +307,63 @@ test('al cancelar, el aviso habla del motivo y el error dice "cancelar"', () => 
   assert.equal(mensajeDeErrorCierre(conflicto, { cancelar: true }),
     'El motivo se guardó, pero no se pudo cancelar la OT: Esta orden no es de tu cuadrilla')
   assert.equal(mensajeDeErrorCierre(new Error('x'), { cancelar: true }), 'No se pudo cancelar la OT: x')
+})
+
+// ===================== Pasos del pop-up en el celular =====================
+
+test('pasosDeFinalizar: tres pasos si se pregunta por el lugar, dos si no', () => {
+  assert.deepEqual(pasosDeFinalizar(casillaDelLugar(apagada)), ['estado', 'gasto', 'evidencia'])
+  assert.deepEqual(pasosDeFinalizar(casillaDelLugar({ id: 1, estadoOperativo: true })), ['gasto', 'evidencia'])
+})
+
+test('pasosDeFinalizar no explota si no le pasan nada', () => {
+  assert.deepEqual(pasosDeFinalizar(), ['gasto', 'evidencia'])
+  assert.deepEqual(pasosDeFinalizar(null), ['gasto', 'evidencia'])
+})
+
+// ===================== Resumen "Vas a cerrar: …" =====================
+
+const ORDEN_RESUMEN = { id: 7, descripcion: 'Poda', lugarNombre: 'Plaza principal' }
+const CASILLA_VISIBLE = casillaDelLugar(apagada)
+const CASILLA_OCULTA = casillaDelLugar(null)
+
+test('textoResumenCierre con todo completo', () => {
+  assert.equal(
+    textoResumenCierre(ORDEN_RESUMEN, { casilla: CASILLA_VISIBLE, lugarFunciona: true, gasto: '12000' }),
+    `Poda en Plaza principal · quedó funcionando · ${formatearPesos(12000)}`,
+  )
+})
+
+test('textoResumenCierre con la casilla desmarcada dice que sigue con problemas', () => {
+  const texto = textoResumenCierre(ORDEN_RESUMEN, { casilla: CASILLA_VISIBLE, lugarFunciona: false, gasto: '' })
+  assert.equal(texto, 'Poda en Plaza principal · sigue con problemas')
+})
+
+test('textoResumenCierre sin casilla no menciona el estado del lugar', () => {
+  const texto = textoResumenCierre(ORDEN_RESUMEN, { casilla: CASILLA_OCULTA, lugarFunciona: false, gasto: '500' })
+  assert.equal(texto, `Poda en Plaza principal · ${formatearPesos(500)}`)
+  assert.ok(!texto.includes('funcionando') && !texto.includes('problemas'))
+})
+
+test('textoResumenCierre con el gasto vacío no menciona plata', () => {
+  assert.equal(textoResumenCierre(ORDEN_RESUMEN, { casilla: CASILLA_OCULTA, lugarFunciona: false, gasto: '  ' }), 'Poda en Plaza principal')
+})
+
+test('textoResumenCierre con el gasto mal escrito no menciona plata', () => {
+  for (const malo of ['abc', '8.000', '-5', '12,345']) {
+    const texto = textoResumenCierre(ORDEN_RESUMEN, { casilla: CASILLA_OCULTA, lugarFunciona: false, gasto: malo })
+    assert.equal(texto, 'Poda en Plaza principal', `gasto "${malo}"`)
+  }
+})
+
+test('textoResumenCierre sin lugarNombre muestra solo la descripción', () => {
+  assert.equal(textoResumenCierre({ id: 7, descripcion: 'Poda' }, { casilla: CASILLA_OCULTA, gasto: '' }), 'Poda')
+})
+
+// SEGURIDAD: este test existe porque Boolean('no') da true en JavaScript. Si alguna vez se pasa el texto 'no'
+// del botón en vez del booleano, el lugar quedaría marcado como arreglado cuando el capataz dijo que no funciona.
+test('SEGURIDAD: con lugarFunciona false el resumen dice "sigue con problemas" y NUNCA "quedó funcionando"', () => {
+  const texto = textoResumenCierre(ORDEN_RESUMEN, { casilla: CASILLA_VISIBLE, lugarFunciona: false, gasto: '1000' })
+  assert.ok(texto.includes('sigue con problemas'))
+  assert.ok(!texto.includes('quedó funcionando'))
 })

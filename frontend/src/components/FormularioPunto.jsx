@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
 import { actualizarPunto, crearPunto } from '../api/infraestructura'
 import ElegirAntiguedad from './ElegirAntiguedad'
+import ElegirOpcion from './ElegirOpcion'
+import EncabezadoFormulario from './EncabezadoFormulario'
 import Icono from './Icono'
 import PopUpConfirmarAntiguedad from './PopUpConfirmarAntiguedad'
 import { TIPOS_LUGAR, estadoParaGuardar, tiposDeCategoria } from '../utils/lugares'
 import { FALTA_ANTIGUEDAD, antiguedadParaGuardar, faltaAntiguedad, preguntaAntiguedad } from '../utils/luminarias'
+import '../estilos-formularios.css'
+
+// Ícono de cada tipo para las tarjetas (ElegirOpcion espera { valor, etiqueta, icono }).
+const ICONOS_TIPO = { LUMINARIA: 'luminaria', CALLE: 'calle', ESPACIO_VERDE: 'espacioVerde' }
 
 const COORDENADA_VACIA = { latitud: '', longitud: '' }
 const FORMULARIO_VACIO = {
@@ -177,18 +183,16 @@ function FormularioPunto({ puntoEditando, onGuardado, onCancelar, tipos = tiposD
   return (
     <form id="formulario-punto" className={editando ? 'panel formulario formulario-editando' : 'panel formulario'}
       onSubmit={enviar} aria-labelledby="titulo-formulario" aria-busy={guardando}>
-      <div className="panel-encabezado">
-        <div className="titulo-con-icono">
-          <span className="icono-panel"><Icono nombre={editando ? 'editar' : 'agregar'} /></span>
-          <div>
-            <h2 id="titulo-formulario">{editando ? `Editar ${cosa}` : `Registrar ${soloLuminarias ? 'una luminaria' : 'un lugar'}`}</h2>
-            <p>{editando ? `Estás modificando: ${puntoEditando.nombre}`
-              : soloLuminarias ? 'Completá los datos para incorporar una luminaria del alumbrado público.'
-                : 'Completá los datos para incorporar un lugar (plaza, espacio verde) o una calle.'}</p>
-          </div>
-        </div>
-        {editando && <span className="etiqueta-edicion">En edición</span>}
-      </div>
+      <EncabezadoFormulario
+        tipo="lugar"
+        icono="lugar"
+        titulo={editando ? `Editar ${cosa}` : `Registrar ${soloLuminarias ? 'una luminaria' : 'un lugar'}`}
+        ayuda={editando ? `Estás modificando: ${puntoEditando.nombre}`
+          : soloLuminarias ? 'Completá los datos para incorporar una luminaria del alumbrado público.'
+            : 'Completá los datos para incorporar un lugar (plaza, espacio verde) o una calle.'}
+        etiqueta={editando ? 'En edición' : undefined}
+        idTitulo="titulo-formulario"
+      />
 
       <fieldset className="formulario-cuerpo" disabled={guardando}>
         <legend className="solo-lectores">{soloLuminarias ? 'Datos de la luminaria' : 'Datos del lugar'}</legend>
@@ -201,11 +205,10 @@ function FormularioPunto({ puntoEditando, onGuardado, onCancelar, tipos = tiposD
                 <input id="nombre" name="nombre" value={datos.nombre} onChange={cambiar} required aria-describedby="ayuda-nombre" />
                 <p className="ayuda-campo" id="ayuda-nombre">Usá un nombre fácil de reconocer. Ej.: {soloLuminarias ? 'Luminaria San Martín y Belgrano' : 'Plaza San Martín'}.</p>
               </div>
-              {tipos.length > 1 && <div className="campo">
-                <label htmlFor="tipo">Tipo de lugar <span aria-hidden="true">*</span></label>
-                <select id="tipo" name="tipo" value={datos.tipo} onChange={cambiarTipo} required>
-                  {tipos.map((tipo) => <option key={tipo} value={tipo}>{TIPOS_LUGAR[tipo]}</option>)}
-                </select>
+              {tipos.length > 1 && <div className="campo campo-ancho">
+                <ElegirOpcion nombre="tipo" leyenda="Tipo de lugar" variante="tarjetas" color="lugar" obligatorio
+                  opciones={tipos.map((tipo) => ({ valor: tipo, etiqueta: TIPOS_LUGAR[tipo], icono: ICONOS_TIPO[tipo] }))}
+                  valor={datos.tipo} onCambiar={cambiarTipo} />
               </div>}
               <div className="campo campo-ancho">
                 <label htmlFor="datos-tecnicos">Datos técnicos <span className="opcional">(opcional)</span></label>
@@ -258,7 +261,7 @@ function FormularioPunto({ puntoEditando, onGuardado, onCancelar, tipos = tiposD
         <p className="ayuda-campo"><span aria-hidden="true">*</span> Campos obligatorios</p>
         <div className="botones">
           {editando && <button type="button" className="boton boton-secundario" onClick={onCancelar} disabled={guardando}>Cancelar edición</button>}
-          <button type="submit" className="boton boton-primario" disabled={guardando}>
+          <button type="submit" className="boton-formulario boton-formulario--lugar" disabled={guardando}>
             <Icono nombre="guardar" />{guardando ? 'Guardando…' : editando ? 'Guardar cambios' : soloLuminarias ? 'Registrar luminaria' : 'Registrar lugar'}
           </button>
         </div>

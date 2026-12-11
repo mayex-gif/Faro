@@ -42,6 +42,16 @@ const trazos = {
   foto: 'M4 5h16v14H4Z M4 16l5-5 4 4 2-2 5 5 M15.5 9.5h.01',
   anterior: 'M19 12H5 M11 6l-6 6 6 6',
   siguiente: 'M5 12h14 M13 6l6 6-6 6',
+
+  // Íconos para los tipos de trabajo y los formularios.
+  poda: 'M12 21v-6 M12 15c-4 0-7-2.5-7-6a7 7 0 0 1 14 0c0 3.5-3 6-7 6Z M12 11l3-3',
+  pasto: 'M3 20h18 M6 20c0-4-1-6-3-8 M12 20V6 M18 20c0-4 1-6 3-8 M9 20c0-3-.5-5-2-7 M15 20c0-3 .5-5 2-7',
+  pintura: 'M5 4h12v5H5Z M17 6.5h2V11h-7v3 M10.5 14h3v7h-3Z',
+  bacheo: 'M3 10h18 M5 10c0 5 3 9 7 9s7-4 7-9',
+  limpieza: 'M5 7h14 M9 7V4h6v3 M7 7l1 13h8l1-13 M10 11v5 M14 11v5',
+  otro: 'M6 12h.01 M12 12h.01 M18 12h.01',
+  finalizar: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z M8 12l3 3 5-6',
+  atencion: 'M12 3 2.5 20h19Z M12 10v4 M12 17h.01',
 }
 
 function Icono({ nombre, className = '' }) {
