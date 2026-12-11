@@ -219,6 +219,12 @@
 .pastilla-tipo .icono { width: 14px; height: 14px; }
 .evento-detalle { margin-top: 3px; font-size: 0.8125rem; }
 .evento-datos-cierre { color: var(--texto-secundario); } /* lo del pop-up de "Finalizar": lugar funcionando, gasto adicional */
+/* Datos de la finalización en celdas blancas: los números se destacan sobre el color de la tarjeta */
+.datos-cierre { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 4px; }
+.dato-cierre { padding: 8px 10px; border: 1px solid var(--borde); border-radius: 6px; background: var(--blanco); min-width: 0; }
+.dato-cierre dt { color: var(--texto-secundario); font-size: 0.75rem; font-weight: 650; }
+.dato-cierre-valor { margin: 2px 0 0; color: var(--texto); font-size: 1.125rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dato-cierre-nota { margin: 2px 0 0; color: var(--texto-secundario); font-size: 0.75rem; overflow-wrap: anywhere; }
 .evento-orden { margin-top: 2px; color: var(--texto-secundario); font-size: 0.75rem; overflow-wrap: anywhere; }
 .marca-cierre { padding: 2px 8px; border: 1px solid var(--borde); border-radius: 5px; background: #F1F4F5; color: var(--texto); font-size: 0.6875rem; font-weight: 650; }
 @media (max-width: 760px) {
@@ -226,6 +232,7 @@
   .resumen-ficha { padding: 0 20px 20px; }
   .linea-tiempo { padding: 4px 20px 20px; }
   .evento { padding: 10px 12px; }
+  .datos-cierre { grid-template-columns: minmax(0, 1fr); }
 }
 /* Reasignación de cuadrillas */
 .panel-reasignacion { margin-top: 24px; }

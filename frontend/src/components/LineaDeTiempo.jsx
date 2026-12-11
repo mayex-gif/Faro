@@ -1,5 +1,5 @@
 import Icono from './Icono'
-import { agruparPorDia, aspectoDelTipo, cierreDelEvento, detalleEvento, horaEvento, marcaDelEvento, nombreDia, ordenDelEvento, tituloEvento } from '../utils/historia'
+import { agruparPorDia, aspectoDelTipo, cierreDelEvento, datosDelCierre, detalleEvento, horaEvento, marcaDelEvento, nombreDia, ordenDelEvento, tituloEvento } from '../utils/historia'
 
 // Dibuja la historia de un lugar: los eventos agrupados por día, del más nuevo al más viejo.
 // Cada evento lleva el color de su tipo de trabajo (fondo + franja), una pastilla con el nombre del tipo y una marca
@@ -26,6 +26,7 @@ function LineaDeTiempo({ eventos }) {
             {grupo.eventos.map((evento, posicion) => {
               const detalle = detalleEvento(evento)
               const cierre = cierreDelEvento(evento) // lo del pop-up de "Finalizar"
+              const datos = datosDelCierre(evento) // los mismos datos, en celdas grandes (solo al finalizar)
               const aspecto = aspectoDelTipo(evento.tipoTrabajo)
               const marca = marcaDelEvento(evento)
               return (
@@ -44,7 +45,20 @@ function LineaDeTiempo({ eventos }) {
                     {evento.cierre && <span className="marca-cierre">Orden cerrada</span>}
                   </p>
                   {detalle && <p className="evento-detalle">{detalle}</p>}
-                  {cierre && <p className="evento-detalle evento-datos-cierre">{cierre}</p>}
+                  {/* En la finalización los datos van en celdas grandes y ya dicen todo lo del texto largo: no se repite */}
+                  {datos.length > 0 ? (
+                    <dl className="datos-cierre">
+                      {datos.map((dato) => (
+                        <div key={dato.titulo} className="dato-cierre">
+                          <dt>{dato.titulo}</dt>
+                          <dd className="dato-cierre-valor">{dato.valor}</dd>
+                          {dato.nota && <dd className="dato-cierre-nota">{dato.nota}</dd>}
+                        </div>
+                      ))}
+                    </dl>
+                  ) : (
+                    cierre && <p className="evento-detalle evento-datos-cierre">{cierre}</p>
+                  )}
                   <p className="evento-orden">{ordenDelEvento(evento)}</p>
                 </li>
               )
