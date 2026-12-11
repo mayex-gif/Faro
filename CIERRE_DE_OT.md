@@ -20,16 +20,22 @@ Se abre con **"Pasar a Finalizada"** (Trabajos) o **"Finalizar tarea"** (Mis tar
 
 | Parte | Qué hace |
 |---|---|
-| **"El lugar quedó funcionando"** (casilla) | Aparece **solo si el lugar está "Fuera de servicio"** (cualquier tipo: luminaria, calle o lugar). Viene **marcada**, salvo que el lugar tenga **otros trabajos abiertos**: ahí viene desmarcada con el aviso "Este lugar tiene N trabajo(s) abierto(s) más". Marcada → el lugar vuelve a "Funciona"; desmarcada → queda como está. Una luminaria **a futuro** nunca se toca. |
+| **"El lugar quedó funcionando"** (dos botones grandes: **"Sí, quedó bien"** y **"No, sigue con problemas"**; antes era una casilla) | Aparece **solo si el lugar está "Fuera de servicio"** (cualquier tipo: luminaria, calle o lugar). Viene en **"Sí, quedó bien"**, salvo que el lugar tenga **otros trabajos abiertos**: ahí viene en "No, sigue con problemas" con el aviso "Este lugar tiene N trabajo(s) abierto(s) más". "Sí" → el lugar vuelve a "Funciona"; "No" → queda como está. Una luminaria **a futuro** nunca se toca. **Lo que se manda al backend no cambió**: sigue viajando `lugarFunciona` como booleano (`true` o `false`) y se sigue omitiendo cuando no hay nada que preguntar. |
 | **"¿Cuándo terminó el trabajo?"** | La **hora real de cierre** (`terminadoEn`). Es un `datetime-local` (fecha **y** hora) y no solo la hora, porque el caso que resuelve es "terminé ayer, lo cargo hoy". **Viene cargado con la hora de ahora**, y debajo: "Si lo terminaste antes de cargarlo, corregí la hora." Rechaza una hora **futura** o **anterior a la creación de la OT**. **Solo viaja si la persona lo toca** (el por qué, más abajo). |
 | **"Monto aproximado declarado: $ X"** | El presupuesto que se cargó al crear la OT (o "No se declaró un monto"). No se cambia acá. |
 | **"¿Cuánto se gastó en total?"** | El **gasto real** (`gastoReal`). **Viene cargado con el monto declarado** (vacío si no se declaró) y se corrige **hacia arriba o hacia abajo**. Debajo: "Contá también nafta, materiales o repuestos." y la **diferencia en vivo**: "Se gastó $ 5.000 menos de lo declarado" / "Se gastó $ 3.000 más de lo declarado" / "Lo mismo que se declaró". Número ≥ 0, hasta 12 enteros y 2 decimales; acepta `8000`, `8000,50` u `8000.50`. Rechaza `8.000` (en Argentina es ocho mil: se pide sin puntos de miles). Si se deja como vino, se guarda igual (queda confirmado que se gastó lo declarado); si se borra, no se informa. |
 | **Comentario y fotos** | Se guardan como un **comentario de la OT** (el mismo muro de [COMENTARIOS_Y_FOTOS.md](./COMENTARIOS_Y_FOTOS.md)): hasta 1000 caracteres y 5 fotos, achicadas en el celular. |
 
-- **"Finalizar la OT"** manda **primero el comentario** (si hay) y **después el cambio de estado**. Si el comentario falla, la OT sigue
+- **"Finalizar la orden"** manda **primero el comentario** (si hay) y **después el cambio de estado**. Si el comentario falla, la OT sigue
   abierta y lo escrito queda en el pop-up para reintentar. Si el comentario llegó y falla el cambio de estado, al reintentar el comentario
   **no se repite** (usa el mismo número de operación).
-- En la compu es una ventana en el medio; en el celular ocupa toda la pantalla con los botones siempre a la vista abajo.
+- En la compu es una ventana en el medio, con el cuerpo en dos columnas y una franja verde arriba; en el celular ocupa toda la pantalla con los botones siempre a la vista abajo.
+- **En el celular va de a un paso**: son **dos** pasos (gasto y evidencia) o **tres** si hay que preguntar por el estado del lugar
+  (estado, gasto y evidencia). En el último paso aparece el botón "Finalizar la orden"; apretar Enter dentro de un campo en un paso
+  anterior avanza al siguiente, no finaliza. **"¿Cuándo terminó el trabajo?" va en el paso del gasto, arriba**, así no suma una
+  pantalla más en cada cierre. Si al finalizar la hora o el gasto tienen un error, vuelve a ese paso para que se vea.
+- Antes de confirmar se muestra el resumen **"Vas a cerrar: …"** (por ejemplo, "Poda en Plaza principal · quedó funcionando · $ 12.000").
+  Solo cuenta lo que realmente se va a mandar: el estado del lugar (si se pregunta) y el gasto (si es válido y no está vacío).
 - Foco: al abrir va al título; **Tab** no se escapa de la ventana; **Escape** o "Volver" cierran y el foco vuelve al botón que la abrió.
   **No** se cierra tocando afuera (para no perder lo escrito por un toque sin querer).
 
@@ -78,7 +84,7 @@ En el celular es una hoja que sube desde abajo.
 1. `docker compose up --build` (el backend cambió: las columnas nuevas las crea `ddl-auto` al arrancar).
 2. Como **encargado**: Trabajos → una OT "En curso" cuyo lugar esté "Fuera de servicio" → "Pasar a Finalizada" → marcar la casilla,
    corregir el gasto total (ej. de `20000` a `15000`: debajo dice "Se gastó $ 5.000 menos de lo declarado"), un comentario y una
-   foto → "Finalizar la OT". Ver: el gasto debajo del estado, el lugar en "Funciona" (mapa o
+   foto → "Finalizar la orden". Ver: el gasto debajo del estado, el lugar en "Funciona" (mapa o
    Infraestructura), la ficha histórica y Más → Reportes.
 3. Como **capataz** (Mis tareas): lo mismo con "Finalizar tarea". Para la casilla desmarcada, crear otra OT abierta en el mismo lugar.
 4. **Sin señal**: F12 → **Network** → "Offline" → finalizar con comentario y gasto → aparece "Sin enviar" y el cartel con el detalle →
@@ -135,6 +141,8 @@ En el celular es una hoja que sube desde abajo.
 | Capa | Archivo |
 |---|---|
 | Reglas (sin React, con tests) | `src/utils/cierreOrden.js` → `tests/cierreOrden.test.js` |
+| Pasos y resumen | En `src/utils/cierreOrden.js`: `pasosDeFinalizar(casilla)` devuelve los pasos del celular, en orden: `['estado', 'gasto', 'evidencia']` si hay que preguntar por el estado del lugar, o `['gasto', 'evidencia']` si no (tolera que no le pasen la casilla). `textoResumenCierre(orden, { casilla, lugarFunciona, gasto })` arma el texto del "Vas a cerrar: …" (el "Vas a cerrar:" lo pone el componente) |
+| El celular | `src/hooks/useEsCelular.js` (corte en 760 px) |
 | Envío (comentario + estado) | `src/api/cierreOrden.js` (`enviarCierre`) → `tests/enviarCierre.test.js` |
 | Pop-ups | `src/components/PopUpFinalizar.jsx`, `src/components/PopUpCancelar.jsx`, estilos en `src/estilos-cierre.css` |
 | Comportamiento de ventana | `src/hooks/useDialogo.js` (foco, Escape, Tab, página de atrás quieta) |
@@ -143,6 +151,10 @@ En el celular es una hoja que sube desde abajo.
 | Sin señal | `src/offline/datosCola.js` (`crearCambioEstado(..., { datosCierre })`, `cuerpoDeEnvio`), cartel en `src/components/AvisoCambiosPendientes.jsx` |
 | Hora de cierre | `src/utils/cierreOrden.js` (`valorHoraLocal`, `validarHoraTerminado`, `armarFinalizacion`) → `tests/cierreOrden.test.js` |
 | Mostrar el gasto | `src/components/TablaOrdenes.jsx` + `src/utils/cierreOrden.js` (`textoGastoDeLaOrden`), `src/utils/historia.js` (`cierreDelEvento`, `textoGastoDelEvento`) + `src/components/LineaDeTiempo.jsx`, `src/utils/reportes.js` (`resumenGastos`, `serieMontos`) + `src/components/GraficoMontos.jsx` + `src/pages/PaginaReportes.jsx` |
+
+Los dos botones del estado del lugar guardan un texto (`'si'` / `'no'`), pero `PopUpFinalizar` lo traduce a booleano antes de
+usarlo: `armarFinalizacion` hace `Boolean(lugarFunciona)` y `Boolean('no')` da `true` en JavaScript. Hay un test `SEGURIDAD: ...`
+en `tests/cierreOrden.test.js` que lo vigila. Más detalles de los botones y los pasos en `frontend/GUIA_ESTILOS.md`.
 
 Los colores del gráfico de montos (`COLORES_MONTOS` en `utils/reportes.js`: declarado `#1F8A6A`, gastado `#C2571A`) se validaron
 juntos con el validador de paleta de la skill `dataviz` (también para daltonismo: ΔE 10,7 en deuteranopía).
