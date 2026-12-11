@@ -65,6 +65,21 @@ La franja de `OTRO` era `#81949D`, pero sobre su fondo daba 2,97:1 y no llegaba 
 5. **Docs:** sección "Historial con colores" en `frontend/GUIA_ESTILOS.md` con la tabla de colores, y
    `frontend/diseno/historial/PRUEBA_MANUAL.md` con qué mirar en pantalla, ordenado por riesgo.
 
+## Paso 6 (extra): el mismo color en toda la app
+
+El tipo de trabajo tiene el mismo color en todas las pantallas, con las variables `--tipo-*`.
+
+- Componente nuevo `PastillaTipoTrabajo` (ícono + nombre, con su propia clase `.tipo-*`). Lo usan la línea de tiempo,
+  Trabajos, Mis tareas, Mantenimiento, Asignación, Reasignación y Cuadrillas.
+- **Trabajos** pinta la fila entera: fondo del tipo, franja de 4 px, línea blanca entre filas. La fila elegida mantiene el
+  fondo y se marca con 2 px azul oscuro arriba y abajo (sigue el texto "En edición"). Las pastillas de estado y prioridad
+  van blancas con borde fino.
+- **Mis tareas**: la franja de la izquierda sigue siendo la **prioridad** (lo que el capataz mira primero); el **fondo** es el
+  del tipo.
+- Asignación, Reasignación y Cuadrillas **también** llevan la pastilla, pero no pintan filas.
+- **`.tipo-lugar` no se toca**: lo siguen usando los tipos de lugar (Puntos, Ficha del lugar) y los roles (Usuarios).
+- Un tipo desconocido ahora se ve como "Otro" (antes se veía el valor crudo).
+
 ## Reglas
 
 - No se cambia la lógica: ni el pedido de la historia, ni el filtro Todos/Abiertos/Cerrados, ni el backend.

@@ -162,6 +162,53 @@ Si falta alguna, se arma desde Trabajos: crear, asignar, finalizar o cancelar.
 
 ---
 
+## Parte 3 · El color del tipo en el resto de la app
+
+### 3.1 Trabajos en compu (1440px)
+
+- [ ] Cada fila tiene el **fondo de su tipo** y una **franja de 4px** a la izquierda de la primera celda.
+- [ ] Entre fila y fila hay una **línea blanca** fina.
+- [ ] Las pastillas de **Prioridad** y **Estado** son **blancas con borde fino**, con su texto de color y su punto; se leen bien.
+- [ ] La pastilla del **Tipo** tiene ícono y nombre.
+- [ ] Al pasar el mouse por una fila, **el color no cambia**.
+- [ ] Los botones (Comentarios, Editar, Pasar a ...) se siguen viendo blancos y claros.
+
+**Por qué importa:** es la pantalla donde más se mira la lista, y las pastillas tienen que leerse sobre los 7 colores.
+
+### 3.2 Trabajos en celular (390px)
+
+- [ ] La tabla **sigue deslizándose hacia los lados** dentro de su recuadro.
+- [ ] No aparece scroll horizontal en la página ni nada se sale de la pantalla.
+- [ ] La franja y el color se ven igual al deslizar.
+
+**Por qué importa:** la tabla no se convierte en tarjetas; si algo la ensancha, rompe el celular.
+
+### 3.3 La fila elegida
+
+**Qué hacer:** tocá "Editar" en una orden.
+
+- [ ] La fila lleva **2px azul oscuro arriba y abajo** y el texto **"En edición"**.
+- [ ] El **fondo sigue siendo el del tipo** (no se vuelve celeste).
+- [ ] Probá también con la **última fila** de la tabla: el borde de abajo se ve.
+
+### 3.4 Mis tareas (el capataz)
+
+- [ ] El **fondo** de cada tarjeta es el de su tipo.
+- [ ] La **franja de la izquierda** sigue siendo la de la **prioridad**.
+- [ ] Las pastillas de prioridad y estado son blancas; "Sin enviar" mantiene su borde punteado.
+- [ ] "Otras opciones" y "Comentarios y fotos" se leen bien sobre el color; al abrir los comentarios nada queda raro.
+
+### 3.5 Mantenimiento, Asignación, Reasignación y Cuadrillas
+
+- [ ] Solo cambia la **pastilla del tipo** (de color, con ícono y nombre); las filas siguen blancas.
+- [ ] En Cuadrillas, las pastillas de "Tareas que realiza" bajan de renglón si no entran.
+
+### 3.6 Lo que NO cambia
+
+- [ ] Los **tipos de lugar** (Ficha del lugar, Puntos) y los **roles** (Usuarios) **siguen con la cápsula gris** de siempre.
+
+---
+
 ## Si algo está mal
 
 Anotá **en qué pantalla**, **con qué ancho** (390 o 1440), **qué orden** (número de OT) y **qué esperabas**.

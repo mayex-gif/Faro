@@ -321,6 +321,18 @@ El texto "Orden cerrada" se mantiene en cualquier evento que cierra la orden.
   "Cambio de estado a En curso,"). Por qué: un círculo con ícono no se lee, el texto sí.
 - `Icono` siempre pone `aria-hidden="true"`, también en la pastilla.
 
+#### Pastilla del tipo de trabajo en toda la app
+Para mostrar un **tipo de trabajo** en cualquier pantalla se usa `PastillaTipoTrabajo` (`<PastillaTipoTrabajo tipo={orden.tipo} />`),
+nunca `.tipo-lugar`: esa cápsula gris es solo para tipos de lugar y roles de usuario. La pastilla lleva su propia clase
+`.tipo-*`, así que trae su color en cualquier lado, y un tipo desconocido se ve como "Otro".
+
+- Las filas se pintan **solo en Trabajos** (`.tabla-ordenes`): fondo del tipo, franja de 4 px a la izquierda y línea blanca
+  entre filas. La fila elegida mantiene el fondo y se marca con 2 px azul oscuro arriba y abajo, más el texto "En edición".
+  Mantenimiento, Asignación, Reasignación y Cuadrillas llevan solo la pastilla.
+- Mis tareas: el fondo de la tarjeta es el del tipo, pero la franja de la izquierda sigue siendo la **prioridad**.
+- Sobre una fila o tarjeta de color, las pastillas de estado y de prioridad van **blancas con borde fino** (conservan su
+  color de texto y su punto), para que se lean igual sobre cualquier tipo.
+
 #### Para agregar un tipo de trabajo nuevo
 1. Sumarlo a `TIPOS_TRABAJO` en `utils/ordenesTrabajo.js` (valor, etiqueta e ícono).
 2. Sumar su clase en `CLASES_TIPO` en `utils/historia.js`. Si falta, la tarjeta recibe la clase `tipo-otro` y se ve con los colores de "Otro", pero con el nombre del tipo nuevo.
