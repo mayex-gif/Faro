@@ -191,14 +191,32 @@
 .resumen-ficha strong { display: block; color: var(--texto); font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .linea-tiempo { padding: 4px 28px 28px; }
 .dia-linea h3 { margin: 20px 0 14px; color: var(--texto-secundario); font-size: 0.8125rem; }
-/* La línea vertical es el borde izquierdo de la lista; cada punto se apoya encima */
-.eventos-linea { margin: 0 0 0 7px; padding: 0; list-style: none; border-left: 2px solid var(--borde); }
-.evento { position: relative; padding: 0 0 20px 26px; }
-.evento:last-child { padding-bottom: 4px; }
-.evento-punto { position: absolute; top: 4px; left: -9px; width: 16px; height: 16px; border: 3px solid var(--blanco); border-radius: 50%; background: var(--color-evento, var(--blanco)); box-shadow: 0 0 0 2px var(--color-evento, var(--marca-cian)); }
+/* La línea vertical es el borde izquierdo de la lista: encadena los eventos del día en orden y la marca se apoya encima, afuera de la tarjeta */
+.eventos-linea { margin: 0 0 0 14px; padding: 0; list-style: none; border-left: 2px solid var(--borde); }
+/* Sin clase de tipo, la tarjeta usa los colores de "otro"; cada clase de tipo solo pisa esas tres variables */
+.evento { --tipo-fondo: var(--tipo-otro-fondo); --tipo-franja: var(--tipo-otro-franja); --tipo-texto: var(--tipo-otro-texto); position: relative; margin: 0 0 10px 26px; padding: 10px 14px; border-left: 4px solid var(--tipo-franja); border-radius: 0 8px 8px 0; background: var(--tipo-fondo); }
+.evento:last-child { margin-bottom: 0; }
+.tipo-pasto { --tipo-fondo: var(--tipo-pasto-fondo); --tipo-franja: var(--tipo-pasto-franja); --tipo-texto: var(--tipo-pasto-texto); }
+.tipo-poda { --tipo-fondo: var(--tipo-poda-fondo); --tipo-franja: var(--tipo-poda-franja); --tipo-texto: var(--tipo-poda-texto); }
+.tipo-alumbrado { --tipo-fondo: var(--tipo-alumbrado-fondo); --tipo-franja: var(--tipo-alumbrado-franja); --tipo-texto: var(--tipo-alumbrado-texto); }
+.tipo-limpieza { --tipo-fondo: var(--tipo-limpieza-fondo); --tipo-franja: var(--tipo-limpieza-franja); --tipo-texto: var(--tipo-limpieza-texto); }
+.tipo-pintura { --tipo-fondo: var(--tipo-pintura-fondo); --tipo-franja: var(--tipo-pintura-franja); --tipo-texto: var(--tipo-pintura-texto); }
+.tipo-bacheo { --tipo-fondo: var(--tipo-bacheo-fondo); --tipo-franja: var(--tipo-bacheo-franja); --tipo-texto: var(--tipo-bacheo-texto); }
+.tipo-otro { --tipo-fondo: var(--tipo-otro-fondo); --tipo-franja: var(--tipo-otro-franja); --tipo-texto: var(--tipo-otro-texto); }
+/* La marca (qué pasó) va centrada sobre la línea y alineada con la primera línea del encabezado; el aro blanco la despega de la línea */
+.evento-marca { position: absolute; top: 7px; left: -45px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 2px solid currentColor; border-radius: 50%; background: var(--blanco); box-shadow: 0 0 0 3px var(--blanco); }
+.evento-marca .icono { width: 16px; height: 16px; }
+.marca-creada { color: var(--formulario-crear-fuerte); }
+.marca-cuadrilla { color: var(--formulario-ajustes); }
+.marca-finalizada { color: var(--formulario-finalizar); }
+.marca-cancelada { color: var(--formulario-cancelar); }
+.marca-estado { color: var(--color-evento, var(--marca-cian)); }
 .evento-encabezado { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 0.9375rem; }
 .evento-encabezado time { color: var(--texto-secundario); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .evento-encabezado strong { font-weight: 650; }
+/* Pastilla del tipo de trabajo: ícono + nombre, para no depender solo del color */
+.pastilla-tipo { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1px solid var(--tipo-franja); border-radius: 999px; background: var(--blanco); color: var(--tipo-texto); font-size: 0.75rem; font-weight: 650; }
+.pastilla-tipo .icono { width: 14px; height: 14px; }
 .evento-detalle { margin-top: 3px; font-size: 0.8125rem; }
 .evento-datos-cierre { color: var(--texto-secundario); } /* lo del pop-up de "Finalizar": lugar funcionando, gasto adicional */
 .evento-orden { margin-top: 2px; color: var(--texto-secundario); font-size: 0.75rem; overflow-wrap: anywhere; }
@@ -207,6 +225,7 @@
   .datos-ficha { grid-template-columns: minmax(0, 1fr); padding: 20px; }
   .resumen-ficha { padding: 0 20px 20px; }
   .linea-tiempo { padding: 4px 20px 20px; }
+  .evento { padding: 10px 12px; }
 }
 /* Reasignación de cuadrillas */
 .panel-reasignacion { margin-top: 24px; }
