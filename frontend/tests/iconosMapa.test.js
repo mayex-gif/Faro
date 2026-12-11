@@ -1,8 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  MAXIMO_CIRCULOS, ZOOM_ICONOS_ORDENES, centroDelPoligono, gruposPorTipo, marcasDelLugar, puntoMedioDeLinea, seVenIconos,
+  MAXIMO_CIRCULOS, ZOOM_ICONOS_ORDENES, centroDelPoligono, colorSeguro, escaparHtml, gruposPorTipo, htmlMarcaOrdenes, marcasDelLugar,
+  puntoMedioDeLinea, seVenIconos, tamanoMarca, textoMarcaOrdenes,
 } from '../src/utils/iconosMapa.js'
+import { COLORES_PRIORIDAD, COLOR_ESTADO_PENDIENTE_MAPA, COLOR_SIN_TRABAJOS, colorEstadoEnMapa } from '../src/utils/mapa.js'
+import { aspectoDelTipo } from '../src/utils/historia.js'
 import { TRAZOS_ICONOS } from '../src/utils/trazosIconos.js'
 import { TIPOS_TRABAJO } from '../src/utils/ordenesTrabajo.js'
 
@@ -278,4 +281,116 @@ test('calcular las marcas no modifica el resumen', () => {
   })
   assert.doesNotThrow(() => marcasDelLugar(resumen))
   assert.equal(resumen.ordenes.length, 1)
+})
+
+// ---- HTML de la marca ----
+
+const ordenP = (id, tipo, prioridad, extra = {}) => ({ id, tipo, prioridad, ...extra })
+const HTML_MALO = '"><img src=x onerror=alert(1)>'
+
+test('escaparHtml escapa & < > " y \'', () => {
+  assert.equal(escaparHtml('<script>&"\''), '&lt;script&gt;&amp;&quot;&#39;')
+  assert.equal(escaparHtml('Plaza'), 'Plaza')
+})
+
+test('colorSeguro deja pasar los hexadecimales', () => {
+  for (const color of ['#abc', '#AABBCC', '#aabbccdd', '#abcd']) assert.equal(colorSeguro(color), color)
+})
+
+test('colorSeguro rechaza todo lo que no sea un hexadecimal', () => {
+  for (const color of ['red', '#12', 'url(x)', '#000;background:url(x)', HTML_MALO, null, undefined, 5]) {
+    assert.equal(colorSeguro(color), COLOR_SIN_TRABAJOS, String(color))
+  }
+})
+
+test('textoMarcaOrdenes: una OT dice tipo y prioridad', () => {
+  assert.equal(textoMarcaOrdenes([ordenP(1, 'PINTURA', 'MEDIA')]), 'Pintura, prioridad media')
+})
+
+test('textoMarcaOrdenes: dos tipos van separados por punto y coma, en orden de urgencia', () => {
+  assert.equal(textoMarcaOrdenes([ordenP(1, 'PINTURA', 'ALTA'), ordenP(2, 'PODA', 'BAJA')]), 'Pintura, prioridad alta; Poda, prioridad baja')
+})
+
+test('textoMarcaOrdenes: el mismo tipo dos veces dice la cantidad', () => {
+  assert.equal(textoMarcaOrdenes([ordenP(1, 'CORTE_DE_PASTO', 'ALTA'), ordenP(2, 'CORTE_DE_PASTO', 'BAJA')]), 'Corte de pasto, 2 órdenes')
+})
+
+test('textoMarcaOrdenes: con 5 tipos nombra también los del resto', () => {
+  const ordenes = ['PODA', 'PINTURA', 'BACHEO', 'LIMPIEZA', 'ALUMBRADO'].map((tipo, i) => ordenP(i, tipo, 'MEDIA'))
+  assert.equal(textoMarcaOrdenes(ordenes), [
+    'Poda, prioridad media', 'Pintura, prioridad media', 'Bacheo, prioridad media', 'Limpieza, prioridad media', 'Alumbrado, prioridad media',
+  ].join('; '))
+})
+
+test('textoMarcaOrdenes: tipo desconocido es "Otro" y prioridad desconocida no se nombra', () => {
+  assert.equal(textoMarcaOrdenes([ordenP(1, 'XYZ', 'MEDIA')]), 'Otro, prioridad media')
+  assert.equal(textoMarcaOrdenes([ordenP(1, 'PODA', 'RARA')]), 'Poda')
+  assert.equal(textoMarcaOrdenes([ordenP(1, 'PODA', undefined)]), 'Poda')
+  assert.equal(textoMarcaOrdenes([]), '')
+})
+
+test('htmlMarcaOrdenes: cada tipo lleva su trazo y su clase', () => {
+  for (const tipo of TIPOS_TRABAJO) {
+    const aspecto = aspectoDelTipo(tipo.valor)
+    const html = htmlMarcaOrdenes([ordenP(1, tipo.valor, 'MEDIA')], 'prioridad')
+    assert.ok(html.includes(`<path d="${TRAZOS_ICONOS[aspecto.icono]}"/>`), tipo.valor)
+    assert.ok(html.includes(`class="circulo-orden ${aspecto.clase}"`), tipo.valor)
+  }
+})
+
+test('htmlMarcaOrdenes: el texto para lectores va escapado', () => {
+  const html = htmlMarcaOrdenes([ordenP(1, 'PODA', 'MEDIA')], 'prioridad')
+  assert.ok(html.includes('<span class="solo-lectores">Poda, prioridad media</span>'))
+  assert.ok(html.includes('aria-hidden="true"'))
+})
+
+test('htmlMarcaOrdenes: el borde es el color de la OT más urgente del tipo (por prioridad)', () => {
+  const html = htmlMarcaOrdenes([ordenP(1, 'PODA', 'URGENTE'), ordenP(2, 'PODA', 'BAJA'), ordenP(3, 'PINTURA', 'BAJA')], 'prioridad')
+  assert.ok(html.includes(`style="border-color:${COLORES_PRIORIDAD.URGENTE}"`))
+  assert.ok(html.includes(`style="border-color:${COLORES_PRIORIDAD.BAJA}"`))
+})
+
+test('htmlMarcaOrdenes: por estado, el borde es el color del estado y Pendiente usa el del mapa', () => {
+  const conColor = htmlMarcaOrdenes([ordenP(1, 'PODA', 'ALTA', { estadoNombre: 'En curso', estadoColor: '#123456' })], 'estado')
+  assert.ok(conColor.includes('style="border-color:#123456"'))
+  const pendiente = htmlMarcaOrdenes([ordenP(1, 'PODA', 'ALTA', { estadoNombre: 'Pendiente', estadoColor: '#123456' })], 'estado')
+  assert.equal(colorEstadoEnMapa({ nombre: 'Pendiente', color: '#123456' }), COLOR_ESTADO_PENDIENTE_MAPA)
+  assert.ok(pendiente.includes(`style="border-color:${COLOR_ESTADO_PENDIENTE_MAPA}"`))
+})
+
+test('htmlMarcaOrdenes: un color de estado malicioso nunca llega al HTML', () => {
+  for (const malo of ['#000;background:url(x)', HTML_MALO]) {
+    const html = htmlMarcaOrdenes([ordenP(1, 'PODA', 'ALTA', { estadoNombre: 'Raro', estadoColor: malo })], 'estado')
+    assert.ok(!html.includes(malo), malo)
+    assert.ok(!html.includes('<img'), malo)
+    assert.ok(html.includes(`style="border-color:${COLOR_SIN_TRABAJOS}"`), malo)
+  }
+})
+
+test('htmlMarcaOrdenes: el numerito solo sale con más de una OT del tipo', () => {
+  assert.ok(!htmlMarcaOrdenes([ordenP(1, 'PODA', 'MEDIA')], 'prioridad').includes('numero-circulo'))
+  assert.ok(htmlMarcaOrdenes([ordenP(1, 'PODA', 'MEDIA'), ordenP(2, 'PODA', 'MEDIA')], 'prioridad')
+    .includes('<span class="numero-circulo">2</span>'))
+})
+
+test('htmlMarcaOrdenes: con 5 tipos hay 3 círculos y un "+2", en orden de urgencia', () => {
+  const ordenes = ['PODA', 'PINTURA', 'BACHEO', 'LIMPIEZA', 'ALUMBRADO'].map((tipo, i) => ordenP(i, tipo, 'MEDIA'))
+  const html = htmlMarcaOrdenes(ordenes, 'prioridad')
+  assert.ok(html.includes('<span class="circulo-orden circulo-resto" aria-hidden="true">+2</span>'))
+  assert.equal(html.match(/class="circulo-orden tipo-/g).length, 3)
+  const clases = [...html.matchAll(/circulo-orden (tipo-\w+)/g)].map((m) => m[1])
+  assert.deepEqual(clases, ['poda', 'pintura', 'bacheo'].map((t) => `tipo-${t}`))
+})
+
+test('htmlMarcaOrdenes: sin OT no hay nada', () => {
+  assert.equal(htmlMarcaOrdenes([], 'prioridad'), '')
+  assert.equal(htmlMarcaOrdenes(undefined, 'prioridad'), '')
+})
+
+test('tamanoMarca: 30px por círculo y 4px entre ellos', () => {
+  assert.deepEqual(tamanoMarca([]), [0, 0])
+  assert.deepEqual(tamanoMarca([ordenP(1, 'PODA', 'MEDIA')]), [30, 30])
+  assert.deepEqual(tamanoMarca([ordenP(1, 'PODA', 'MEDIA'), ordenP(2, 'PINTURA', 'MEDIA'), ordenP(3, 'BACHEO', 'MEDIA')]), [98, 30])
+  const cinco = ['PODA', 'PINTURA', 'BACHEO', 'LIMPIEZA', 'ALUMBRADO'].map((tipo, i) => ordenP(i, tipo, 'MEDIA'))
+  assert.deepEqual(tamanoMarca(cinco), [132, 30])
 })

@@ -1,7 +1,10 @@
 // Íconos de las OT en el mapa: qué círculos se muestran y dónde van.
 // Son funciones puras (sin Leaflet ni pantalla): reciben los resúmenes de utils/mapa.js (agruparPorLugar,
 // y conTramos en las calles) y devuelven datos simples, así se pueden probar con "npm test".
-import { TIPOS_TRABAJO } from './ordenesTrabajo.js'
+import { PRIORIDADES, TIPOS_TRABAJO } from './ordenesTrabajo.js'
+import { aspectoDelTipo } from './historia.js'
+import { COLOR_SIN_TRABAJOS, colorDelResumen } from './mapa.js'
+import { TRAZOS_ICONOS } from './trazosIconos.js'
 import { largoDe, puntoEn } from './tramos.js'
 
 // Mismo valor que ZOOM_MINIMO_TRAMO en MapaLugares.jsx: de más lejos los círculos se amontonan.
@@ -143,4 +146,84 @@ function armarMarcas(marcas) {
   return marcas
     .filter((marca) => marca.punto)
     .map(({ clave, punto, ordenes }) => ({ clave, punto: [punto[1], punto[0]], ordenes }))
+}
+
+// ===================== HTML de la marca =====================
+// Leaflet pone el HTML del divIcon con innerHTML: todo dato que entre acá se escapa o sale de una lista fija
+// (clases de aspectoDelTipo, trazos de TRAZOS_ICONOS, números enteros, colores validados).
+
+/** Escapa el texto para meterlo en HTML (contenido o atributos entre comillas). */
+export function escaparHtml(texto) {
+  return String(texto)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+const COLOR_HEXADECIMAL = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
+
+/**
+ * Devuelve el color solo si es hexadecimal (#abc, #aabbcc, con o sin transparencia); si no, el gris de "sin trabajos".
+ * En el modo "por estado" el color viene del backend y un estado se puede configurar con cualquier texto:
+ * sin esta validación, ese texto iría tal cual al atributo style del HTML.
+ */
+export function colorSeguro(color) {
+  return typeof color === 'string' && COLOR_HEXADECIMAL.test(color) ? color : COLOR_SIN_TRABAJOS
+}
+
+// Los grupos que se dibujan seguidos de los que van al "+N": todos los tipos, en orden de urgencia.
+function todosLosTipos(ordenes) {
+  const { grupos, resto } = gruposPorTipo(ordenes)
+  return { grupos, resto, todos: [...grupos, ...resto] }
+}
+
+/**
+ * El texto de la marca para lectores de pantalla. Nombra todos los tipos, también los del "+N".
+ * Ej.: "Pintura, prioridad media; Corte de pasto, 2 órdenes"
+ */
+export function textoMarcaOrdenes(ordenes) {
+  return todosLosTipos(ordenes).todos.map((grupo) => {
+    const nombre = aspectoDelTipo(grupo.tipo).etiqueta
+    if (grupo.cantidad > 1) return `${nombre}, ${grupo.cantidad} órdenes`
+    const prioridad = PRIORIDADES.find((opcion) => opcion.valor === grupo.principal?.prioridad)
+    return prioridad ? `${nombre}, prioridad ${prioridad.etiqueta.toLowerCase()}` : nombre
+  }).join('; ')
+}
+
+// Medidas de la marca en px. Tienen que coincidir con .circulo-orden y .marca-ordenes de estilos-iconos-mapa.css.
+export const DIAMETRO_CIRCULO = 30
+export const SEPARACION_CIRCULOS = 4
+
+/** [ancho, alto] en px de la marca; Leaflet lo usa como iconSize para poder centrarla. Sin OT: [0, 0]. */
+export function tamanoMarca(ordenes) {
+  const { grupos, resto } = todosLosTipos(ordenes)
+  const circulos = grupos.length + (resto.length ? 1 : 0)
+  if (circulos === 0) return [0, 0]
+  return [circulos * DIAMETRO_CIRCULO + (circulos - 1) * SEPARACION_CIRCULOS, DIAMETRO_CIRCULO]
+}
+
+/**
+ * El HTML de la marca: un círculo por tipo (borde = color de la OT más urgente de ese tipo, igual que el lugar),
+ * con un numerito si hay más de una OT del tipo, y un círculo gris "+N" si sobran tipos.
+ * @param {Array} ordenes las OT de la marca, ordenadas por urgencia
+ * @param {'prioridad'|'estado'} modoColor
+ * @returns {string} '' si no hay OT
+ */
+export function htmlMarcaOrdenes(ordenes, modoColor) {
+  const { grupos, resto } = todosLosTipos(ordenes)
+  if (grupos.length === 0) return ''
+
+  const circulos = grupos.map((grupo) => {
+    const aspecto = aspectoDelTipo(grupo.tipo)
+    const color = colorSeguro(colorDelResumen({ principal: grupo.principal }, modoColor))
+    const numero = grupo.cantidad > 1 ? `<span class="numero-circulo">${Number(grupo.cantidad)}</span>` : ''
+    return `<span class="circulo-orden ${aspecto.clase}" style="border-color:${color}" aria-hidden="true">`
+      + '<svg class="icono-orden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" '
+      + 'stroke-linecap="round" stroke-linejoin="round" focusable="false">'
+      + `<path d="${TRAZOS_ICONOS[aspecto.icono]}"/></svg>${numero}</span>`
+  })
+  const sobran = resto.length ? `<span class="circulo-orden circulo-resto" aria-hidden="true">+${resto.length}</span>` : ''
+  return `<span class="marca-ordenes"><span class="solo-lectores">${escaparHtml(textoMarcaOrdenes(ordenes))}</span>${circulos.join('')}${sobran}</span>`
 }
