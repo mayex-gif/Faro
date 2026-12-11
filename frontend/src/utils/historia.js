@@ -1,7 +1,7 @@
 // Textos y agrupaciones de la Ficha Histórica del Lugar.
 // Son funciones puras: reciben los datos del backend y devuelven lo que se muestra. No tocan la pantalla.
 import { ORIGENES, PRIORIDADES, TIPOS_TRABAJO, etiqueta } from './ordenesTrabajo.js'
-import { diferenciaDeGasto, formatearPesos } from './cierreOrden.js'
+import { diferenciaDeGasto, esCancelacion, esFinalizacion, formatearPesos } from './cierreOrden.js'
 
 // Los tipos de lugar, con el texto que ve el usuario
 const NOMBRES_TIPO_LUGAR = {
@@ -105,6 +105,82 @@ export function cierreDelEvento(evento) {
   const trabajo = duracionLegible(evento.minutosDeTrabajo)
   if (trabajo) partes.push(`El trabajo llevó ${trabajo}`)
   return partes.join(' · ')
+}
+
+// ---- Aspecto del historial con colores (ver diseno/historial/PLAN.md) ----
+
+// Clase de color de cada tipo de trabajo. La etiqueta y el ícono salen de TIPOS_TRABAJO, para no repetirlos acá.
+const CLASES_TIPO = {
+  CORTE_DE_PASTO: 'tipo-pasto',
+  PODA: 'tipo-poda',
+  ALUMBRADO: 'tipo-alumbrado',
+  LIMPIEZA: 'tipo-limpieza',
+  PINTURA: 'tipo-pintura',
+  BACHEO: 'tipo-bacheo',
+  OTRO: 'tipo-otro',
+}
+
+// Cómo se ve el tipo de trabajo de una orden: { clase, etiqueta, icono }.
+// Un tipo desconocido (o sin dato) se muestra como "Otro". Siempre devuelve un objeto nuevo.
+export function aspectoDelTipo(tipoTrabajo) {
+  const tipo = TIPOS_TRABAJO.find((opcion) => opcion.valor === tipoTrabajo)
+    ?? TIPOS_TRABAJO.find((opcion) => opcion.valor === 'OTRO')
+  return { clase: CLASES_TIPO[tipo.valor], etiqueta: tipo.etiqueta, icono: tipo.icono }
+}
+
+// Qué pasó en el evento: { icono, clase, texto, color }. El texto es para lectores de pantalla;
+// el color solo viene en los cambios de estado comunes (el del estado nuevo).
+// OJO: EventoHistoriaDTO no trae un dato que diga "finalizada" o "cancelada". Por eso se reusa la misma regla
+// que el resto de la app (esCancelacion / esFinalizacion de cierreOrden.js), así el historial se comporta igual
+// que los pop-ups de finalizar y cancelar, y si la regla cambia, cambia en un solo lugar. Ver PLAN.md.
+export function marcaDelEvento(evento) {
+  switch (evento?.tipo) {
+    case 'ORDEN_CREADA':
+      return { icono: 'agregar', clase: 'marca-creada', texto: 'Orden creada', color: null }
+    case 'CUADRILLA_ASIGNADA':
+      return { icono: 'cuadrilla', clase: 'marca-cuadrilla', texto: 'Cuadrilla asignada', color: null }
+    case 'CUADRILLA_REASIGNADA':
+      return { icono: 'cuadrilla', clase: 'marca-cuadrilla', texto: 'Cuadrilla reasignada', color: null }
+    case 'CAMBIO_ESTADO': {
+      const estado = { cierre: evento.cierre, nombre: evento.estadoNuevo }
+      if (esCancelacion(estado)) return { icono: 'cerrar', clase: 'marca-cancelada', texto: 'Orden cancelada', color: null }
+      if (esFinalizacion(estado)) return { icono: 'finalizar', clase: 'marca-finalizada', texto: 'Orden finalizada', color: null }
+      return {
+        icono: 'historia',
+        clase: 'marca-estado',
+        texto: evento.estadoNuevo ? `Cambio de estado a ${evento.estadoNuevo}` : 'Cambio de estado',
+        color: evento.estadoNuevoColor ?? null,
+      }
+    }
+    default:
+      return { icono: 'historia', clase: 'marca-estado', texto: 'Evento', color: null }
+  }
+}
+
+// Los datos grandes del cierre, solo en el evento que finaliza la orden: [{ titulo, valor, nota }].
+// Solo viene lo que el backend mandó; vacío si no hay nada (o si el evento no es una finalización).
+// OJO: un gasto de 0 es un dato válido ("$ 0"), por eso se pregunta por null y no por "si hay algo".
+export function datosDelCierre(evento) {
+  if (marcaDelEvento(evento).clase !== 'marca-finalizada') return []
+  const datos = []
+  if (evento.lugarFunciona === true) datos.push({ titulo: 'Lugar', valor: 'Funciona', nota: null })
+  if (evento.lugarFunciona === false) datos.push({ titulo: 'Lugar', valor: 'Sigue fuera de servicio', nota: null })
+  if (evento.gastoReal != null) {
+    const diferencia = diferenciaDeGasto(evento.gastoReal, evento.montoAproximado)
+    let nota = null
+    if (diferencia === 0) nota = 'Igual a lo declarado'
+    else if (diferencia > 0) nota = `${formatearPesos(diferencia)} más de lo declarado`
+    else if (diferencia < 0) nota = `${formatearPesos(-diferencia)} menos de lo declarado`
+    datos.push({ titulo: 'Gasto', valor: formatearPesos(evento.gastoReal), nota })
+  }
+  const trabajo = duracionLegible(evento.minutosDeTrabajo)
+  const espera = duracionLegible(evento.minutosDeEspera)
+  if (trabajo) {
+    datos.push({ titulo: 'Trabajo', valor: trabajo, nota: espera ? `Esperó ${espera} para atenderse` : null })
+  } else if (espera) {
+    datos.push({ titulo: 'Espera', valor: espera, nota: null })
+  }
+  return datos
 }
 
 // Las opciones para filtrar la línea de tiempo por el estado de las órdenes
