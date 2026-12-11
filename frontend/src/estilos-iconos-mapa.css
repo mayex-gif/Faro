@@ -1,0 +1,18 @@
+/* Íconos de las OT sobre el mapa (components/MapaLugares.jsx, HTML de utils/iconosMapa.js).
+   Los colores de relleno y de ícono vienen de las clases .tipo-* (--tipo-fondo y --tipo-texto);
+   el color del borde lo pone el style en línea de cada círculo (prioridad o estado de la OT). */
+
+/* Leaflet le da a los divIcon un fondo y un borde blancos: acá no */
+.marca-ordenes-mapa { border: 0; background: none; }
+/* Las medidas (30px y 4px) tienen que coincidir con DIAMETRO_CIRCULO y SEPARACION_CIRCULOS de utils/iconosMapa.js:
+   con ellas se calcula el centro de la marca */
+.marca-ordenes { display: flex; gap: 4px; }
+.circulo-orden { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 3px solid var(--borde-campo); border-radius: 50%; background: var(--tipo-fondo, var(--blanco)); color: var(--tipo-texto, var(--texto)); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+.icono-orden { width: 18px; height: 18px; }
+/* El numerito de "varias OT de este tipo", en la esquina de arriba a la derecha.
+   z-index: sale 6px del círculo y el círculo de al lado (a 4px, más adelante en el HTML) lo taparía */
+.numero-circulo { position: absolute; z-index: 1; top: -6px; right: -6px; box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--texto); color: var(--blanco); font-size: 0.6875rem; font-weight: 700; line-height: 16px; text-align: center; }
+/* "+N": los tipos que no entran en los 3 círculos */
+.circulo-resto { background: var(--borde); color: var(--texto); border-color: var(--borde-campo); font-size: 0.75rem; font-weight: 700; }
+/* Con el teclado, la marca se enfoca (Leaflet le pone tabindex) */
+.marca-ordenes-mapa:focus-visible { outline: 2px solid var(--formulario-ajustes); outline-offset: 2px; border-radius: 16px; }
