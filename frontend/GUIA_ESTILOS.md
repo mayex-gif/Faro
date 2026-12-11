@@ -237,13 +237,97 @@ El filtro “Estado” usa los estados que informa el backend, porque son config
 - Movimiento reducido: respetar la preferencia del dispositivo.
 
 ### Línea de tiempo (Ficha histórica)
-Lista ordenada (`ol.linea-tiempo`) de lo más reciente a lo más antiguo. Cada hito muestra la fecha,
-el estado con su color y su texto, la descripción y los datos de la orden. El punto de la línea
-repite el color del estado, pero el estado siempre está escrito.
-Las fechas de inicio y de fin se muestran solo si el backend las informa.
+Lista ordenada (`ol.eventos-linea`) de lo más reciente a lo más antiguo, agrupada por día. Cada evento es una
+tarjeta de color según el **tipo de trabajo** de su orden, con una hora, un título, una pastilla con el tipo
+y los datos de la orden. Sobre la línea vertical hay un círculo blanco con ícono que dice **qué pasó**
+(el color del estado nuevo solo se usa en los cambios de estado comunes). Todo lo que se dice con color
+también está escrito. Los colores, los íconos y las reglas están en "Historial con colores", acá abajo.
 
 Para elegir entre pocas vistas (Todos / Abiertos / Cerrados) se usa `.opciones-radio`: botones de opción
 con etiqueta visible y área táctil de 44 px, dentro de un `fieldset` con `legend`.
+
+### Historial con colores
+La Ficha histórica se lee de un vistazo: **qué trabajo era** y **qué pasó**. Son dos cosas distintas y cada una
+se marca de una manera, para que no se mezclen.
+
+| Parte | Qué dice | Cómo se ve |
+| --- | --- | --- |
+| Fondo de la tarjeta + franja de 4 px a la izquierda | El **tipo de trabajo** de la orden | Color del tipo |
+| Pastilla (ícono + nombre) en el encabezado | Lo mismo, en texto | Blanca, con borde y texto del color del tipo |
+| Círculo blanco con ícono sobre la línea | **Qué pasó** en ese evento | Color del evento |
+
+Por qué la pastilla: el color nunca va solo. Quien no distingue colores igual lee "Corte de pasto".
+
+#### Colores por tipo de trabajo
+Cada tipo tiene tres variables en `src/index.css` (`--tipo-<nombre>-fondo`, `--tipo-<nombre>-franja`,
+`--tipo-<nombre>-texto`). Contraste calculado con la fórmula WCAG: el texto contra el fondo pasa 7:1 y la
+franja contra el fondo pasa 3:1.
+
+| Tipo | Variable | Fondo | Franja | Texto | Texto/fondo | Franja/fondo |
+| --- | --- | --- | --- | --- | --- | --- |
+| Corte de pasto | `--tipo-pasto-*` | `#EFF7E6` | `#4E8A1E` | `#2F5A10` | 7,38 | 3,84 |
+| Poda | `--tipo-poda-*` | `#F6EEE6` | `#8A5A2B` | `#5C3A18` | 8,82 | 5,11 |
+| Alumbrado | `--tipo-alumbrado-*` | `#FFF6DD` | `#A87C0C` | `#6B4A06` | 7,47 | 3,51 |
+| Limpieza | `--tipo-limpieza-*` | `#EAF4FB` | `#378ADD` | `#0C447C` | 8,83 | 3,22 |
+| Pintura | `--tipo-pintura-*` | `#F1F0FE` | `#7F77DD` | `#3C3489` | 9,11 | 3,34 |
+| Bacheo | `--tipo-bacheo-*` | `#F2F2F2` | `#878787` | `#444444` | 8,70 | 3,21 |
+| Otro (o desconocido) | `--tipo-otro-*` | `#F7F8F9` | `#7A8D96` | `#172B36` | 13,76 | 3,25 |
+
+La franja de "Otro" era `#81949D`, pero sobre su fondo daba 2,97:1 y no llegaba al 3:1: se oscureció
+apenas a `#7A8D96`, que a la vista es casi el mismo gris.
+
+Un tipo que no está en la lista, o una orden sin tipo, se muestra como "Otro". El tipo de la pastilla
+(nombre e ícono) sale de `TIPOS_TRABAJO`; la clase de color, de `CLASES_TIPO` en `utils/historia.js`.
+
+#### Marca de lo que pasó
+Círculo blanco de 28 px con ícono, centrado sobre la línea vertical. Lo decide `marcaDelEvento` en `utils/historia.js`.
+
+| Evento | Ícono | Color |
+| --- | --- | --- |
+| `ORDEN_CREADA` | `agregar` | `--formulario-crear-fuerte` (naranja oscuro) |
+| `CUADRILLA_ASIGNADA` y `CUADRILLA_REASIGNADA` | `cuadrilla` | `--formulario-ajustes` (azul oscuro) |
+| Cambio de estado que finaliza la orden | `finalizar` | `--formulario-finalizar` (verde) |
+| Cambio de estado que cancela la orden | `cerrar` | `--formulario-cancelar` (rojo) |
+| Otro cambio de estado | `historia` | El color del estado nuevo (`estadoNuevoColor`); si no viene, cian de marca |
+
+Reglas:
+- El verde fuerte con ✓ es **solo** "Finalizada" y el rojo **solo** "Cancelada". Los fondos por tipo son muy
+  claritos justamente para que nunca se confundan con ellos: ninguna tarjeta es verde fuerte ni roja.
+- Cómo se decide cuál de las dos es: el evento trae `cierre` (el estado nuevo cierra la orden) y el nombre del
+  estado, pero no un dato que diga "finalizada" o "cancelada". Se usa la misma regla que el resto de la app
+  (`esCancelacion` y `esFinalizacion` de `utils/cierreOrden.js`): un estado de cierre cuyo nombre empieza con
+  "cancel" es una cancelación; cualquier otro estado de cierre es una finalización.
+- Riesgo conocido: si alguien renombra "Cancelada" a algo que no empiece con "cancel", el historial la
+  mostraría como finalizada (con ✓ verde y los datos del cierre). Es el mismo riesgo que ya tienen los pop-ups.
+
+#### Bloque del cierre
+Solo el evento que **finaliza** la orden muestra un bloque (`dl.datos-cierre`) con celdas blancas, armadas por
+`datosDelCierre`. Cada celda se muestra solo si el backend mandó el dato; si no viene ninguno, no hay bloque.
+
+| Celda | Valor | Nota chica |
+| --- | --- | --- |
+| Lugar | "Funciona" o "Sigue fuera de servicio" | |
+| Gasto | El monto gastado (un gasto de 0 se muestra como "$ 0") | Contra lo declarado: "Igual a lo declarado", "$ X más de lo declarado" o "$ X menos de lo declarado" (solo si hay monto declarado) |
+| Trabajo | Lo que llevó el trabajo | "Esperó X para atenderse" |
+| Espera | Solo si no viene el tiempo de trabajo: lo que esperó | |
+
+Son 3 columnas, y 1 columna en 760 px o menos. Los otros eventos (cancelaciones, cambios de estado comunes)
+siguen mostrando el texto de `cierreDelEvento`, igual que antes; la finalización con celdas no lo repite.
+El texto "Orden cerrada" se mantiene en cualquier evento que cierra la orden.
+
+#### Accesibilidad
+- La marca lleva `aria-hidden="true"`: lo que pasó lo lee el lector de pantalla desde un texto
+  `.solo-lectores` al principio del encabezado ("Orden creada,", "Cuadrilla asignada,", "Orden finalizada,",
+  "Cambio de estado a En curso,"). Por qué: un círculo con ícono no se lee, el texto sí.
+- `Icono` siempre pone `aria-hidden="true"`, también en la pastilla.
+
+#### Para agregar un tipo de trabajo nuevo
+1. Sumarlo a `TIPOS_TRABAJO` en `utils/ordenesTrabajo.js` (valor, etiqueta e ícono).
+2. Sumar su clase en `CLASES_TIPO` en `utils/historia.js`. Si falta, la tarjeta recibe la clase `tipo-otro` y se ve con los colores de "Otro", pero con el nombre del tipo nuevo.
+3. Definir en `src/index.css` las tres variables `--tipo-<nombre>-fondo`, `-franja` y `-texto`, y medir el
+   contraste (texto/fondo 7:1 o más, franja/fondo 3:1 o más).
+4. Agregar la regla `.tipo-<nombre>` en `src/App.css`, junto a las otras.
+5. Agregar el caso en `tests/historiaAspecto.test.js` (`CLASES_ESPERADAS`; el test que hoy cuenta 7 tipos pasa a contar uno más).
 
 ### Mapa
 El mapa usa Leaflet con mosaicos de OpenStreetMap (RNF10): es la única dependencia nueva del Sprint 2.
