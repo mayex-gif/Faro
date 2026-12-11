@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import '../estilos-iconos-mapa.css'
 import { COLOR_SIN_TRABAJOS, colorDelResumen, radioDelResumen } from '../utils/mapa'
+import { htmlMarcaOrdenes, marcasDelLugar, seVenIconos, tamanoMarca } from '../utils/iconosMapa'
 import { contarTrabajos } from '../utils/listaLugares'
 import { datosDeAntiguedad, datosDelEstado, puntoDe } from '../utils/luminarias'
 import { ANCLA_POSTE, ANCLA_PUNTO, TAMANO_POSTE, TAMANO_PUNTO, htmlPoste, htmlPunto, seVenPostes } from '../utils/poste'
@@ -183,6 +185,8 @@ function MapaLugares({
   const pinNuevo = useRef(null)
   const dibujoNuevo = useRef(null)
   const grupoTramo = useRef(null)
+  const grupoIconos = useRef(null)
+  const eligiendoTramo = tramo != null
   const calleDelTramo = tramo?.calle ?? null
   const modoDelTramo = tramo?.modo ?? null // al pasar de "¿Dónde es el trabajo?" a marcar, la hoja del celular cambia de alto
 
@@ -206,6 +210,8 @@ function MapaLugares({
     ajustarZoomMinimo()
     L.tileLayer(URL_MOSAICOS, { maxZoom: 19, attribution: ATRIBUCION }).addTo(instancia)
     grupo.current = L.layerGroup().addTo(instancia)
+    // Íconos de las OT: capa aparte; el efecto de más abajo la agrega o la saca del mapa según el zoom
+    grupoIconos.current = L.layerGroup()
     mapa.current = instancia
 
     const avisarZona = () => {
@@ -240,6 +246,7 @@ function MapaLugares({
       mapa.current = null
       grupo.current = null
       grupoTramo.current = null
+      grupoIconos.current = null
       pinNuevo.current = null
       dibujoNuevo.current = null
       capas.clear()
@@ -300,6 +307,50 @@ function MapaLugares({
       capasPorLugar.current.set(resumen.lugar.id, capa)
     }
   }, [resumenes, modoColor, pestana, luminarias, calleDelTramo])
+
+  // Íconos de las OT (un círculo por tipo de trabajo, ver utils/iconosMapa.js): una capa aparte encima de los lugares.
+  // Solo de cerca (zoom 16) y en las pestañas Todo y Calles. Tocar un ícono es tocar el lugar: mismo tooltip, mismo click.
+  useEffect(() => {
+    const instancia = mapa.current
+    const capaIconos = grupoIconos.current
+    if (!instancia || !capaIconos) return
+    capaIconos.clearLayers()
+
+    // Mientras se agrega un lugar o se marca un tramo no hay íconos: en Leaflet un click sobre un marker no llega
+    // al mapa, y el ícono se tragaría el toque que elige el punto (el de un lugar sí llega, ver "ocupado").
+    const conIconos = (pestana === 'todo' || pestana === 'calles') && !agregando && !eligiendoTramo
+    if (conIconos) {
+      for (const resumen of resumenes) {
+        for (const marca of marcasDelLugar(resumen)) {
+          const [ancho, alto] = tamanoMarca(marca.ordenes)
+          const icono = L.divIcon({
+            className: 'marca-ordenes-mapa', html: htmlMarcaOrdenes(marca.ordenes, modoColor), iconSize: [ancho, alto], iconAnchor: [ancho / 2, alto / 2],
+          })
+          const capa = L.marker(marca.punto, { icon: icono, keyboard: true, riseOnHover: true })
+          // Un elemento nuevo por marca: un nodo del DOM no puede estar en dos tooltips. El offset sube la etiqueta
+          // por encima del círculo (el punto de la marca es su centro).
+          capa.bindTooltip(crearEtiqueta(resumen), { direction: 'top', offset: [0, -18], className: 'etiqueta-lugar' })
+          capa.on('click', () => {
+            if (!avisos.current.ocupado) avisos.current.onSeleccionar?.(resumen.lugar.id)
+          })
+          capa.addTo(capaIconos)
+        }
+      }
+    }
+
+    // Se agrega o se saca la capa entera según el zoom (el handler de zoomend de las luminarias no se toca)
+    const actualizarIconos = () => {
+      if (conIconos && seVenIconos(instancia.getZoom())) capaIconos.addTo(instancia)
+      else capaIconos.remove()
+    }
+    actualizarIconos()
+    instancia.on('zoomend', actualizarIconos)
+    return () => {
+      instancia.off('zoomend', actualizarIconos)
+      capaIconos.clearLayers()
+      capaIconos.remove()
+    }
+  }, [resumenes, modoColor, pestana, agregando, eligiendoTramo])
 
   // Marcar el tramo: la calle resaltada, sus esquinas, los toques y la vista previa en naranja.
   useEffect(() => {
