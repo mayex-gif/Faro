@@ -84,6 +84,9 @@ total de todas sus partes.
 **El centro de un polígono** es su centroide (el centro de su área); si el polígono no tiene área (puntos repetidos o en
 línea), se usa el centro de su caja.
 
+**Lugares o calles guardados como un punto suelto** (`Point`) llevan su marca en ese punto, con todas sus OT. Lo decidió el
+usuario. Las luminarias siguen sin marcas, tengan la geometría que tengan.
+
 **"+N" cuenta tipos**: N es la cantidad de tipos que no entran en los 3 círculos. El texto para lectores de pantalla
 nombra **todos** los tipos, también los del "+N".
 

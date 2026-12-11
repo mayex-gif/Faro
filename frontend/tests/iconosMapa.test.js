@@ -167,9 +167,29 @@ test('sin OT no hay marcas', () => {
   assert.deepEqual(marcasDelLugar({ lugar: { id: 2, tipo: 'ESPACIO_VERDE', ubicacion: CUADRADO }, ordenes: [] }), [])
 })
 
-test('un lugar con geometría de punto no tiene marcas', () => {
+test('un espacio verde guardado como un punto tiene una marca en ese punto, con todas las OT', () => {
   const lugar = { id: 3, tipo: 'ESPACIO_VERDE', ubicacion: { type: 'Point', coordinates: [-64.14, -31.4] } }
-  assert.deepEqual(marcasDelLugar({ lugar, ordenes: [orden(1, 'PODA')] }), [])
+  const marcas = marcasDelLugar({ lugar, ordenes: [orden(1, 'PODA'), orden(2, 'PINTURA')] })
+  assert.equal(marcas.length, 1)
+  assert.deepEqual(marcas[0].ordenes.map((o) => o.id), [1, 2])
+  assert.deepEqual(marcas[0].punto, [-31.4, -64.14]) // [latitud, longitud]
+})
+
+test('una calle guardada como un punto tiene una marca en ese punto (ignora resumen.tramos)', () => {
+  const lugar = { id: 6, tipo: 'CALLE', ubicacion: { type: 'Point', coordinates: [-64.14, -31.4] } }
+  const a = orden(1, 'BACHEO')
+  const marcas = marcasDelLugar({ lugar, ordenes: [a], tramos: [tramo(a, TRAMO_A)] })
+  assert.equal(marcas.length, 1)
+  assert.deepEqual(marcas[0].punto, [-31.4, -64.14])
+  assert.deepEqual(marcas[0].ordenes.map((o) => o.id), [1])
+})
+
+test('un punto mal formado no tiene marcas y no falla', () => {
+  for (const coordinates of [['a', null], [-64.14], [], null, undefined]) {
+    const lugar = { id: 7, tipo: 'ESPACIO_VERDE', ubicacion: { type: 'Point', coordinates } }
+    assert.deepEqual(marcasDelLugar({ lugar, ordenes: [orden(1, 'PODA')] }), [])
+  }
+  assert.deepEqual(marcasDelLugar({ lugar: { id: 7, tipo: 'CALLE', ubicacion: { type: 'Point' } }, ordenes: [orden(1, 'PODA')] }), [])
 })
 
 test('un espacio verde tiene una marca en el centro, con [latitud, longitud]', () => {

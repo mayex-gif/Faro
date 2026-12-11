@@ -140,7 +140,8 @@ Una capa nueva **encima** del mapa: no cambia cómo se dibujan los lugares, las 
 | Calle con tramos | **Una marca por tramo**, en el **medio del tramo** medido por largo (no por cantidad de vértices). |
 | Calle: OT sin tramo ("toda la calle", "por altura" o tramo no encontrado) | Juntas, en el **medio de la calle**. |
 | Calle `MultiLineString` | Siempre en el medio de la calle (medido sobre el largo total de sus partes): no trae `resumen.tramos`. |
-| Luminaria | **Ninguna**: ya tiene su poste. |
+| Espacio verde o calle guardado como un **punto suelto** (`Point`; pasa con algunos lugares viejos) | Una sola marca **en ese punto**, con todas las OT (en una calle no se usan los tramos). Si las coordenadas del punto están mal, no sale marca. |
+| Luminaria | **Ninguna**, tenga la geometría que tenga: ya tiene su poste. |
 
 ### Cuándo se ven
 

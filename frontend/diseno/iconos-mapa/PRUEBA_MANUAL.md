@@ -136,6 +136,16 @@ toque y no se podría elegir el punto.
 
 **Por qué importa:** si salieran juntas en el medio de la calle, no se sabría dónde está cada trabajo.
 
+### 1.9b Un lugar guardado como un punto suelto
+
+**Qué hacer:** buscá un lugar que no sea luminaria y esté guardado como un solo punto (en la base local, por ejemplo
+"prueba historia" o "casa joel") con una OT abierta.
+
+**Qué deberías ver:**
+- [ ] Con zoom 16 o más, su ícono aparece **justo sobre el punto**, con todas sus OT en esa marca.
+- [ ] Tocarlo abre el panel del lugar.
+- [ ] Las **luminarias** siguen sin íconos.
+
 ### 1.10 Zoom 15 contra zoom 16
 
 **Qué hacer:** alejate y acercate despacio, mirando el nivel de zoom.

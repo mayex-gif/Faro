@@ -110,7 +110,9 @@ export function puntoMedioDeLinea(geometria) {
  * - Espacio verde (polígono): una marca en el centro, con todas las OT.
  * - Calle: una marca por tramo, en el medio del tramo; las OT sin tramo (toda la calle, tramo no encontrado
  *   o calle sin resumen.tramos, como las MultiLineString) van juntas en el medio de la calle.
- * - Luminarias, puntos y geometrías raras: sin marcas (las luminarias ya tienen su poste).
+ * - Lugar o calle guardado como un punto suelto (Point): una marca en ese punto, con todas las OT.
+ *   Si las coordenadas del punto están mal, sin marcas.
+ * - Luminarias (la geometría que sea) y geometrías raras: sin marcas (las luminarias ya tienen su poste).
  */
 export function marcasDelLugar(resumen) {
   const lugar = resumen?.lugar
@@ -120,6 +122,10 @@ export function marcasDelLugar(resumen) {
   const geometria = lugar.ubicacion
   if (geometria?.type === 'Polygon') {
     return armarMarcas([{ clave: `${lugar.id}-todo`, punto: centroDelPoligono(geometria), ordenes }])
+  }
+  if (geometria?.type === 'Point') {
+    const punto = esPunto(geometria.coordinates) ? geometria.coordinates : null
+    return armarMarcas([{ clave: `${lugar.id}-punto`, punto, ordenes }])
   }
   if (geometria?.type !== 'LineString' && geometria?.type !== 'MultiLineString') return []
 
