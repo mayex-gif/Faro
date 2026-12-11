@@ -44,6 +44,31 @@
   --formulario-ajustes-tinte: #F0F5F6;
   --formulario-ajustes-fuerte: #143D48;
 
+  /* Fondo clarito + franja izquierda por tipo de trabajo de la OT en la Ficha histórica.
+     Medidos: texto/fondo ≥ 7:1, franja/fondo ≥ 3:1. Los fondos son muy claritos para no confundirse
+     con el verde de Finalizada ni el rojo de Cancelada. */
+  --tipo-pasto-fondo: #EFF7E6;            /* corte de pasto: verde clarito */
+  --tipo-pasto-franja: #4E8A1E;
+  --tipo-pasto-texto: #2F5A10;
+  --tipo-poda-fondo: #F6EEE6;             /* poda: marrón clarito */
+  --tipo-poda-franja: #8A5A2B;
+  --tipo-poda-texto: #5C3A18;
+  --tipo-alumbrado-fondo: #FFF6DD;        /* alumbrado: amarillo clarito */
+  --tipo-alumbrado-franja: #A87C0C;
+  --tipo-alumbrado-texto: #6B4A06;
+  --tipo-limpieza-fondo: #EAF4FB;         /* limpieza: celeste clarito */
+  --tipo-limpieza-franja: #378ADD;
+  --tipo-limpieza-texto: #0C447C;
+  --tipo-pintura-fondo: #F1F0FE;          /* pintura: violeta clarito */
+  --tipo-pintura-franja: #7F77DD;
+  --tipo-pintura-texto: #3C3489;
+  --tipo-bacheo-fondo: #F2F2F2;           /* bacheo: gris clarito */
+  --tipo-bacheo-franja: #878787;
+  --tipo-bacheo-texto: #444444;
+  --tipo-otro-fondo: #F7F8F9;             /* otro o desconocido: gris azulado casi blanco */
+  --tipo-otro-franja: #81949D;
+  --tipo-otro-texto: #172B36;
+
   font-family: var(--fuente);
   font-size: 16px;
   line-height: 1.5;
