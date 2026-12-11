@@ -16,7 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * El "historiador" de la Ficha Histórica del Lugar.
@@ -59,7 +61,34 @@ public class HistoriaLugarService {
         // 1. Juntamos las dos fuentes en una sola lista...
         List<EventoHistoriaDTO> eventos = new ArrayList<>();
         ordenes.forEach(orden -> eventos.add(creacionDe(orden)));
-        anotaciones.forEach(anotacion -> eventos.add(convertir(anotacion)));
+        // Las duraciones se calculan con la bitácora de CADA OT (no la del lugar entero), y con lo que ya
+        // está cargado: agrupar en memoria evita una consulta por OT.
+        Map<Long, OrdenTrabajo> ordenesPorId = new HashMap<>();
+        ordenes.forEach(orden -> ordenesPorId.put(orden.getId(), orden));
+        Map<Long, List<EventoOrden>> bitacoraPorOrden = new HashMap<>();
+        Map<Long, EventoOrden> ultimoCierrePorOrden = new HashMap<>();
+        for (EventoOrden anotacion : anotaciones) {
+            Long ordenId = anotacion.getOrden().getId(); // solo el id: el orden es LAZY
+            bitacoraPorOrden.computeIfAbsent(ordenId, id -> new ArrayList<>()).add(anotacion);
+            if (esCierre(anotacion)) {
+                ultimoCierrePorOrden.merge(ordenId, anotacion,
+                        (visto, nuevo) -> esMasNuevo(nuevo, visto) ? nuevo : visto);
+            }
+        }
+        for (EventoOrden anotacion : anotaciones) {
+            Long ordenId = anotacion.getOrden().getId();
+            // Solo el último cierre lleva las duraciones: si la OT se reabrió, los cierres anteriores
+            // ya no cuentan (CalculoDuracionOrden también mide contra el último).
+            OrdenTrabajo orden = ordenesPorId.get(ordenId);
+            Long espera = null;
+            Long trabajo = null;
+            if (orden != null && ultimoCierrePorOrden.get(ordenId) == anotacion) {
+                List<EventoOrden> bitacora = bitacoraPorOrden.get(ordenId);
+                espera = CalculoDuracionOrden.minutosDeEspera(orden, bitacora);
+                trabajo = CalculoDuracionOrden.minutosDeTrabajo(orden, bitacora);
+            }
+            eventos.add(convertir(anotacion, espera, trabajo));
+        }
         // 2. ...y las ordenamos como una sola línea de tiempo
         eventos.sort(MAS_NUEVO_PRIMERO);
 
@@ -95,7 +124,7 @@ public class HistoriaLugarService {
     }
 
     // Un renglón de la bitácora convertido en renglón de la línea de tiempo
-    private EventoHistoriaDTO convertir(EventoOrden anotacion) {
+    private EventoHistoriaDTO convertir(EventoOrden anotacion, Long minutosDeEspera, Long minutosDeTrabajo) {
         OrdenTrabajo orden = anotacion.getOrden();
         EstadoOrden anterior = anotacion.getEstadoAnterior();
         EstadoOrden nuevo = anotacion.getEstadoNuevo();
@@ -113,8 +142,28 @@ public class HistoriaLugarService {
                 nuevo != null ? nuevo.getColor() : null,
                 nuevo != null && nuevo.isCierre(),
                 cuadrilla != null ? cuadrilla.getNombre() : null,
-                cuadrillaAnterior != null ? cuadrillaAnterior.getNombre() : null
+                cuadrillaAnterior != null ? cuadrillaAnterior.getNombre() : null,
+                anotacion.getGastoReal(),
+                // Lo declarado al crear la OT, para que la ficha diga "($ 5.000 menos de lo declarado").
+                // Una OT finalizada ya no se edita: el monto de hoy es el mismo que tenía al finalizarla.
+                anotacion.getGastoReal() != null ? orden.getMontoAproximado() : null,
+                anotacion.getLugarFunciona(),
+                minutosDeEspera,
+                minutosDeTrabajo
         );
+    }
+
+    private boolean esCierre(EventoOrden anotacion) {
+        return anotacion.getEstadoNuevo() != null && anotacion.getEstadoNuevo().isCierre();
+    }
+
+    // Más nuevo por fecha; si empatan, por id (el mismo criterio que usa CalculoDuracionOrden)
+    private boolean esMasNuevo(EventoOrden a, EventoOrden b) {
+        int porFecha = a.getFecha().compareTo(b.getFecha());
+        if (porFecha != 0) {
+            return porFecha > 0;
+        }
+        return a.getId() != null && b.getId() != null && a.getId() > b.getId();
     }
 
     private boolean estaCerrada(OrdenTrabajo orden) {

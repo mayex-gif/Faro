@@ -1,5 +1,5 @@
 import Icono from './Icono'
-import { TIPOS_TRABAJO, etiqueta } from '../utils/ordenesTrabajo'
+import PastillaTipoTrabajo from './PastillaTipoTrabajo'
 
 // Props:
 // - cuadrillas: la lista a mostrar
@@ -40,7 +40,7 @@ function TablaCuadrillas({ cuadrillas, errorCarga }) {
                   {(cuadrilla.tiposTrabajo ?? []).length === 0 ? '—' : (
                     <ul className="lista-tipos">
                       {cuadrilla.tiposTrabajo.map((tipo) => (
-                        <li key={tipo} className="tipo-lugar">{etiqueta(TIPOS_TRABAJO, tipo)}</li>
+                        <li key={tipo}><PastillaTipoTrabajo tipo={tipo} /></li>
                       ))}
                     </ul>
                   )}

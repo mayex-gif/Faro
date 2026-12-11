@@ -18,6 +18,7 @@ Segunda parte de la [tarjeta PWA: Sincronización Offline](https://trello.com/c/
 | 2 | Si al volver la red el cambio ya no vale | Se avisa y **decide la persona solo si todavía se puede**: "Aplicar igual" o "Descartar". Si ya no se puede (OT cerrada, de otra cuadrilla, borrada, lugar borrado) → solo "Entendido". |
 | 3 | ¿Y si la sesión venció o la cuenta fue dada de baja? | El cuaderno **espera a que vuelva a entrar la misma persona** (nunca se manda con otra cuenta). Si al entrar la cuenta figura desactivada, se ofrece descartar. |
 | 4 | ¿Dónde se ve lo pendiente? | **Cartel** con el detalle (Mis tareas, Trabajos y la consulta local) **y contador** en la barra de arriba. |
+| 5 | (Sprint 4, 08/11/2026) ¿Comentarios y fotos sin señal? | Sí, para los tres roles: el comentario y sus fotos (ya achicadas) van al mismo cuaderno como un tercer tipo de renglón, `COMENTARIO`, y se mandan al `PUT /api/ordenes-trabajo/{id}/comentarios/{operacionId}` de siempre (como formulario). Ver [COMENTARIOS_Y_FOTOS.md](../COMENTARIOS_Y_FOTOS.md#4-sin-señal). |
 
 ## 3. Backend: la "ventanilla de comandas atrasadas"
 
@@ -25,7 +26,7 @@ Endpoints aparte de `/api/ordenes-trabajo` (que no cambia). Son **PUT** con el n
 
 | Endpoint | Body | Quién |
 |---|---|---|
-| `PUT /api/sincronizacion/cambios-estado/{operacionId}` | `{ ordenId, estadoId, estadoAnteriorId, hechoEn }` | encargado y capataz |
+| `PUT /api/sincronizacion/cambios-estado/{operacionId}` | `{ ordenId, estadoId, estadoAnteriorId, hechoEn, lugarFunciona?, gastoReal?, gastoAdicional?, terminadoEn? }` (los tres últimos, solo al finalizar con el pop-up; `gastoAdicional` solo lo traen las comandas guardadas con el pop-up anterior: ver `CIERRE_DE_OT.md`) | encargado y capataz |
 | `PUT /api/sincronizacion/altas-orden/{operacionId}` | `{ orden: { descripcion, tipo, origen, prioridad, lugarId }, hechoEn }` | encargado y mesa |
 
 - Responde **200** con la OT. Si la misma comanda vuelve a llegar, responde lo mismo que la primera vez (la OT como está ahora, o el mismo conflicto) **sin volver a aplicarla**. Un número usado por otra persona u otra OT → 409.
@@ -42,8 +43,64 @@ Endpoints aparte de `/api/ordenes-trabajo` (que no cambia). Son **PUT** con el n
 - Si alguien ya la había dejado como se quería ("ya estaba así"), responde 200 **sin** otro evento en la ficha.
 - **Todo queda registrado** en la tabla `operaciones_sincronizadas` (número, tipo, quién, qué OT, estado pedido y visto, `hecho_en`, `recibida_en`, `APLICADA`/`CONFLICTO`, motivo).
 - Dos cambios de la misma OT a la vez: `OrdenTrabajoRepository.buscarParaCambiar` "agarra" la OT (`SELECT … FOR UPDATE`) y el segundo espera al primero. Dos envíos de la misma comanda a la vez: el segundo choca con la clave y responde lo del primero.
-- Código: `SincronizacionController`, `SincronizacionService` (usa `OrdenTrabajoService`: no repite reglas), `OperacionSincronizada`, `ConflictoSincronizacionException` (+ `ManejadorDeErrores`). Tests: `SincronizacionServiceTest` (25) y `SincronizacionControllerTest` (13).
-- `hechoEn` (la hora real en el celular) se guarda en la tabla; la ficha histórica muestra la hora en que llegó.
+- Código: `SincronizacionController`, `SincronizacionService` (usa `OrdenTrabajoService`: no repite reglas), `OperacionSincronizada`, `ConflictoSincronizacionException` (+ `ManejadorDeErrores`). Tests: `SincronizacionServiceTest` (32) y `SincronizacionControllerTest` (16).
+
+### 3.1. La hora real de carga (09/12/2026)
+
+Vino de un comentario de un profesor en la exposición. Antes, `hechoEn` llegaba
+al servidor y se guardaba **solo** en la tabla de comandas: la OT nacía con
+`LocalDateTime.now()`, o sea la hora en que volvió el internet. Una OT cargada a
+las 8 de la mañana en un barrio sin señal, que sincronizaba a las 18, quedaba
+con las 18. Eso arruina cualquier medición de "cuánto tardamos en responder un
+reclamo", y no se nota mirando la pantalla.
+
+- **Ahora la hora de carga se conserva.** El alta sin señal usa el `hechoEn` del
+  celular como `fecha_creacion` de la OT. `hechoEn` **sigue guardándose** en
+  `operaciones_sincronizadas`: queda en los dos lugares.
+- **Si el reloj del celular está mal, se usa la del servidor.** Si `hechoEn`
+  viene vacío o en el futuro, no se le cree. Es la misma regla que ya usaban los
+  comentarios (`ComentarioService.horaValida`).
+- **Quedan las dos fechas.** La OT guarda `fecha_creacion` (cuándo se cargó) y
+  `recibida_en` (cuándo llegó al servidor), igual que un comentario guarda
+  `hecho_en` y `recibido_en`. Con las dos juntas se puede decir "creada a las 8,
+  sincronizada a las 18", y se puede detectar un reloj mal puesto. Las OT de
+  **antes** de este cambio tienen `recibida_en` vacío: de esas no se sabe cuándo
+  llegaron. La columna la agrega Hibernate solo (`ddl-auto=update`), y por eso
+  `recibida_en` acepta vacíos: pedirla obligatoria fallaría sobre las filas que
+  ya existen.
+- **La conversión de huso es al mismo instante** (`atZoneSameInstant`), porque
+  `hechoEn` trae el huso del celular y `fecha_creacion` no lo tiene. Hacerlo mal
+  corre el dato tantas horas como diferencia haya, no se ve en pantalla y
+  aparece meses después en un número que nadie puede explicar. Lo cuida un test
+  con huso +09:00 (`OrdenTrabajoServiceTest`), a propósito distinto del `-03:00`
+  de acá: con `-03:00` el test pasaría igual aunque la conversión estuviera mal.
+- **Al cerrar, la hora que escribió la persona gana sobre todas.** El pop-up de
+  "Finalizar" tiene un campo "¿Cuándo terminó el trabajo?" (`terminadoEn`), que
+  viaja en la comanda y le gana al `hechoEn`: el `hechoEn` sabe cuándo se
+  **cargó** el cierre, no cuándo se **terminó** el trabajo, y sin señal pueden ser
+  días distintos. Ese campo **solo viaja si la persona lo toca**, porque
+  mandarlo siempre dejaría sin poder cerrar una OT a cualquiera con el reloj
+  adelantado (el backend rechaza una hora futura con 400, mientras que un
+  `hechoEn` futuro lo descarta en silencio). El por qué completo está en
+  [../CIERRE_DE_OT.md](../CIERRE_DE_OT.md), sección 2. Lo conserva
+  `soloDatosDeCierre` en `offline/datosCola.js`, así que sobrevive a la cola y a
+  "Aplicar igual".
+- **Para qué sirve todo esto.** Con fechas confiables en las dos puntas, la ficha
+  histórica puede decir cuánto tardó en atenderse una OT y cuánto llevó el
+  trabajo, sin guardar ningún dato nuevo: ver la sección 9 de
+  [../CIERRE_DE_OT.md](../CIERRE_DE_OT.md).
+- **Ojo con los reportes:** `CalculoDesvioService` usa `fechaCreacion` cuando la
+  OT no tiene fecha planificada, así que **el desvío de una OT cargada sin señal
+  cambia** respecto de antes. El número nuevo es el correcto; el viejo estaba
+  mal.
+- Lo que **no** cambió: el cierre y los cambios de estado siguen guardando la
+  hora del servidor, así que la ficha histórica sigue mostrando la hora en que
+  llegó el cambio, no la hora en que se hizo. Es el mismo problema en otro lugar
+  y es un trabajo aparte.
+- Código: `OrdenTrabajoService.crear(pedido, hechoEn)` y su `horaDeCarga`,
+  `OrdenTrabajo.recibidaEn`. Tests: `OrdenTrabajoServiceTest` y
+  `OrdenTrabajoTest` (el `@PrePersist`, que es lo que sostiene todo: si pisara
+  una `fecha_creacion` ya puesta, el arreglo no serviría de nada).
 
 ## 4. Frontend
 
@@ -60,6 +117,7 @@ Endpoints aparte de `/api/ordenes-trabajo` (que no cambia). Son **PUT** con el n
 | `src/components/FormularioOrden.jsx`, `src/pages/PaginaOrdenes.jsx`, `src/components/TablaOrdenes.jsx` | OT nuevas: **siempre** con número de comanda (también con señal), así un reintento nunca la duplica. Sin señal aparece "Nueva · Sin enviar". |
 | `src/offline/ConsultaLocal.jsx`, `src/offline/datosLocal.js` | La consulta local (`sin-conexion.html`) también inicia y finaliza. La copia guarda los estados (versión 2) y se pone al día con cada respuesta. |
 | `src/pages/PaginaLogin.jsx` | En el ingreso: "Hay N cambios guardados de Fulano"; si la cuenta está desactivada, "Descartar". |
+| `src/components/HojaComentarios.jsx`, `src/utils/ordenesTrabajo.js` | En la hoja de una OT: "Se cargó sin señal · sincronizada el …" cuando pasaron 2 minutos o más entre que se cargó y que llegó (`sincronizacionDemorada`). En la tabla **no** va, para no llenarla de texto. Una OT vieja (sin `recibidaEn`) o todavía sin enviar no muestra nada. Ver 3.1. |
 
 **Cuándo manda el cartero:** al entrar, cuando vuelve la red (`online`), al volver a la pestaña, apenas se anota algo y, si falló, de nuevo a los 30 s, 1, 2, 4 y 5 min. Un 401 no toca nada: espera a que la persona vuelva a entrar.
 
@@ -72,6 +130,7 @@ Endpoints aparte de `/api/ordenes-trabajo` (que no cambia). Son **PUT** con el n
 - FARO no abre de cero sin señal (tiene que verificar la cuenta): sin señal se entra por **Consultar copia local** (solo capataz). El encargado y la mesa crean OT sin señal solo si FARO ya estaba abierto.
 - Una copia local guardada antes del 26/10/2026 (versión 1) no se muestra: hay que tocar "Actualizar copia local" una vez con señal.
 - Si se recibe un cambio por Background Sync, la copia local se pone al día recién la próxima vez que se guarde.
+- Los comentarios con fotos ocupan lugar en el celular mientras esperan (~300–400 KB por foto) y la consulta local no los muestra.
 
 ## 6. Cómo probar
 
@@ -83,7 +142,10 @@ Endpoints aparte de `/api/ordenes-trabajo` (que no cambia). Son **PUT** con el n
 4. Conflicto: sin señal, Iniciar una tarea; desde otra ventana, como encargado, volverla a Pendiente; devolver la red → "1 cambio para revisar" con **Aplicar igual / Descartar**.
 5. Como mesa de entradas, en Trabajos, registrar una OT sin señal → "Nueva · Sin enviar"; al volver la red se registra con su número.
 6. Sin señal, cerrar sesión: el ingreso muestra los cambios guardados; al volver a entrar se envían.
+7. **La hora de carga** (ver 3.1): sin señal, registrar una OT y **anotar la hora exacta**; dejar pasar un rato largo (media hora o más, así la diferencia es obvia); devolver la red. La columna "Creada" tiene que mostrar **la hora anotada**, no la de ahora. Repetir con el **reloj del celular adelantado** unas horas: ahí tiene que quedar la hora del **servidor**. Y una OT creada **con** señal tiene que seguir quedando con la hora de ahora.
+
+La lista completa de prueba manual de la hora de carga, ordenada por riesgo, está en [`diseno/fecha-real-de-creacion/PLAN.md`](../diseno/fecha-real-de-creacion/PLAN.md) (punto 6). Incluye lo de al lado que conviene mirar: los filtros "Creada desde / hasta", el orden por fecha en los listados y los números de los reportes de desvío.
 
 **Con service worker** (abrir `sin-conexion.html` sin señal, versión nueva, Background Sync): con el build (`npm run build` + `npm run preview`, ver [PWA_CONSULTA_LOCAL.md](./PWA_CONSULTA_LOCAL.md#cómo-revisar)) o en Render.
 
-**Pruebas de código:** backend `.\mvnw.cmd test` (299); frontend, desde `frontend`, `npm test` (226) y `npm run lint`. Además se probó todo con Playwright contra el backend real (red cortada de verdad, respuesta perdida, dos personas a la vez sobre la misma OT, cuenta dada de baja, deploy simulado y envío con FARO cerrado) a 390, 1280 y 1920 px.
+**Pruebas de código:** backend `.\mvnw.cmd test` (711 al 09/12/2026; `BackendApplicationTests.contextLoads` falla sin la base de datos levantada); frontend, desde `frontend`, `npm test` (485, con una falla heredada en auditoría) y `npm run lint`. Además se probó todo con Playwright contra el backend real (red cortada de verdad, respuesta perdida, dos personas a la vez sobre la misma OT, cuenta dada de baja, deploy simulado y envío con FARO cerrado) a 390, 1280 y 1920 px.

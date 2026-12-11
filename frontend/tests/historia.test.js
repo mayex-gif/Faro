@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  agruparPorDia, contar, detalleEvento, horaEvento, nombreDia, nombreTipoLugar, ordenDelEvento, tituloEvento,
+  agruparPorDia, cierreDelEvento, duracionLegible, textoGastoDelEvento, contar, detalleEvento, horaEvento, nombreDia, nombreTipoLugar, ordenDelEvento, tituloEvento,
 } from '../src/utils/historia.js'
 
 // Solo datos en memoria, con la misma forma que devuelve GET /api/infraestructura/{id}/historia
@@ -71,7 +71,63 @@ test('singular y plural', () => {
 })
 
 test('el tipo de lugar se muestra con texto para el usuario', () => {
-  assert.equal(nombreTipoLugar('ESPACIO_VERDE'), 'Espacio verde')
+  assert.equal(nombreTipoLugar('ESPACIO_VERDE'), 'Lugar')
   assert.equal(nombreTipoLugar('LUMINARIA'), 'Luminaria')
   assert.equal(nombreTipoLugar('OTRO_TIPO'), 'OTRO_TIPO')
+})
+test('la finalización muestra lo que se marcó en el pop-up de "Finalizar"', () => {
+  const fin = { tipo: 'CAMBIO_ESTADO', estadoNuevo: 'Finalizada', cierre: true }
+  assert.equal(cierreDelEvento({ ...fin, lugarFunciona: true, gastoReal: 15000, montoAproximado: 20000 }),
+    'El lugar volvió a funcionar · Se gastó $\u00a015.000 ($\u00a05.000 menos de lo declarado)')
+  assert.equal(cierreDelEvento({ ...fin, lugarFunciona: false }), 'El lugar siguió fuera de servicio')
+  assert.equal(cierreDelEvento({ ...fin, lugarFunciona: null, gastoReal: 1500.5, montoAproximado: null }), 'Se gastó $\u00a01.500,50')
+  // Antes del pop-up (o un cambio de estado común) no dice nada
+  assert.equal(cierreDelEvento(fin), '')
+  assert.equal(cierreDelEvento({ tipo: 'ORDEN_CREADA', gastoReal: 5 }), '')
+})
+
+test('el gasto de la finalización se compara con lo declarado al crear la OT', () => {
+  assert.equal(textoGastoDelEvento(23000, 20000), 'Se gastó $\u00a023.000 ($\u00a03.000 más de lo declarado)')
+  assert.equal(textoGastoDelEvento(20000, 20000), 'Se gastó $\u00a020.000 (lo mismo que se declaró)')
+  assert.equal(textoGastoDelEvento(0, 5000), 'Se gastó $\u00a00 ($\u00a05.000 menos de lo declarado)')
+  assert.equal(textoGastoDelEvento(8000, undefined), 'Se gastó $\u00a08.000')
+  assert.equal(textoGastoDelEvento(null, 20000), '')
+})
+
+test('duracionLegible: bordes entre minutos, horas y días', () => {
+  const esperado = [
+    [0, 'menos de un minuto'], [1, '1 min'], [59, '59 min'], [60, '1 h'], [61, '1 h 1 min'],
+    [90, '1 h 30 min'], [135, '2 h 15 min'], [1439, '23 h 59 min'], [1440, '1 día'], [1441, '1 día'],
+    [2880, '2 días'], [4560, '3 días 4 h'],
+  ]
+  for (const [minutos, texto] of esperado) assert.equal(duracionLegible(minutos), texto, `${minutos} min`)
+})
+
+test('duracionLegible: singular y plural de días', () => {
+  assert.equal(duracionLegible(1440), '1 día')
+  assert.equal(duracionLegible(1440 + 60), '1 día 1 h')
+  assert.equal(duracionLegible(2 * 1440), '2 días')
+})
+
+test('duracionLegible: no muestra minutos u horas en cero', () => {
+  assert.equal(duracionLegible(120), '2 h')
+  assert.equal(duracionLegible(3 * 1440), '3 días')
+  assert.equal(duracionLegible(3 * 1440 + 30), '3 días') // 30 min sueltos no se muestran junto a los días
+})
+
+test('duracionLegible: si el dato no sirve no devuelve nada para mostrar', () => {
+  for (const malo of [null, undefined, -1, 'abc', '90', NaN, Infinity]) assert.equal(duracionLegible(malo), null, String(malo))
+})
+
+test('el renglón de cierre muestra la espera y el trabajo con textos distintos, sin la palabra "demora"', () => {
+  const fin = { tipo: 'CAMBIO_ESTADO', estadoNuevo: 'Finalizada', cierre: true }
+  const texto = cierreDelEvento({ ...fin, minutosDeEspera: 4320, minutosDeTrabajo: 120 })
+  assert.equal(texto, 'Tardó 3 días en atenderse · El trabajo llevó 2 h')
+  assert.ok(!/demora/i.test(texto))
+  // Una OT cancelada no trae tiempo de trabajo; los null no muestran nada
+  assert.equal(cierreDelEvento({ ...fin, minutosDeEspera: 45, minutosDeTrabajo: null }), 'Tardó 45 min en atenderse')
+  assert.equal(cierreDelEvento({ ...fin, minutosDeEspera: null, minutosDeTrabajo: 30 }), 'El trabajo llevó 30 min')
+  assert.equal(cierreDelEvento({ ...fin, minutosDeEspera: null, minutosDeTrabajo: null }), '')
+  // Se suma a lo que ya mostraba el cierre
+  assert.equal(cierreDelEvento({ ...fin, lugarFunciona: true, minutosDeTrabajo: 60 }), 'El lugar volvió a funcionar · El trabajo llevó 1 h')
 })
