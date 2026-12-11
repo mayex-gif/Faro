@@ -40,7 +40,10 @@ Ya medidos: texto/fondo ≥ 7:1, franja/fondo ≥ 3:1. Se usan tal cual.
 | `LIMPIEZA` | `#EAF4FB` | `#378ADD` | `#0C447C` |
 | `PINTURA` | `#F1F0FE` | `#7F77DD` | `#3C3489` |
 | `BACHEO` | `#F2F2F2` | `#878787` | `#444444` |
-| `OTRO` o desconocido | `#F7F8F9` | `#81949D` | `#172B36` |
+| `OTRO` o desconocido | `#F7F8F9` | `#7A8D96` | `#172B36` |
+
+La franja de `OTRO` era `#81949D`, pero sobre su fondo daba 2,97:1 y no llegaba al 3:1. Se oscureció apenas a `#7A8D96`
+(3,25:1), que a la vista es casi el mismo gris. Las demás franjas dan entre 3,21:1 y 5,11:1.
 
 ## Pasos (un paso = un commit)
 
