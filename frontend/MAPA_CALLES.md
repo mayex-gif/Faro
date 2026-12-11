@@ -15,7 +15,8 @@ Las luminarias están en `MAPA_LUMINARIAS.md`.
   en "Todo el pueblo", solo los tramos. Ver "Tramos de calle de una OT" más abajo.
 - **Sin rectángulo al tocarla:** Chrome le ponía el contorno de foco a la línea (SVG) y se veía un rectángulo
   alrededor de la calle. Se saca con CSS en `estilos-mapa.css` (`.mapa path.leaflet-interactive:focus`).
-  Las marcas del mapa no se recorren con el teclado: la lista de al lado tiene los mismos datos.
+  Las marcas de los lugares no se recorren con el teclado (la lista de al lado tiene los mismos datos); los íconos de
+  las OT sí (ver la sección de abajo).
 
 ## Pestaña Calles (`pages/PaginaMapa.jsx`, `components/PanelCalles.jsx`, `utils/calles.js`)
 
@@ -114,6 +115,82 @@ Números que conviene conocer:
 - La **historia del lugar** no dice el tramo: los eventos de la OT (`EventoOrden`) no guardan la ubicación.
 - La tabla de **Trabajos** (`TablaOrdenes.jsx`) sigue mostrando "Entre X y Y" / "Altura" (no el texto del tramo).
 - Una **programación** (mantenimiento periódico) no guarda tramo: sus OT son de toda la calle.
+
+## Íconos de las OT en el mapa (utils/iconosMapa.js, components/MapaLugares.jsx)
+
+Una capa nueva **encima** del mapa: no cambia cómo se dibujan los lugares, las calles ni los postes. Plan y decisiones en
+`diseno/iconos-mapa/PLAN.md`; lista de prueba en `diseno/iconos-mapa/PRUEBA_MANUAL.md`.
+
+### Qué se dibuja
+
+- Un **círculo por cada tipo de trabajo** de las OT abiertas del lugar (poda, pasto, pintura, bacheo, limpieza,
+  luminaria, otro). El **relleno** y el **ícono** son los colores del tipo (`aspectoDelTipo`, clases `.tipo-*`).
+- El **borde** (3 px) es el color de la **OT más urgente de ese tipo**, con el mismo criterio con que se pinta el lugar
+  (`colorDelResumen`): la prioridad o, si se colorea "por estado", el estado.
+- Si hay **más de una OT del mismo tipo**, el círculo lleva un numerito (por ejemplo "2") arriba a la derecha.
+- Se dibujan **hasta 3 círculos** (el tipo más urgente primero). Si hay más tipos, los que sobran se juntan en un círculo
+  gris **"+N"**. N cuenta **tipos**, no órdenes.
+- Un tipo desconocido o vacío cuenta como "Otro" (nunca salen dos círculos de "Otro").
+
+### Dónde va
+
+| Lugar | Dónde queda la marca |
+|---|---|
+| Espacio verde (polígono) | En el **centroide** del polígono (el centro de su área; si no tiene área, el centro de su caja). Una sola marca con todas las OT. |
+| Calle con tramos | **Una marca por tramo**, en el **medio del tramo** medido por largo (no por cantidad de vértices). |
+| Calle: OT sin tramo ("toda la calle", "por altura" o tramo no encontrado) | Juntas, en el **medio de la calle**. |
+| Calle `MultiLineString` | Siempre en el medio de la calle (medido sobre el largo total de sus partes): no trae `resumen.tramos`. |
+| Luminaria | **Ninguna**: ya tiene su poste. |
+
+### Cuándo se ven
+
+- Solo con **zoom 16 o más** (`ZOOM_ICONOS_ORDENES`, mismo valor que `ZOOM_MINIMO_TRAMO`). De lejos se amontonan.
+- Solo en las pestañas **Todo el pueblo** y **Calles**. En Luminarias no.
+- **Se ocultan mientras se agrega un lugar o se elige un tramo.** En Leaflet un click sobre un marcador no llega al mapa,
+  y el ícono se tragaría el toque que elige el punto o el inicio/fin del tramo. (Con un lugar dibujado el toque sí llega
+  al mapa; por eso la bandera `ocupado` evita que abra su panel.)
+- La capa se agrega o se saca entera en cada `zoomend`.
+
+### Qué pasa al tocarlos
+
+- **Click:** lo mismo que tocar el lugar, abre su panel (`onSeleccionar`), salvo que el mapa esté ocupado.
+- **Tooltip:** el mismo del lugar (`crearEtiqueta`); un elemento nuevo por marca, porque un nodo del DOM no puede estar en
+  dos tooltips.
+- **Teclado:** la marca se recorre con Tab (`keyboard: true`), muestra un anillo de foco y Enter abre el panel.
+- **Lectores de pantalla:** los círculos llevan `aria-hidden="true"` y la marca tiene un texto oculto (`solo-lectores`)
+  que nombra **todos** los tipos, también los del "+N". Ejemplo: "Pintura, prioridad media; Corte de pasto, 2 órdenes".
+
+### Seguridad
+
+Leaflet pone el HTML de la marca con `innerHTML`. Por eso:
+
+- `escaparHtml` escapa el texto que viene de datos (nombres de tipo, prioridades) antes de meterlo en el HTML.
+- `colorSeguro` deja pasar el color del borde solo si es hexadecimal (`#abc`, `#aabbcc`, con o sin transparencia); si no,
+  usa el gris de "sin trabajos". Hace falta porque en el modo "por estado" el color viene del backend y un estado se
+  puede configurar con cualquier texto, que iría tal cual al atributo `style`.
+- El resto sale de listas fijas (clases de `aspectoDelTipo`, trazos de `TRAZOS_ICONOS`) o son números enteros.
+
+### Funciones (`utils/iconosMapa.js`, todas puras y con tests en `tests/iconosMapa.test.js`)
+
+| Función | Qué hace |
+|---|---|
+| `gruposPorTipo` | Agrupa las OT de un lugar por tipo (en orden de urgencia) y separa los que se dibujan (3) de los que van al "+N". |
+| `centroDelPoligono` | Centroide de un `Polygon` GeoJSON; `null` si no es válido. |
+| `puntoMedioDeLinea` | Punto a la mitad del largo de una `LineString` o `MultiLineString`. |
+| `marcasDelLugar` | Devuelve las marcas de un lugar: `{ clave, punto, ordenes }`, con el punto ya en orden Leaflet `[lat, lng]`. |
+| `seVenIconos` | `true` si el zoom es 16 o más. |
+| `escaparHtml` | Escapa `& < > " '` para meter texto en HTML. |
+| `colorSeguro` | Valida que el color sea hexadecimal; si no, gris. |
+| `textoMarcaOrdenes` | El texto para lectores de pantalla. |
+| `tamanoMarca` | `[ancho, alto]` en px de la marca; Leaflet lo usa como `iconSize` para centrarla. |
+| `htmlMarcaOrdenes` | Arma el HTML de la marca (círculos, número, "+N" y texto oculto). |
+
+- Los **30 px** de cada círculo y los **4 px** de separación de `estilos-iconos-mapa.css` tienen que coincidir con
+  `DIAMETRO_CIRCULO` y `SEPARACION_CIRCULOS`: con ellos se calcula el centro de la marca.
+- Los **dibujos** de los íconos (`trazos`) se movieron de `Icono.jsx` a `utils/trazosIconos.js` (`TRAZOS_ICONOS`), y los
+  usan tanto `Icono.jsx` como el mapa.
+- La leyenda del mapa (Todo el pueblo y Calles) lo explica en una línea: "Ícono: tipo de trabajo · borde: prioridad" (o
+  "estado", según "Colorear por"), con "(de cerca)".
 
 ## Carga de las calles del pueblo (`backend/.../config/InicializadorCalles.java`)
 

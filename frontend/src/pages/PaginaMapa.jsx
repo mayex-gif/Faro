@@ -592,11 +592,17 @@ function PaginaMapa({ params, onNavegar }) {
               </li>
             </ul>
             {/* El texto explica cómo leer los colores en Todo el pueblo y en Calles. */}
-            {(pestana === 'todo' || pestana === 'calles') && <p className="leyenda-ayuda">
-              {modoColor === 'prioridad'
-                ? pestana === 'calles' ? 'El color indica la prioridad de la OT más urgente de cada calle.' : 'Cuanto más urgente, más grande es la marca.'
-                : 'El color indica el estado actual del trabajo abierto.'}
-            </p>}
+            {(pestana === 'todo' || pestana === 'calles') && <>
+              <p className="leyenda-ayuda">
+                {modoColor === 'prioridad'
+                  ? pestana === 'calles' ? 'El color indica la prioridad de la OT más urgente de cada calle.' : 'Cuanto más urgente, más grande es la marca.'
+                  : 'El color indica el estado actual del trabajo abierto.'}
+              </p>
+              {/* Los círculos con ícono (MapaLugares.jsx) salen con zoom 16 o más; el borde usa el mismo criterio que el color */}
+              <p className="leyenda-ayuda">
+                {modoColor === 'prioridad' ? 'Ícono: tipo de trabajo · borde: prioridad' : 'Ícono: tipo de trabajo · borde: estado'} (de cerca)
+              </p>
+            </>}
           </div>
         )}
       </section>
