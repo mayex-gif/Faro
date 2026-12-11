@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import Icono from './Icono'
 import PanelComentarios from './PanelComentarios'
-import { PRIORIDADES, TIPOS_TRABAJO, etiqueta } from '../utils/ordenesTrabajo'
+import PastillaTipoTrabajo from './PastillaTipoTrabajo'
+import { PRIORIDADES, etiqueta } from '../utils/ordenesTrabajo'
+import { aspectoDelTipo } from '../utils/historia'
 import { COLORES_PRIORIDAD } from '../utils/mapa'
 import { accionesDeTarea, textoAccion } from '../utils/tareas'
 
@@ -22,7 +24,8 @@ function TarjetaTarea({ orden, estados = [], ocupada, bloqueada, onAccion, onVer
 
   return (
     // El borde de color repite la prioridad (RNF11); el texto de la prioridad está siempre escrito.
-    <li className="tarjeta-tarea" style={{ borderLeftColor: COLORES_PRIORIDAD[orden.prioridad] }}>
+    // El fondo lleva el color del tipo de trabajo (clase .tipo-*); la franja de la izquierda sigue siendo la prioridad.
+    <li className={`tarjeta-tarea ${aspectoDelTipo(orden.tipo).clase}`} style={{ borderLeftColor: COLORES_PRIORIDAD[orden.prioridad] }}>
       <div>
         <h3 className="tarea-titulo">{orden.descripcion}</h3>
         <p className="tarea-lugar"><Icono nombre="lugar" />{orden.lugarNombre}</p>
@@ -35,12 +38,12 @@ function TarjetaTarea({ orden, estados = [], ocupada, bloqueada, onAccion, onVer
           Prioridad {etiqueta(PRIORIDADES, orden.prioridad).toLowerCase()}
         </span>
         {orden.estadoNombre && (
-          <span className="estado" style={{ color: orden.estadoColor, background: `${orden.estadoColor}1A` }}>
+          <span className="estado" style={{ color: orden.estadoColor }}>
             <span className="estado-punto" aria-hidden="true" />
             {orden.estadoNombre}
           </span>
         )}
-        <span className="tipo-lugar">{etiqueta(TIPOS_TRABAJO, orden.tipo)}</span>
+        <PastillaTipoTrabajo tipo={orden.tipo} />
         {/* Cambiada sin señal: todavía no llegó al servidor (ver AvisoCambiosPendientes) */}
         {orden.sinEnviar && <span className="estado estado-sin-enviar">Sin enviar</span>}
       </div>

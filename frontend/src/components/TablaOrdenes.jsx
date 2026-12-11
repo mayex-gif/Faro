@@ -1,5 +1,7 @@
 import Icono from './Icono'
-import { ORIGENES, PRIORIDADES, TIPOS_TRABAJO, etiqueta, formatearFecha } from '../utils/ordenesTrabajo'
+import PastillaTipoTrabajo from './PastillaTipoTrabajo'
+import { ORIGENES, PRIORIDADES, etiqueta, formatearFecha } from '../utils/ordenesTrabajo'
+import { aspectoDelTipo } from '../utils/historia'
 import { fechaProgramada } from '../utils/recurrencia'
 import { textoGastoDeLaOrden } from '../utils/cierreOrden'
 
@@ -66,7 +68,9 @@ function TablaOrdenes({ ordenes, idEditando, onEditar, errorCarga, estados = [],
                 .filter(Boolean)
               const cambiando = orden.id === idCambiandoEstado
               return (
-              <tr key={orden.id ?? orden.claveLocal} className={orden.id === idEditando ? 'fila-editando' : ''}>
+              // La fila entera lleva el color del tipo de trabajo (ver .tabla-ordenes en App.css)
+              <tr key={orden.id ?? orden.claveLocal}
+                className={[aspectoDelTipo(orden.tipo).clase, orden.id === idEditando ? 'fila-editando' : ''].filter(Boolean).join(' ')}>
                 <th scope="row">
                   <span className="nombre-lugar">{orden.descripcion}</span>
                   {orden.id != null ? <span className="numero-orden">OT #{orden.id}</span>
@@ -79,7 +83,7 @@ function TablaOrdenes({ ordenes, idEditando, onEditar, errorCarga, estados = [],
                 </th>
                 <td>{orden.lugarNombre}</td>
                 <td>{orden.altura ? `Altura ${orden.altura}` : (orden.calleEntre1 ? `Entre ${orden.calleEntre1} y ${orden.calleEntre2}` : '—')}</td>
-                <td><span className="tipo-lugar">{etiqueta(TIPOS_TRABAJO, orden.tipo)}</span></td>
+                <td><PastillaTipoTrabajo tipo={orden.tipo} /></td>
                 <td>{etiqueta(ORIGENES, orden.origen)}</td>
                 <td>
                   <span className={`estado prioridad-${orden.prioridad.toLowerCase()}`}>
@@ -89,8 +93,8 @@ function TablaOrdenes({ ordenes, idEditando, onEditar, errorCarga, estados = [],
                 </td>
                 <td>
                   {orden.estadoNombre ? (
-                    // El color viene del backend (configurable); el fondo es el mismo color al 10%
-                    <span className="estado" style={{ color: orden.estadoColor, background: `${orden.estadoColor}1A` }}>
+                    // El color del texto viene del backend (configurable); el fondo es blanco (ver .tabla-ordenes .estado)
+                    <span className="estado" style={{ color: orden.estadoColor }}>
                       <span className="estado-punto" aria-hidden="true" />
                       {orden.estadoNombre}
                     </span>

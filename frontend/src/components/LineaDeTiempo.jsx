@@ -1,9 +1,10 @@
 import Icono from './Icono'
-import { agruparPorDia, cierreDelEvento, detalleEvento, horaEvento, nombreDia, ordenDelEvento, tituloEvento } from '../utils/historia'
+import PastillaTipoTrabajo from './PastillaTipoTrabajo'
+import { agruparPorDia, aspectoDelTipo, cierreDelEvento, datosDelCierre, detalleEvento, horaEvento, marcaDelEvento, nombreDia, ordenDelEvento, tituloEvento } from '../utils/historia'
 
 // Dibuja la historia de un lugar: los eventos agrupados por día, del más nuevo al más viejo.
-// Cada evento tiene un punto con el color de su estado, pero el texto siempre dice lo que pasó
-// (la guía de estilos pide no depender solo del color).
+// Cada evento lleva el color de su tipo de trabajo (fondo + franja), una pastilla con el nombre del tipo y una marca
+// con ícono que dice qué pasó; el texto siempre lo dice también (la guía de estilos pide no depender solo del color).
 function LineaDeTiempo({ eventos }) {
   if (eventos.length === 0) {
     return (
@@ -26,19 +27,39 @@ function LineaDeTiempo({ eventos }) {
             {grupo.eventos.map((evento, posicion) => {
               const detalle = detalleEvento(evento)
               const cierre = cierreDelEvento(evento) // lo del pop-up de "Finalizar"
+              const datos = datosDelCierre(evento) // los mismos datos, en celdas grandes (solo al finalizar)
+              const aspecto = aspectoDelTipo(evento.tipoTrabajo)
+              const marca = marcaDelEvento(evento)
               return (
                 <li key={`${evento.fecha}-${evento.tipo}-${evento.ordenId}-${posicion}`}
-                  className={evento.cierre ? 'evento evento-cierre' : 'evento'}>
-                  {/* El punto toma el color del estado nuevo; la creación de una OT queda como un círculo vacío */}
-                  <span className="evento-punto" aria-hidden="true"
-                    style={evento.estadoNuevoColor ? { '--color-evento': evento.estadoNuevoColor } : undefined} />
+                  className={`evento ${aspecto.clase}${evento.cierre ? ' evento-cierre' : ''}`}>
+                  {/* La marca es solo visual (aria-hidden): lo que pasó le llega al lector como texto oculto en el encabezado */}
+                  <span className={`evento-marca ${marca.clase}`} aria-hidden="true"
+                    style={marca.color ? { '--color-evento': marca.color } : undefined}>
+                    <Icono nombre={marca.icono} />
+                  </span>
                   <p className="evento-encabezado">
+                    <span className="solo-lectores">{marca.texto},</span>
                     <time dateTime={evento.fecha}>{horaEvento(evento.fecha)}</time>
                     <strong>{tituloEvento(evento)}</strong>
+                    <PastillaTipoTrabajo tipo={evento.tipoTrabajo} />
                     {evento.cierre && <span className="marca-cierre">Orden cerrada</span>}
                   </p>
                   {detalle && <p className="evento-detalle">{detalle}</p>}
-                  {cierre && <p className="evento-detalle evento-datos-cierre">{cierre}</p>}
+                  {/* En la finalización los datos van en celdas grandes y ya dicen todo lo del texto largo: no se repite */}
+                  {datos.length > 0 ? (
+                    <dl className="datos-cierre">
+                      {datos.map((dato) => (
+                        <div key={dato.titulo} className="dato-cierre">
+                          <dt>{dato.titulo}</dt>
+                          <dd className="dato-cierre-valor">{dato.valor}</dd>
+                          {dato.nota && <dd className="dato-cierre-nota">{dato.nota}</dd>}
+                        </div>
+                      ))}
+                    </dl>
+                  ) : (
+                    cierre && <p className="evento-detalle evento-datos-cierre">{cierre}</p>
+                  )}
                   <p className="evento-orden">{ordenDelEvento(evento)}</p>
                 </li>
               )
