@@ -161,6 +161,19 @@
 .prioridad-media { color: var(--enlace); background: #EAF6F8; }
 .prioridad-alta { color: #9A4A12; background: #FDF0E7; }
 .prioridad-urgente { color: var(--error); background: #FFF0EE; }
+
+/* Trabajos: la fila entera lleva el color de su tipo (la clase .tipo-* de la <tr> trae las variables --tipo-*).
+   Va después de las reglas genéricas de .tabla para ganarles. */
+.tabla-ordenes tbody tr { background: var(--tipo-fondo); color: var(--tipo-texto); }
+.tabla-ordenes tbody tr:hover { background: var(--tipo-fondo); } /* el color del tipo no cambia al pasar el mouse */
+.tabla-ordenes tbody th { box-shadow: inset 4px 0 0 var(--tipo-franja); } /* sombra y no borde: no mueve anchos ni bordes colapsados */
+.tabla-ordenes tbody th, .tabla-ordenes tbody td { border-bottom: 1px solid var(--blanco); }
+/* Fila elegida: se mantiene el fondo del tipo y se marca con dos líneas azules (además del texto "En edición") */
+.tabla-ordenes tbody tr.fila-editando { background: var(--tipo-fondo); }
+.tabla-ordenes tbody tr.fila-editando > th, .tabla-ordenes tbody tr.fila-editando > td { border-top: 2px solid var(--formulario-ajustes); border-bottom: 2px solid var(--formulario-ajustes); }
+/* Las pastillas de estado y prioridad van blancas con borde finito: se leen igual sobre cualquier color de tipo.
+   Mantienen su color de texto y su punto. "Sin enviar" conserva su borde punteado (estilos-cola.css). */
+.tabla-ordenes .estado:not(.estado-sin-enviar), .tarjeta-tarea .estado:not(.estado-sin-enviar) { background: var(--blanco); border: 1px solid var(--borde); }
 /* Errores de validación por campo */
 .error-campo { margin-top: 4px; color: var(--error); font-size: 0.8125rem; font-weight: 600; }
 .campo [aria-invalid="true"] { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
@@ -215,7 +228,7 @@
 .evento-encabezado time { color: var(--texto-secundario); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .evento-encabezado strong { font-weight: 650; }
 /* Pastilla del tipo de trabajo: ícono + nombre, para no depender solo del color */
-.pastilla-tipo { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1px solid var(--tipo-franja); border-radius: 999px; background: var(--blanco); color: var(--tipo-texto); font-size: 0.75rem; font-weight: 650; }
+.pastilla-tipo { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1px solid var(--tipo-franja); border-radius: 999px; background: var(--blanco); color: var(--tipo-texto); font-size: 0.75rem; font-weight: 650; white-space: nowrap; }
 .pastilla-tipo .icono { width: 14px; height: 14px; }
 .evento-detalle { margin-top: 3px; font-size: 0.8125rem; }
 .evento-datos-cierre { color: var(--texto-secundario); } /* lo del pop-up de "Finalizar": lugar funcionando, gasto adicional */

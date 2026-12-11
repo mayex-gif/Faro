@@ -1,5 +1,6 @@
 import Icono from './Icono'
-import { etiqueta, resumenRecurrencia, PRIORIDADES, TIPOS_TRABAJO } from '../utils/mantenimiento'
+import PastillaTipoTrabajo from './PastillaTipoTrabajo'
+import { etiqueta, resumenRecurrencia, PRIORIDADES } from '../utils/mantenimiento'
 import { fechaProgramada } from '../utils/recurrencia'
 
 // Listado de reglas de mantenimiento periódico, con sus acciones: editar, ejecutar ya, pausar/activar,
@@ -43,7 +44,7 @@ function TablaReglas({ reglas, idEditando, ocupado, mensajeVacio, onEditar, onEj
                   </th>
                   <td className="datos-tabla">{regla.lugarNombre ?? '—'}</td>
                   <td>
-                    <span className="tipo-lugar">{etiqueta(TIPOS_TRABAJO, regla.tipoTrabajo)}</span>
+                    <PastillaTipoTrabajo tipo={regla.tipoTrabajo} />
                     <span className={`estado prioridad-regla prioridad-${regla.prioridad?.toLowerCase()}`}>
                       {etiqueta(PRIORIDADES, regla.prioridad)}
                     </span>

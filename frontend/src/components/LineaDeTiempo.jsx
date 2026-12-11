@@ -1,4 +1,5 @@
 import Icono from './Icono'
+import PastillaTipoTrabajo from './PastillaTipoTrabajo'
 import { agruparPorDia, aspectoDelTipo, cierreDelEvento, datosDelCierre, detalleEvento, horaEvento, marcaDelEvento, nombreDia, ordenDelEvento, tituloEvento } from '../utils/historia'
 
 // Dibuja la historia de un lugar: los eventos agrupados por día, del más nuevo al más viejo.
@@ -41,7 +42,7 @@ function LineaDeTiempo({ eventos }) {
                     <span className="solo-lectores">{marca.texto},</span>
                     <time dateTime={evento.fecha}>{horaEvento(evento.fecha)}</time>
                     <strong>{tituloEvento(evento)}</strong>
-                    <span className="pastilla-tipo"><Icono nombre={aspecto.icono} />{aspecto.etiqueta}</span>
+                    <PastillaTipoTrabajo tipo={evento.tipoTrabajo} />
                     {evento.cierre && <span className="marca-cierre">Orden cerrada</span>}
                   </p>
                   {detalle && <p className="evento-detalle">{detalle}</p>}

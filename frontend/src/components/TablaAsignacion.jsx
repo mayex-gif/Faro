@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icono from './Icono'
+import PastillaTipoTrabajo from './PastillaTipoTrabajo'
 import { PRIORIDADES, TIPOS_TRABAJO, etiqueta, formatearFecha } from '../utils/ordenesTrabajo'
 import { cuadrillasParaOrden } from '../utils/asignacion'
 
@@ -32,7 +33,7 @@ function FilaAsignacion({ orden, cuadrillas, errorCuadrillas, cargandoCuadrillas
         <span className="numero-orden">OT #{orden.id}</span>
       </th>
       <td>{orden.lugarNombre}</td>
-      <td><span className="tipo-lugar">{tipo}</span></td>
+      <td><PastillaTipoTrabajo tipo={orden.tipo} /></td>
       <td>
         <span className={`estado prioridad-${orden.prioridad.toLowerCase()}`}>
           <span className="estado-punto" aria-hidden="true" />
