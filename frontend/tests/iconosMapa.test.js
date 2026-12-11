@@ -1,0 +1,281 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  MAXIMO_CIRCULOS, ZOOM_ICONOS_ORDENES, centroDelPoligono, gruposPorTipo, marcasDelLugar, puntoMedioDeLinea, seVenIconos,
+} from '../src/utils/iconosMapa.js'
+import { TRAZOS_ICONOS } from '../src/utils/trazosIconos.js'
+import { TIPOS_TRABAJO } from '../src/utils/ordenesTrabajo.js'
+
+// Solo datos en memoria: no se modifica la base.
+const orden = (id, tipo) => ({ id, tipo, prioridad: 'MEDIA' })
+const cerca = (real, esperado, tolerancia = 1e-9) => {
+  assert.ok(Math.abs(real - esperado) <= tolerancia, `${real} no está cerca de ${esperado}`)
+}
+
+// Cuadrado de 0.002 grados cerca del pueblo
+const CUADRADO = { type: 'Polygon', coordinates: [[[-64.14, -31.4], [-64.138, -31.4], [-64.138, -31.398], [-64.14, -31.398], [-64.14, -31.4]]] }
+// Calle recta (misma latitud): el vértice del medio queda mucho más cerca del principio que del final
+const CALLE = { type: 'LineString', coordinates: [[-64.14, -31.4], [-64.139, -31.4], [-64.13, -31.4]] }
+const TRAMO_A = { type: 'LineString', coordinates: [[-64.14, -31.4], [-64.138, -31.4]] }
+const TRAMO_B = { type: 'LineString', coordinates: [[-64.134, -31.4], [-64.13, -31.4]] }
+
+test('todos los íconos de los tipos de trabajo tienen su dibujo', () => {
+  for (const tipo of TIPOS_TRABAJO) {
+    assert.equal(typeof TRAZOS_ICONOS[tipo.icono], 'string', `falta el trazo "${tipo.icono}"`)
+    assert.ok(TRAZOS_ICONOS[tipo.icono].length > 0)
+  }
+})
+
+test('los íconos se ven desde zoom 16', () => {
+  assert.equal(ZOOM_ICONOS_ORDENES, 16)
+  assert.equal(seVenIconos(15), false)
+  assert.equal(seVenIconos(16), true)
+  assert.equal(seVenIconos(17), true)
+})
+
+// ---- gruposPorTipo ----
+
+test('una OT es un grupo de uno con ella como principal', () => {
+  const o = orden(1, 'PODA')
+  assert.deepEqual(gruposPorTipo([o]), { grupos: [{ tipo: 'PODA', cantidad: 1, principal: o }], resto: [] })
+})
+
+test('dos OT del mismo tipo son un solo grupo con cantidad 2', () => {
+  const { grupos, resto } = gruposPorTipo([orden(1, 'PODA'), orden(2, 'PODA')])
+  assert.equal(grupos.length, 1)
+  assert.equal(grupos[0].cantidad, 2)
+  assert.equal(grupos[0].principal.id, 1)
+  assert.deepEqual(resto, [])
+})
+
+test('los tipos siguen el orden de urgencia y el principal es la primera OT de cada tipo', () => {
+  const { grupos } = gruposPorTipo([orden(1, 'PINTURA'), orden(2, 'PODA'), orden(3, 'PINTURA'), orden(4, 'PODA')])
+  assert.deepEqual(grupos.map((g) => [g.tipo, g.cantidad, g.principal.id]), [['PINTURA', 2, 1], ['PODA', 2, 2]])
+})
+
+test('con más de 3 tipos, los que sobran van al resto', () => {
+  const cuatro = gruposPorTipo([orden(1, 'PODA'), orden(2, 'PINTURA'), orden(3, 'BACHEO'), orden(4, 'LIMPIEZA')])
+  assert.equal(MAXIMO_CIRCULOS, 3)
+  assert.deepEqual(cuatro.grupos.map((g) => g.tipo), ['PODA', 'PINTURA', 'BACHEO'])
+  assert.deepEqual(cuatro.resto.map((g) => g.tipo), ['LIMPIEZA'])
+
+  const cinco = gruposPorTipo([orden(1, 'PODA'), orden(2, 'PINTURA'), orden(3, 'BACHEO'), orden(4, 'LIMPIEZA'), orden(5, 'ALUMBRADO')])
+  assert.equal(cinco.grupos.length, 3)
+  assert.deepEqual(cinco.resto.map((g) => g.tipo), ['LIMPIEZA', 'ALUMBRADO'])
+})
+
+test('un tipo desconocido, null o sin definir se agrupa como Otro junto con el Otro de verdad', () => {
+  const { grupos, resto } = gruposPorTipo([orden(1, 'OTRO'), orden(2, 'CUALQUIER_COSA'), orden(3, null), orden(4, undefined)])
+  assert.equal(grupos.length, 1)
+  assert.equal(grupos[0].tipo, 'OTRO')
+  assert.equal(grupos[0].cantidad, 4)
+  assert.equal(grupos[0].principal.id, 1)
+  assert.deepEqual(resto, [])
+})
+
+test('sin OT (o sin lista) no hay grupos', () => {
+  assert.deepEqual(gruposPorTipo([]), { grupos: [], resto: [] })
+  assert.deepEqual(gruposPorTipo(undefined), { grupos: [], resto: [] })
+})
+
+test('agrupar no modifica la lista que recibe', () => {
+  const lista = Object.freeze([Object.freeze(orden(1, 'PODA')), Object.freeze(orden(2, 'PODA'))])
+  assert.doesNotThrow(() => gruposPorTipo(lista))
+  assert.equal(lista.length, 2)
+})
+
+// ---- centroDelPoligono ----
+
+test('el centro de un cuadrado es su centro', () => {
+  const [lng, lat] = centroDelPoligono(CUADRADO)
+  cerca(lng, -64.139)
+  cerca(lat, -31.399)
+})
+
+test('en un polígono en L el centro es el del área y no el de la caja', () => {
+  // L de 2x2 con la esquina de arriba a la derecha cortada: área 3, centroide a 5/6 en cada eje
+  const u = 0.001
+  const base = [-64.14, -31.4]
+  const p = (x, y) => [base[0] + x * u, base[1] + y * u]
+  const ele = { type: 'Polygon', coordinates: [[p(0, 0), p(2, 0), p(2, 1), p(1, 1), p(1, 2), p(0, 2), p(0, 0)]] }
+  const [lng, lat] = centroDelPoligono(ele)
+  cerca(lng, base[0] + (5 / 6) * u)
+  cerca(lat, base[1] + (5 / 6) * u)
+  // el centro de la caja sería (1, 1) * u: tiene que ser otro punto
+  assert.ok(Math.abs(lng - (base[0] + u)) > u / 10)
+})
+
+test('un polígono sin área usa el centro de su caja', () => {
+  const recta = { type: 'Polygon', coordinates: [[[-64.14, -31.4], [-64.13, -31.4], [-64.12, -31.4], [-64.14, -31.4]]] }
+  const [lng, lat] = centroDelPoligono(recta)
+  cerca(lng, -64.13)
+  cerca(lat, -31.4)
+})
+
+test('un polígono inválido no tiene centro', () => {
+  assert.equal(centroDelPoligono(null), null)
+  assert.equal(centroDelPoligono(undefined), null)
+  assert.equal(centroDelPoligono({ type: 'Point', coordinates: [-64.14, -31.4] }), null)
+  assert.equal(centroDelPoligono({ type: 'Polygon', coordinates: [] }), null)
+  assert.equal(centroDelPoligono({ type: 'Polygon', coordinates: [[[-64.14, -31.4], [-64.13, -31.4]]] }), null)
+  assert.equal(centroDelPoligono({ type: 'Polygon', coordinates: [[[-64.14, -31.4], [-64.13, 'x'], [-64.12, -31.4]]] }), null)
+})
+
+// ---- puntoMedioDeLinea ----
+
+test('el medio de una línea se mide por largo y no por cantidad de vértices', () => {
+  // largos: 0,001 y 0,009 grados → el medio está a 0,005 del principio, no en el vértice del medio
+  const [lng, lat] = puntoMedioDeLinea(CALLE)
+  cerca(lng, -64.135, 1e-5)
+  cerca(lat, -31.4, 1e-5)
+  assert.ok(Math.abs(lng - -64.139) > 1e-3)
+})
+
+test('el medio de una MultiLineString se mide sobre el largo de todas las partes', () => {
+  // partes de 0,002 y 0,008 grados: el medio (0,005) cae a 0,003 del principio de la segunda
+  const multi = { type: 'MultiLineString', coordinates: [[[-64.14, -31.4], [-64.138, -31.4]], [[-64.13, -31.4], [-64.122, -31.4]]] }
+  const [lng, lat] = puntoMedioDeLinea(multi)
+  cerca(lng, -64.127, 1e-5)
+  cerca(lat, -31.4, 1e-5)
+})
+
+test('sin línea con largo no hay punto medio', () => {
+  assert.equal(puntoMedioDeLinea(null), null)
+  assert.equal(puntoMedioDeLinea(undefined), null)
+  assert.equal(puntoMedioDeLinea({ type: 'Point', coordinates: [-64.14, -31.4] }), null)
+  assert.equal(puntoMedioDeLinea({ type: 'LineString', coordinates: [] }), null)
+  assert.equal(puntoMedioDeLinea({ type: 'LineString', coordinates: [[-64.14, -31.4]] }), null)
+  assert.equal(puntoMedioDeLinea({ type: 'LineString', coordinates: [[-64.14, -31.4], [-64.14, -31.4]] }), null)
+  assert.equal(puntoMedioDeLinea({ type: 'MultiLineString', coordinates: [] }), null)
+  assert.equal(puntoMedioDeLinea({ type: 'LineString' }), null)
+})
+
+// ---- marcasDelLugar ----
+
+const calle = { id: 5, tipo: 'CALLE', ubicacion: CALLE }
+const tramo = (o, geometria) => ({ orden: o, geometria, texto: '' })
+
+test('una luminaria no tiene marcas', () => {
+  const lugar = { id: 1, tipo: 'LUMINARIA', ubicacion: { type: 'Point', coordinates: [-64.14, -31.4] } }
+  assert.deepEqual(marcasDelLugar({ lugar, ordenes: [orden(1, 'ALUMBRADO')] }), [])
+})
+
+test('sin OT no hay marcas', () => {
+  assert.deepEqual(marcasDelLugar({ lugar: { id: 2, tipo: 'ESPACIO_VERDE', ubicacion: CUADRADO }, ordenes: [] }), [])
+})
+
+test('un lugar con geometría de punto no tiene marcas', () => {
+  const lugar = { id: 3, tipo: 'ESPACIO_VERDE', ubicacion: { type: 'Point', coordinates: [-64.14, -31.4] } }
+  assert.deepEqual(marcasDelLugar({ lugar, ordenes: [orden(1, 'PODA')] }), [])
+})
+
+test('un espacio verde tiene una marca en el centro, con [latitud, longitud]', () => {
+  const lugar = { id: 2, tipo: 'ESPACIO_VERDE', ubicacion: CUADRADO }
+  const ordenes = [orden(1, 'PODA'), orden(2, 'PINTURA')]
+  const marcas = marcasDelLugar({ lugar, ordenes })
+  assert.equal(marcas.length, 1)
+  assert.equal(typeof marcas[0].clave, 'string')
+  assert.deepEqual(marcas[0].ordenes.map((o) => o.id), [1, 2])
+  // Leaflet: primero la latitud (la segunda coordenada de GeoJSON), después la longitud
+  cerca(marcas[0].punto[0], -31.399)
+  cerca(marcas[0].punto[1], -64.139)
+})
+
+test('dos OT en el mismo tramo son una marca en el medio del tramo', () => {
+  const a = orden(1, 'BACHEO')
+  const b = orden(2, 'LIMPIEZA')
+  const marcas = marcasDelLugar({ lugar: calle, ordenes: [a, b], tramos: [tramo(a, TRAMO_A), tramo(b, { ...TRAMO_A })] })
+  assert.equal(marcas.length, 1)
+  assert.deepEqual(marcas[0].ordenes.map((o) => o.id), [1, 2])
+  cerca(marcas[0].punto[0], -31.4, 1e-5)
+  cerca(marcas[0].punto[1], -64.139, 1e-5)
+})
+
+test('dos OT en tramos distintos son dos marcas, la más urgente primero', () => {
+  const a = orden(1, 'BACHEO')
+  const b = orden(2, 'LIMPIEZA')
+  const marcas = marcasDelLugar({ lugar: calle, ordenes: [a, b], tramos: [tramo(a, TRAMO_B), tramo(b, TRAMO_A)] })
+  assert.deepEqual(marcas.map((m) => m.ordenes.map((o) => o.id)), [[1], [2]])
+  cerca(marcas[0].punto[1], -64.132, 1e-5)
+  cerca(marcas[1].punto[1], -64.139, 1e-5)
+  assert.notEqual(marcas[0].clave, marcas[1].clave)
+})
+
+test('una OT sin tramo va en el medio de la calle', () => {
+  const a = orden(1, 'BACHEO')
+  const marcas = marcasDelLugar({ lugar: calle, ordenes: [a], tramos: [tramo(a, null)] })
+  assert.equal(marcas.length, 1)
+  cerca(marcas[0].punto[0], -31.4, 1e-5)
+  cerca(marcas[0].punto[1], -64.135, 1e-5)
+})
+
+test('una OT con tramo y otra de toda la calle son dos marcas', () => {
+  const a = orden(1, 'BACHEO')
+  const b = orden(2, 'LIMPIEZA')
+  const marcas = marcasDelLugar({ lugar: calle, ordenes: [a, b], tramos: [tramo(a, TRAMO_A), tramo(b, null)] })
+  assert.deepEqual(marcas.map((m) => m.ordenes.map((o) => o.id)), [[1], [2]])
+  cerca(marcas[0].punto[1], -64.139, 1e-5)
+  cerca(marcas[1].punto[1], -64.135, 1e-5)
+})
+
+test('una OT sin su tramo en la lista va en el medio de la calle', () => {
+  const a = orden(1, 'BACHEO')
+  const b = orden(2, 'LIMPIEZA')
+  const marcas = marcasDelLugar({ lugar: calle, ordenes: [a, b], tramos: [tramo(a, TRAMO_A)] })
+  assert.deepEqual(marcas.map((m) => m.ordenes.map((o) => o.id)), [[1], [2]])
+})
+
+test('una calle sin tramos tiene todas las OT en una marca en el medio de la calle', () => {
+  const marcas = marcasDelLugar({ lugar: calle, ordenes: [orden(1, 'BACHEO'), orden(2, 'LIMPIEZA')] })
+  assert.equal(marcas.length, 1)
+  assert.deepEqual(marcas[0].ordenes.map((o) => o.id), [1, 2])
+  cerca(marcas[0].punto[1], -64.135, 1e-5)
+})
+
+test('una calle MultiLineString tiene su marca en el medio por largo', () => {
+  const multi = { id: 6, tipo: 'CALLE', ubicacion: { type: 'MultiLineString', coordinates: [[[-64.14, -31.4], [-64.138, -31.4]], [[-64.13, -31.4], [-64.122, -31.4]]] } }
+  const marcas = marcasDelLugar({ lugar: multi, ordenes: [orden(1, 'BACHEO')] })
+  assert.equal(marcas.length, 1)
+  cerca(marcas[0].punto[1], -64.127, 1e-5)
+})
+
+test('con geometría rota no hay marcas y no falla', () => {
+  const rotas = [
+    { type: 'Polygon', coordinates: [] },
+    { type: 'LineString', coordinates: [[-64.14, -31.4]] },
+    { type: 'LineString', coordinates: 'x' },
+    { type: 'MultiLineString', coordinates: null },
+    { type: 'Polygon' },
+    null,
+  ]
+  for (const ubicacion of rotas) {
+    const lugar = { id: 9, tipo: ubicacion?.type === 'Polygon' ? 'ESPACIO_VERDE' : 'CALLE', ubicacion }
+    assert.deepEqual(marcasDelLugar({ lugar, ordenes: [orden(1, 'PODA')] }), [])
+  }
+})
+
+test('un tramo roto se ignora y la OT va al medio de la calle', () => {
+  const a = orden(1, 'BACHEO')
+  const marcas = marcasDelLugar({ lugar: calle, ordenes: [a], tramos: [tramo(a, { type: 'LineString', coordinates: [[-64.14, -31.4]] })] })
+  assert.equal(marcas.length, 1)
+  cerca(marcas[0].punto[1], -64.135, 1e-5)
+})
+
+test('sin resumen (o con datos faltantes) no hay marcas', () => {
+  assert.deepEqual(marcasDelLugar(null), [])
+  assert.deepEqual(marcasDelLugar(undefined), [])
+  assert.deepEqual(marcasDelLugar({}), [])
+  assert.deepEqual(marcasDelLugar({ lugar: calle }), [])
+  assert.deepEqual(marcasDelLugar({ lugar: calle, ordenes: null }), [])
+})
+
+test('calcular las marcas no modifica el resumen', () => {
+  const a = orden(1, 'BACHEO')
+  const resumen = Object.freeze({
+    lugar: Object.freeze({ ...calle, ubicacion: Object.freeze(CALLE) }),
+    ordenes: Object.freeze([Object.freeze(a)]),
+    tramos: Object.freeze([Object.freeze(tramo(a, Object.freeze(TRAMO_A)))]),
+  })
+  assert.doesNotThrow(() => marcasDelLugar(resumen))
+  assert.equal(resumen.ordenes.length, 1)
+})
