@@ -132,6 +132,8 @@ La tabla completa de permisos por rol está en [`LOGIN_Y_ACCESOS_BACKEND.md` §9
   **total grande**; los ajustes si hay; y "Cerrar el día" (con pop-up de confirmación). Para el capataz es otra vista: solo sus extras de hoy y
   "+ Gasto extra". Se puede abrir con una fecha (lo usa Reportes).
 - **Trabajos** (solo el encargado y **solo en la compu**, desde 760 px): botón **"Gasto de hoy $ 45.500"** al lado de "Ver programaciones".
+- **Mapa** (solo el encargado y **solo en la compu**, desde 1051 px; en celular y tablet no aparece): el mismo botón **"Gasto de hoy $ 45.500"**
+  flotando a la derecha, **debajo de "Agregar lugar"** (en la pestaña Luminarias, debajo de "Modo noche"). Lleva a Gasto del día.
 - **Reportes → Partes diarios**: los días del período elegido, con su estado, total, aviso de tardías y ajustes. Tocar un día abre su caja.
   El botón **"Partes diarios (CSV)"** baja el archivo.
 - Ayuda con el "?" de cada pantalla (`frontend/src/utils/ayuda.js`).

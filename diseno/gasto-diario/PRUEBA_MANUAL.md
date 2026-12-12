@@ -86,6 +86,8 @@ Para el celular: F12 → el ícono de celular/tablet → ancho **390px**. Para l
 ### 2.4 Otras pantallas
 - [ ] **Trabajos, en la compu:** al lado de "Ver programaciones" hay un botón **"Gasto de hoy $ (monto)"** con el mismo monto que el total de hoy. Al tocarlo abre el Gasto del día.
 - [ ] **Trabajos, en el celular (390px):** el botón **no aparece**. Al achicar la ventana, desaparece; al agrandarla, vuelve.
+- [ ] **Mapa, en la compu (más de 1050px), como encargado:** debajo de "Agregar lugar" hay un botón **"Gasto de hoy $ (monto)"**. Al tocarlo abre el Gasto del día. En la pestaña Luminarias queda debajo de "Modo noche", sin taparlo.
+- [ ] **Mapa, en tablet o celular:** el botón **no aparece** y no queda ningún hueco. Con otro rol (capataz, mesa) tampoco aparece en el mapa.
 - [ ] Con el backend apagado, Trabajos sigue funcionando y el botón queda **sin monto** (sin cartel de error).
 - [ ] **Reportes → Partes diarios:** lista los días del período (del más nuevo al más viejo) con estado, cantidad de trabajos y total. Cambiá el período arriba: la lista se actualiza.
 - [ ] Un período sin movimientos dice "No hay movimientos en este período."

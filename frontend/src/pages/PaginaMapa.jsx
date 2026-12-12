@@ -3,6 +3,7 @@ import { listarOrdenes } from '../api/ordenesTrabajo'
 import { listarEstados } from '../api/estadosOrden'
 import { listarPuntos } from '../api/infraestructura'
 import { listarCuadrillas } from '../api/cuadrillas'
+import AccesoGastoDeHoy from '../components/AccesoGastoDeHoy'
 import BotoncitosLugares from '../components/BotoncitosLugares'
 import FiltrosOrdenes from '../components/FiltrosOrdenes'
 import FormularioLugarMapa from '../components/FormularioLugarMapa'
@@ -31,7 +32,7 @@ import { tiposParaAgregar } from '../utils/lugares'
 import { callesDe, conTramos, esCalle, resumirCalles, sinCallesVacias } from '../utils/calles'
 import { crucesDe, cortar, puntoEn, tocarTramo } from '../utils/tramos'
 import { useSesion } from '../context/useSesion'
-import { puedeAgregarLugar, puedeCargarLuminariaAFuturo, puedeVer } from '../utils/permisos'
+import { puedeAgregarLugar, puedeCargarLuminariaAFuturo, puedeVer, puedeVerCajaCompleta } from '../utils/permisos'
 import '../estilos-mapa.css'
 import '../estilos-mapa-primero.css'
 import '../estilos-luminarias.css'
@@ -504,6 +505,11 @@ function PaginaMapa({ params, onNavegar }) {
           <button type="button" className="boton boton-primario boton-agregar-lugar" onClick={() => empezarAgregar()}>
             <Icono nombre="agregar" />{TEXTO_AGREGAR[pestana]}
           </button>
+        )}
+
+        {/* Solo el encargado y solo en la compu (en celular y tablet no hay lugar: ahí se entra por el menú) */}
+        {puedeVerCajaCompleta(usuario) && !angosta && !ocupadoEnElMapa && !cargando && !error && (
+          <AccesoGastoDeHoy variante="mapa" onAbrir={() => onNavegar('gastoDiario')} />
         )}
 
         <p className="aviso-mapa" role="status" aria-live="polite" hidden={!aviso}>

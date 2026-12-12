@@ -8,7 +8,7 @@ desechos de varias OT).
 | Tema | Decisión |
 |---|---|
 | Pantalla | **A + C**: página propia "Gasto del día" (la caja del día, con flechas ‹ › para ver otros días) **y** una sección "Partes diarios" en Reportes. |
-| Accesos | **Botón "Gasto de hoy $ …" arriba de Trabajos, solo en la compu** + **opción "Gasto del día" en el menú Más** (así se entra también desde el celular). Nada nuevo en la pantalla del mapa. |
+| Accesos | **Botón "Gasto de hoy $ …" arriba de Trabajos, solo en la compu** + **opción "Gasto del día" en el menú Más** (así se entra también desde el celular). ~~Nada nuevo en la pantalla del mapa.~~ Después de probar: también en el mapa, debajo de "Agregar lugar" (solo encargado, solo compu). |
 | Cierre | **Automático a las 00:00** (hora de Argentina) **o manual** (botón "Cerrar el día"). |
 | OT que llega tarde | Si una OT finalizada sin señal llega cuando su día ya está cerrado: **entra a ese día marcada** ("Llegó después del cierre"), el total se actualiza y se ve cuánto era al cerrar. |
 | Gasto extra | **Solo concepto y monto.** |
@@ -132,4 +132,5 @@ Errores con el formato de siempre `{estado, mensaje, errores}`. Permisos con `@P
 - **El encargado no usa el cuaderno sin señal:** carga con `POST /api/gasto-diario/extras` porque necesita elegir el día (el cuaderno guarda solo "hoy"). Solo el capataz carga sin señal.
 - **El total al lado de "Gasto del día" en el menú Más no se puso:** complicaba el `MenuDesplegable`. El total de hoy se ve en el botón de Trabajos (solo en la compu).
 - **Partes diarios en Reportes:** el CSV es un tercer botón junto a los otros dos, y la lista es un renglón por día (se apila en el celular), no una tabla.
+- 12/12 (después de probar): Santino pidió el gasto de hoy en el mapa, debajo de Agregar lugar (solo encargado, solo compu).
 - **Ayuda mínima desde el paso 6** (`utils/ayuda.js`, la pedía un test) y ampliada en el paso 9.

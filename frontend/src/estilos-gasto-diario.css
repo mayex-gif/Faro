@@ -11,6 +11,10 @@
 .acceso-gasto-hoy { margin-top: 16px; }
 .acceso-programaciones + .acceso-gasto-hoy { margin-left: 12px; }
 .acceso-gasto-hoy strong { margin-left: 4px; font-variant-numeric: tabular-nums; }
+/* En el mapa (solo compu): flotando a la derecha, justo debajo de "Agregar lugar" (16px + 44px de alto + 12px de aire).
+   En la pestaña Luminarias esa fila la ocupa "Modo noche", así que baja una más. */
+.acceso-gasto-mapa { position: absolute; top: 72px; right: 16px; z-index: 2; margin: 0; box-shadow: 0 2px 8px rgb(20 61 72 / 25%); }
+.pantalla-mapa-luminarias .acceso-gasto-mapa { top: 128px; }
 
 .gasto-dia-bloque { display: grid; gap: 12px; padding: 20px 28px 4px; }
 .gasto-dia-bloque h3 { display: flex; align-items: center; gap: 8px; font-size: 1rem; }
