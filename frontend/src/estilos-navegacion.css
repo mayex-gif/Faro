@@ -67,7 +67,38 @@
   /* En el celular el buscador ocupa su propio renglón, debajo de la marca y "+ Nuevo" */
   .barra-superior { flex-wrap: wrap; }
   .buscador { order: 3; flex-basis: 100%; max-width: none; }
+
+  /* Cabecera fina de la app (App.jsx): una sola fila de 60 px con la marca, la lupa, "+" y el avatar.
+     Va con .barra-app para no tocar las otras barras (ingreso y consulta sin señal). */
+  .barra-superior.barra-app { flex-wrap: nowrap; height: 60px; min-height: 60px; padding: 8px 12px; gap: 8px; }
+  .barra-app .marca-logo { width: 36px; height: 36px; }
+  .barra-app .marca-lugar { display: none; } /* sigue en el aria-label de la marca */
+  .barra-app > .menu-desplegable { margin-left: 0; }
+  .barra-app .barra-usuario { margin-left: 0; }
+  /* El buscador solo se dibuja al tocar la lupa y ocupa toda la fila */
+  .barra-app .buscador { order: 0; flex: 1; min-width: 0; }
+  .barra-app.buscando .marca, .barra-app.buscando > .menu-desplegable, .barra-app.buscando .barra-usuario { display: none; }
+
+  .boton-lupa { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin-left: auto; padding: 0; border: 1px solid rgb(255 255 255 / 40%); border-radius: 50%; background: transparent; color: var(--blanco); }
+  .boton-lupa:focus-visible, .boton-avatar:focus-visible { outline: 3px solid var(--marca-celeste); outline-offset: 2px; }
+  .barra-app .boton-nuevo-cuadrado { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; }
+  .barra-app .boton-nuevo-cuadrado .icono { width: 22px; height: 22px; }
+  .boton-avatar { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--marca-celeste); color: #0E2A33; font-size: 1rem; font-weight: 750; }
+  /* El numerito del cuaderno sin señal, pegado al avatar (naranja: sin enviar; rosado: para revisar) */
+  .avatar-puntito { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border: 2px solid var(--lateral); border-radius: 999px; background: var(--marca-naranja); color: #172B36; font-size: 0.75rem; font-weight: 750; line-height: 1; box-sizing: content-box; }
+  .avatar-puntito-revisar { background: #FFE7E4; color: var(--error); }
 }
+
+/* Encabezado del menú del avatar (MenuDesplegable.jsx, prop "encabezado"): quién es y cuánto espera sin enviar */
+.menu-encabezado { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; padding: 10px 12px 12px; border-bottom: 1px solid var(--borde); color: var(--texto); white-space: normal; }
+.menu-encabezado .usuario-nombre { color: var(--texto); font-size: 0.9375rem; font-weight: 700; }
+.menu-encabezado .usuario-rol, .menu-encabezado .usuario-cola { color: var(--texto-secundario); font-size: 0.8125rem; }
+.menu-encabezado .usuario-cola { display: flex; align-items: center; gap: 6px; }
+.menu-encabezado .usuario-cola .icono { flex-shrink: 0; width: 14px; height: 14px; }
+/* "×" del buscador del celular (Buscador.jsx, prop "onCerrar") */
+.buscador-cerrar { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--texto-secundario); }
+/* Sobre el fondo blanco del buscador el celeste no llega a 3:1: el foco va con el color de foco general */
+.buscador-cerrar:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
 
 /* Cartel "Hay una versión nueva de FARO" (AvisoVersionNueva.jsx): abajo, sin tapar la barra del celular */
 .aviso-version { position: fixed; bottom: 24px; left: 50%; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; width: min(560px, calc(100% - 32px)); padding: 14px 18px; border-radius: var(--radio); background: var(--lateral); color: var(--blanco); font-size: 0.875rem; box-shadow: 0 6px 20px rgb(20 61 72 / 30%); transform: translateX(-50%); }

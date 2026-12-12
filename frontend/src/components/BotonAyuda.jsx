@@ -7,31 +7,39 @@ import '../estilos-ayuda.css'
 // que explica la pantalla que se está viendo. El contenido está en utils/ayuda.js.
 // Se cierra con "Cerrar", tocando afuera o con Escape.
 // Props: clave (la pantalla actual, ej. 'mapa' o 'login'), rol (para mostrar solo lo que esa persona puede hacer)
-function BotonAyuda({ clave, rol }) {
-  const [abierta, setAbierta] = useState(false)
+// Opcionales (modo controlado, para abrirla desde otro lugar, ej. el menú del avatar en el celular):
+// - abierta / onCerrar: si 'abierta' viene definida, no se dibuja el botón "?" y la hoja se muestra según 'abierta'
+// - volverA: ref del elemento al que vuelve el foco al cerrar
+function BotonAyuda({ clave, rol, abierta, onCerrar, volverA }) {
+  const [abiertaPropia, setAbiertaPropia] = useState(false)
   const ayuda = ayudaPara(clave, rol)
   if (!ayuda) return null
 
+  if (abierta !== undefined) {
+    return abierta ? <HojaAyuda ayuda={ayuda} onCerrar={onCerrar} volverA={volverA} /> : null
+  }
+
   return (
     <>
-      <button type="button" className="boton-ayuda" onClick={() => setAbierta(true)}
+      <button type="button" className="boton-ayuda" onClick={() => setAbiertaPropia(true)}
         aria-haspopup="dialog" aria-label={`Ayuda: ${ayuda.titulo}`} title="¿Qué se hace en esta pantalla?">
         <span aria-hidden="true">?</span>
       </button>
-      {abierta && <HojaAyuda ayuda={ayuda} onCerrar={() => setAbierta(false)} />}
+      {abiertaPropia && <HojaAyuda ayuda={ayuda} onCerrar={() => setAbiertaPropia(false)} volverA={volverA} />}
     </>
   )
 }
 
-function HojaAyuda({ ayuda, onCerrar }) {
+// volverA (opcional): ref al que va el foco al cerrar, en vez del elemento que lo tenía al abrir
+export function HojaAyuda({ ayuda, onCerrar, volverA }) {
   const botonCerrar = useRef(null)
 
   // Al abrir: el foco va a "Cerrar"; al cerrar, vuelve al botón "?"
   useEffect(() => {
-    const anterior = document.activeElement
+    const destino = volverA?.current ?? document.activeElement
     botonCerrar.current?.focus()
-    return () => anterior?.focus?.()
-  }, [])
+    return () => destino?.focus?.()
+  }, [volverA])
 
   useEffect(() => {
     function alApretar(evento) {
