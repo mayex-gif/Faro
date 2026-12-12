@@ -7,6 +7,11 @@
 .gasto-dia-estado { margin: 0; text-align: center; color: var(--texto-secundario); font-size: 0.875rem; }
 .gasto-dia-estado-cerrado { color: var(--formulario-ajustes); font-weight: 650; }
 
+/* "Gasto de hoy $ X" en Trabajos: al lado de "Ver programaciones" (mismo margen de arriba) */
+.acceso-gasto-hoy { margin-top: 16px; }
+.acceso-programaciones + .acceso-gasto-hoy { margin-left: 12px; }
+.acceso-gasto-hoy strong { margin-left: 4px; font-variant-numeric: tabular-nums; }
+
 .gasto-dia-bloque { display: grid; gap: 12px; padding: 20px 28px 4px; }
 .gasto-dia-bloque h3 { display: flex; align-items: center; gap: 8px; font-size: 1rem; }
 .gasto-dia-bloque-encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }

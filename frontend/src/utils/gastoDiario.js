@@ -105,6 +105,40 @@ export function textoDeCierre(dia, hoy) {
   return `Se guarda el total de ${cuando}: ${formatearPesos(dia?.total ?? 0)}. Lo que llegue después va a quedar marcado como “${MARCA_TARDIA}”. No se puede reabrir.`
 }
 
+// ===== Partes diarios (la sección de Reportes: un renglón por día con movimiento) =====
+
+// "Viernes 12/12/2026": en un período largo hace falta el año (y nunca lleva "Hoy · ")
+export function tituloDelParte(fecha) {
+  const titulo = tituloDelDia(fecha, null)
+  return titulo ? `${titulo}/${fecha.slice(0, 4)}` : ''
+}
+
+// "Abierto", "Cerrado automático" o "Cerrado por Carlos Pérez" (la hora se ve en la página del día)
+export function estadoDelParte(parte) {
+  if (!parte?.cerrado) return 'Abierto'
+  if (parte.forma === 'AUTOMATICO') return 'Cerrado automático'
+  return parte.cerradoPor ? `Cerrado por ${parte.cerradoPor}` : 'Cerrado'
+}
+
+// "1 llegó después del cierre" / "3 llegaron después del cierre". null si no hubo.
+export function textoDeTardias(cantidad) {
+  const n = Number(cantidad)
+  if (!(n > 0)) return null
+  return n === 1 ? '1 llegó después del cierre' : `${n} llegaron después del cierre`
+}
+
+// "Ajustes: +$ 3.000". null si no hay (o si el día sigue abierto: ajustesPosteriores viene null).
+export function textoDeAjustesDelParte(parte) {
+  const ajustes = Number(parte?.ajustesPosteriores)
+  if (parte?.ajustesPosteriores == null || !Number.isFinite(ajustes) || ajustes === 0) return null
+  return `Ajustes: ${formatearDiferencia(ajustes)}`
+}
+
+// Del más nuevo al más viejo (el backend ya los manda así, pero no dependemos de eso)
+export function ordenarPartes(partes = []) {
+  return [...partes].sort((a, b) => b.fecha.localeCompare(a.fecha))
+}
+
 // La suma de una lista de extras, redondeada a centavos (0,1 + 0,2 no tiene que dar 0,30000000000000004)
 export function sumaDeExtras(extras = []) {
   const centavos = extras.reduce((total, extra) => total + Math.round(Number(extra.monto) * 100), 0)

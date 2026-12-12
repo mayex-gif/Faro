@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { descargarDesvios, descargarOrdenesResueltas, obtenerTablero } from '../api/reportes'
+import { descargarPartesDiarios } from '../api/gastoDiario'
+import SeccionPartesDiarios from '../components/SeccionPartesDiarios'
 import SelectorPeriodo from '../components/SelectorPeriodo'
 import GraficoEvolucion from '../components/GraficoEvolucion'
 import GraficoMontos from '../components/GraficoMontos'
@@ -19,13 +21,13 @@ import '../estilos-reportes.css'
 // y responde 403 para cualquier otro rol (ver ReporteController.java).
 // Los números los calcula el backend; esta pantalla solo los ordena y los dibuja (gráficos con Recharts).
 // App.jsx la carga recién cuando se abre (React.lazy): Recharts pesa y el resto de los roles no lo descarga.
-function PaginaReportes() {
+function PaginaReportes({ onNavegar }) {
   const [periodo, setPeriodo] = useState(PERIODO_INICIAL)
   const [tablero, setTablero] = useState(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(null)
   const [vez, setVez] = useState(0) // "Volver a cargar" la suma para repetir el mismo pedido
-  const [descargando, setDescargando] = useState(null) // 'ordenes' | 'desvios' mientras baja el archivo
+  const [descargando, setDescargando] = useState(null) // 'ordenes' | 'desvios' | 'partes' mientras baja el archivo
   const [errorDescarga, setErrorDescarga] = useState(null)
 
   const problemaPeriodo = errorPeriodo(periodo)
@@ -65,7 +67,8 @@ function PaginaReportes() {
     setErrorDescarga(null)
     try {
       const parametros = parametrosReporte(periodo, { conGranularidad: false })
-      const { contenido, nombre } = cual === 'ordenes' ? await descargarOrdenesResueltas(parametros) : await descargarDesvios(parametros)
+      const bajar = { ordenes: descargarOrdenesResueltas, desvios: descargarDesvios, partes: descargarPartesDiarios }[cual]
+      const { contenido, nombre } = await bajar(parametros)
       const direccion = URL.createObjectURL(contenido)
       const enlace = document.createElement('a')
       enlace.href = direccion
@@ -108,6 +111,10 @@ function PaginaReportes() {
             <button type="button" className="boton boton-secundario" disabled={descargando !== null || problemaPeriodo !== null}
               onClick={() => descargar('desvios')}>
               <Icono nombre="descargar" />{descargando === 'desvios' ? 'Descargando…' : 'Desvíos del plan (CSV)'}
+            </button>
+            <button type="button" className="boton boton-secundario" disabled={descargando !== null || problemaPeriodo !== null}
+              onClick={() => descargar('partes')}>
+              <Icono nombre="descargar" />{descargando === 'partes' ? 'Descargando…' : 'Partes diarios (CSV)'}
             </button>
           </div>
         </div>
@@ -244,6 +251,12 @@ function PaginaReportes() {
             </div>
           </>
         ))}
+
+        {/* Partes diarios: se muestran aunque no haya órdenes creadas (puede haber gastos extra). Tocar un día abre su caja;
+            "vez" hace que la página del día se arme de nuevo con esa fecha. */}
+        {!problemaPeriodo && (
+          <SeccionPartesDiarios periodo={periodo} onAbrirDia={(fecha) => onNavegar('gastoDiario', { fecha, vez: Date.now() })} />
+        )}
 
         {/* Luminarias nuevas y viejas: se muestra aunque no haya órdenes en el período (cuántas hay y cómo están es de hoy) */}
         {!cargando && !error && !problemaPeriodo && resumenLuminarias(tablero) && (

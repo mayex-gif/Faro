@@ -131,3 +131,18 @@
   .tabla-luminarias-periodo thead th { white-space: normal; line-height: 1.25; }
   .tabla-luminarias-periodo .tabla-detalle { display: none; }
 }
+
+/* Partes diarios (components/SeccionPartesDiarios.jsx): un renglón tocable por día; en el celular se apila */
+.seccion-partes .partes-lista { display: grid; margin: 0; padding: 0; list-style: none; }
+.seccion-partes .parte-fila { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr) auto; align-items: center; gap: 8px 16px; width: 100%; min-height: 44px; padding: 14px 28px; border: 0; border-bottom: 1px solid var(--borde); background: var(--blanco); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.seccion-partes .parte-fila:hover { background: #F8FBFC; }
+.seccion-partes li:last-child .parte-fila { border-bottom: 0; }
+.parte-dia { display: grid; gap: 2px; }
+.parte-estado { color: var(--texto-secundario); font-size: 0.8125rem; }
+.parte-estado-cerrado { color: var(--formulario-ajustes); font-weight: 650; }
+.parte-avisos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--texto-secundario); font-size: 0.8125rem; }
+.parte-total { font-size: 1.0625rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 760px) {
+  .seccion-partes .parte-fila { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 16px; }
+  .seccion-partes .parte-avisos { grid-column: 1 / -1; grid-row: 2; }
+}

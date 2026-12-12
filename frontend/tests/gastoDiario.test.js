@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  MARCA_TARDIA, diaAnterior, diaSiguiente, extrasDelCapataz, hoyEnArgentina, puedeCerrarElDia, puedeIrAlSiguiente, sumaDeExtras, textoDeAjustes, textoDeCierre, textoDelEstado,
+  MARCA_TARDIA, diaAnterior, diaSiguiente, estadoDelParte, extrasDelCapataz, ordenarPartes, textoDeAjustesDelParte, textoDeTardias, tituloDelParte, hoyEnArgentina, puedeCerrarElDia, puedeIrAlSiguiente, sumaDeExtras, textoDeAjustes, textoDeCierre, textoDelEstado,
   textoDelGastoDeOrden, tituloDelDia, validarGastoExtra,
 } from '../src/utils/gastoDiario.js'
 import { crearGastoExtra } from '../src/offline/datosCola.js'
@@ -127,6 +127,25 @@ test('validarGastoExtra acepta la coma decimal argentina y devuelve los valores 
   const dos = validarGastoExtra({ concepto: '', monto: '' })
   assert.equal(dos.valido, false)
   assert.deepEqual(Object.keys(dos.errores), ['concepto', 'monto'])
+})
+
+test('partes diarios: título con año, estado, tardías, ajustes y orden', () => {
+  assert.equal(tituloDelParte('2026-12-12'), 'Sábado 12/12/2026')
+  assert.equal(tituloDelParte('mal'), '')
+  assert.equal(estadoDelParte({ cerrado: false }), 'Abierto')
+  assert.equal(estadoDelParte({ cerrado: true, forma: 'AUTOMATICO' }), 'Cerrado automático')
+  assert.equal(estadoDelParte({ cerrado: true, forma: 'MANUAL', cerradoPor: 'Carlos Pérez' }), 'Cerrado por Carlos Pérez')
+  assert.equal(estadoDelParte({ cerrado: true, forma: 'MANUAL' }), 'Cerrado')
+  assert.equal(textoDeTardias(0), null)
+  assert.equal(textoDeTardias(null), null)
+  assert.equal(textoDeTardias(1), '1 llegó después del cierre')
+  assert.equal(textoDeTardias(3), '3 llegaron después del cierre')
+  assert.equal(textoDeAjustesDelParte({ ajustesPosteriores: null }), null)
+  assert.equal(textoDeAjustesDelParte({ ajustesPosteriores: 0 }), null)
+  assert.equal(textoDeAjustesDelParte({ ajustesPosteriores: 3000 }), `Ajustes: +$${NB}3.000`)
+  assert.equal(textoDeAjustesDelParte({ ajustesPosteriores: -500 }), `Ajustes: −$${NB}500`)
+  assert.deepEqual(ordenarPartes([{ fecha: '2026-12-10' }, { fecha: '2026-12-12' }, { fecha: '2026-11-30' }]).map((p) => p.fecha),
+    ['2026-12-12', '2026-12-10', '2026-11-30'])
 })
 
 test('sumaDeExtras suma a centavos sin errores de decimales', () => {
