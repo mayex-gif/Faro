@@ -125,3 +125,11 @@ Errores con el formato de siempre `{estado, mensaje, errores}`. Permisos con `@P
 
 ## Estado
 - 12/12: diseño decidido con Santino (mockups en el chat). Paso 0 hecho: investigación de la zona horaria anotada.
+- 12/12: pasos 0 a 9 hechos en la rama `feature/gasto-diario`. Documentación en `GASTO_DIARIO.md` y lista de prueba en `diseno/gasto-diario/PRUEBA_MANUAL.md`.
+
+### Qué cambió respecto del plan original
+- **Ventanilla sin señal:** es `PUT /api/sincronizacion/gastos-extra/{operacionId}` (como las otras ventanillas); la idempotencia sale de `GastoExtra.operacionId`, no de `OperacionSincronizada`.
+- **El encargado no usa el cuaderno sin señal:** carga con `POST /api/gasto-diario/extras` porque necesita elegir el día (el cuaderno guarda solo "hoy"). Solo el capataz carga sin señal.
+- **El total al lado de "Gasto del día" en el menú Más no se puso:** complicaba el `MenuDesplegable`. El total de hoy se ve en el botón de Trabajos (solo en la compu).
+- **Partes diarios en Reportes:** el CSV es un tercer botón junto a los otros dos, y la lista es un renglón por día (se apila en el celular), no una tabla.
+- **Ayuda mínima desde el paso 6** (`utils/ayuda.js`, la pedía un test) y ampliada en el paso 9.

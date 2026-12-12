@@ -409,6 +409,15 @@ con los botones siempre a la vista. "Volver" a la izquierda; la acción a la der
 "Vas a cerrar: …". Foco al título al abrir, Tab da la vuelta
 adentro, Escape cierra y devuelve el foco; no se cierra tocando afuera (`hooks/useDialogo.js`). Detalle en `CIERRE_DE_OT.md`.
 
+### Gasto del día
+`pages/PaginaGastoDiario.jsx` (y `components/GastoDiarioCapataz.jsx`), estilos en `estilos-gasto-diario.css`. Sin colores nuevos:
+- **Las OT** van pintadas con el color de su tipo de trabajo (las variables `--tipo-*` de siempre, con el texto del tipo en su pastilla).
+- **Los gastos extra** no llevan color de tipo: tienen **borde punteado** (`.gasto-fila-extra`), para distinguirlos de las OT de un vistazo.
+- **"Llegó después del cierre"** es una pastilla **ámbar** con ícono de atención (`.gasto-marca-tardia`, los mismos tonos que `.popup-aviso`
+  de `estilos-cierre.css`). Siempre lleva el texto: el color no es lo único que avisa.
+- Los pop-ups (`PopUpGastoExtra`: franja naranja "crear"; `PopUpConfirmarGasto`: franja "ajustes" para cerrar el día y "cancelar" para borrar)
+  usan los estilos de los pop-ups de cierre.
+
 ## Referencias
 
 Se adaptaron criterios, sin copiar la estética ni incorporar paquetes de estos sistemas:
