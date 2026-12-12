@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  MARCA_TARDIA, diaAnterior, diaSiguiente, hoyEnArgentina, puedeCerrarElDia, puedeIrAlSiguiente, textoDeAjustes, textoDeCierre, textoDelEstado,
+  MARCA_TARDIA, diaAnterior, diaSiguiente, extrasDelCapataz, hoyEnArgentina, puedeCerrarElDia, puedeIrAlSiguiente, sumaDeExtras, textoDeAjustes, textoDeCierre, textoDelEstado,
   textoDelGastoDeOrden, tituloDelDia, validarGastoExtra,
 } from '../src/utils/gastoDiario.js'
+import { crearGastoExtra } from '../src/offline/datosCola.js'
 
 const NB = ' '
 
@@ -126,4 +127,19 @@ test('validarGastoExtra acepta la coma decimal argentina y devuelve los valores 
   const dos = validarGastoExtra({ concepto: '', monto: '' })
   assert.equal(dos.valido, false)
   assert.deepEqual(Object.keys(dos.errores), ['concepto', 'monto'])
+})
+
+test('sumaDeExtras suma a centavos sin errores de decimales', () => {
+  assert.equal(sumaDeExtras([{ monto: 0.1 }, { monto: 0.2 }]), 0.3)
+  assert.equal(sumaDeExtras([{ monto: 1500.5 }, { monto: 2000 }]), 3500.5)
+  assert.equal(sumaDeExtras([]), 0)
+})
+
+test('extrasDelCapataz pone arriba los sin enviar (marcados) y después los del servidor', () => {
+  const capataz = { id: 5, nombre: 'Carlos', apellido: 'Ríos' }
+  const pendiente = crearGastoExtra(capataz, { concepto: 'Nafta', monto: 100 }, { numero: 'n1', ahora: new Date('2026-12-12T13:00:00Z') })
+  const chocado = { ...crearGastoExtra(capataz, { concepto: 'Otro', monto: 5 }, { numero: 'n2' }), estado: 'CONFLICTO' }
+  const lista = extrasDelCapataz([{ id: 9, concepto: 'Viejo', monto: 50, tardio: false }], [pendiente, chocado])
+  assert.deepEqual(lista.map((e) => [e.id, e.concepto, Boolean(e.sinEnviar)]), [[null, 'Nafta', true], [9, 'Viejo', false]])
+  assert.equal(lista[0].claveLocal, 'n1')
 })

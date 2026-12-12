@@ -9,6 +9,8 @@
 
 .gasto-dia-bloque { display: grid; gap: 12px; padding: 20px 28px 4px; }
 .gasto-dia-bloque h3 { display: flex; align-items: center; gap: 8px; font-size: 1rem; }
+.gasto-dia-bloque-encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.gasto-dia-titulo-solo { text-align: center; font-size: 1.25rem; }
 .gasto-dia-vacio { margin: 0 0 12px; color: var(--texto-secundario); font-size: 0.875rem; }
 .gasto-dia-lista { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
 

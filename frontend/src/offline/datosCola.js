@@ -6,6 +6,7 @@
 export const CAMBIO_ESTADO = 'CAMBIO_ESTADO'
 export const ALTA_ORDEN = 'ALTA_ORDEN'
 export const COMENTARIO = 'COMENTARIO' // un comentario de una OT, con sus fotos (tarjetas 16 + 21)
+export const GASTO_EXTRA = 'GASTO_EXTRA' // un gasto extra del día que el capataz cargó (concepto y monto, sin OT)
 
 // Cómo está un renglón del cuaderno
 export const PENDIENTE = 'PENDIENTE' // todavía no llegó al servidor
@@ -15,7 +16,7 @@ export const CONFLICTO = 'CONFLICTO' // llegó, pero ya no valía (otra persona 
 export const REINTENTAR = 'REINTENTAR' // sin red o el servidor tuvo un problema: queda en el cuaderno
 export const SESION = 'SESION'         // 401: la sesión venció o la cuenta se dio de baja; el cuaderno espera
 
-const TIPOS = [CAMBIO_ESTADO, ALTA_ORDEN, COMENTARIO]
+const TIPOS = [CAMBIO_ESTADO, ALTA_ORDEN, COMENTARIO, GASTO_EXTRA]
 const ESTADOS = [PENDIENTE, CONFLICTO]
 
 // Número de comanda. crypto.randomUUID solo existe en páginas seguras (https o localhost):
@@ -103,6 +104,17 @@ export function crearComentario(usuario, orden, { texto = '', fotos = [] }, { ah
   }
 }
 
+// "Cargué un gasto extra" (la nafta del camión, por ejemplo). El monto ya viene validado: un número mayor a 0.
+// Siempre es del día en que se hizo (creadaEn = hechoEn): el capataz no elige otra fecha.
+export function crearGastoExtra(usuario, { concepto, monto }, { ahora = new Date(), numero = nuevoNumero() } = {}) {
+  return { ...base(usuario, GASTO_EXTRA, ahora, numero), concepto: String(concepto).trim(), monto: Number(monto) }
+}
+
+// Los gastos extra sin enviar (para mostrarlos en la lista del capataz, arriba de todo, con "Pendiente de enviar")
+export function gastosExtraSinEnviar(cola) {
+  return ordenarCola(cola).reverse().filter((operacion) => operacion.tipo === GASTO_EXTRA && operacion.estado === PENDIENTE)
+}
+
 // El formulario de un comentario (va como multipart porque lleva archivos): "texto", "hechoEn" y una parte
 // "fotos" por cada foto. Está acá (y no en api/) porque también lo usa el service worker para mandar con FARO cerrado.
 export function formularioDeComentario({ texto = '', fotos = [], hechoEn = new Date() }) {
@@ -123,7 +135,7 @@ export function pedidoDeEnvio(operacion) {
       esJson: false,
     }
   }
-  const ventanilla = operacion.tipo === ALTA_ORDEN ? 'altas-orden' : 'cambios-estado'
+  const ventanilla = { [ALTA_ORDEN]: 'altas-orden', [GASTO_EXTRA]: 'gastos-extra' }[operacion.tipo] ?? 'cambios-estado'
   return { ruta: `/sincronizacion/${ventanilla}/${operacion.operacionId}`, body: JSON.stringify(cuerpoDeEnvio(operacion)), esJson: true }
 }
 
@@ -137,6 +149,7 @@ export function comentariosSinEnviar(cola, ordenId) {
 // Lo que viaja al servidor (el número de comanda va en la dirección, no acá)
 export function cuerpoDeEnvio(operacion) {
   if (operacion.tipo === ALTA_ORDEN) return { orden: operacion.orden, hechoEn: operacion.creadaEn }
+  if (operacion.tipo === GASTO_EXTRA) return { hechoEn: operacion.creadaEn, concepto: operacion.concepto, monto: operacion.monto }
   return {
     ordenId: operacion.ordenId,
     estadoId: operacion.estadoId,
@@ -248,6 +261,10 @@ export function operacionValida(operacion) {
   if (operacion.tipo === COMENTARIO) {
     return operacion.ordenId != null && Array.isArray(operacion.fotos) && typeof operacion.texto === 'string'
       && (operacion.texto.length > 0 || operacion.fotos.length > 0)
+  }
+  if (operacion.tipo === GASTO_EXTRA) {
+    return typeof operacion.concepto === 'string' && operacion.concepto.trim().length > 0
+      && typeof operacion.monto === 'number' && Number.isFinite(operacion.monto) && operacion.monto > 0
   }
   return operacion.tipo === CAMBIO_ESTADO
     ? operacion.ordenId != null && operacion.estadoId != null

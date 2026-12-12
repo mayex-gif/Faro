@@ -4,6 +4,7 @@
 // porque eso se interpreta en UTC y en Argentina se corre al día anterior.
 import { formatearDiferencia, formatearPesos, validarGasto } from './cierreOrden.js'
 import { hoyArgentina } from './recurrencia.js'
+import { gastosExtraSinEnviar } from '../offline/datosCola.js'
 
 // La marca de una OT o un gasto extra que llegó cuando su día ya estaba cerrado
 export const MARCA_TARDIA = 'Llegó después del cierre'
@@ -102,6 +103,22 @@ export function puedeCerrarElDia(dia, hoy) {
 export function textoDeCierre(dia, hoy) {
   const cuando = dia?.fecha === hoy ? 'hoy' : 'ese día'
   return `Se guarda el total de ${cuando}: ${formatearPesos(dia?.total ?? 0)}. Lo que llegue después va a quedar marcado como “${MARCA_TARDIA}”. No se puede reabrir.`
+}
+
+// La suma de una lista de extras, redondeada a centavos (0,1 + 0,2 no tiene que dar 0,30000000000000004)
+export function sumaDeExtras(extras = []) {
+  const centavos = extras.reduce((total, extra) => total + Math.round(Number(extra.monto) * 100), 0)
+  return centavos / 100
+}
+
+// La lista del capataz: sus extras sin enviar (los del cuaderno del celular) arriba de todo y marcados "sinEnviar",
+// y después los que ya están en el servidor. Los sin enviar todavía no tienen número (id null).
+export function extrasDelCapataz(extras = [], cola = []) {
+  const sinEnviar = gastosExtraSinEnviar(cola).map((operacion) => ({
+    id: null, claveLocal: operacion.operacionId, concepto: operacion.concepto, monto: operacion.monto,
+    cargadoPor: operacion.usuarioNombre, creadoEn: operacion.creadaEn, tardio: false, sinEnviar: true,
+  }))
+  return [...sinEnviar, ...extras]
 }
 
 // Revisa el pop-up de "+ Gasto extra". Devuelve { errores: { concepto?, monto? }, valido, valores: { concepto, monto } }

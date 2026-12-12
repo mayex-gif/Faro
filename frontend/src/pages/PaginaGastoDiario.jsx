@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { borrarGastoExtra, cerrarDia, obtenerGastoDiario } from '../api/gastoDiario'
+import { borrarGastoExtra, cerrarDia, crearGastoExtra, obtenerGastoDiario } from '../api/gastoDiario'
+import GastoDiarioCapataz from '../components/GastoDiarioCapataz'
 import Icono from '../components/Icono'
+import PopUpGastoExtra from '../components/PopUpGastoExtra'
 import PastillaTipoTrabajo from '../components/PastillaTipoTrabajo'
 import PopUpConfirmarGasto from '../components/PopUpConfirmarGasto'
 import { useSesion } from '../context/useSesion'
@@ -10,13 +12,13 @@ import {
   textoDeCierre, textoDelEstado, textoDelGastoDeOrden, tituloDelDia,
 } from '../utils/gastoDiario'
 import { aspectoDelTipo } from '../utils/historia'
-import { puedeCerrarDia, puedeVerCajaCompleta } from '../utils/permisos'
+import { puedeCargarGastoExtra, puedeCerrarDia, puedeVerCajaCompleta } from '../utils/permisos'
 import '../estilos-gasto-diario.css'
 
 // La caja del día: las OT finalizadas ese día + los gastos extra (la nafta del camión, etc.), con el total.
 // Se cierra sola a las 00:00 o a mano (solo el encargado). Las reglas y los textos están en utils/gastoDiario.js.
 // params.fecha ("AAAA-MM-DD", opcional): abre ese día (lo usa Reportes). Sin fecha, abre hoy.
-// TODO paso 7: modo capataz (sus extras de hoy) y el botón "+ Gasto extra" con su pop-up. Va en el encabezado de "Gastos extra".
+// Esta es la vista del encargado; el capataz ve GastoDiarioCapataz (solo sus extras de hoy, también sin señal).
 function PaginaGastoDiario({ params = {} }) {
   const { usuario } = useSesion()
   const [hoy] = useState(() => hoyEnArgentina())
@@ -67,6 +69,22 @@ function PaginaGastoDiario({ params = {} }) {
     setErrorPopUp('')
   }
 
+  // El encargado carga en el día que está mirando (POST con la fecha). Sin señal no se anota en el cuaderno:
+  // el cuaderno guarda solo "hoy" y el encargado trabaja desde la compu, así que se avisa y se puede reintentar.
+  async function cargarExtra({ concepto, monto }) {
+    setEnviando(true)
+    setErrorPopUp('')
+    try {
+      await crearGastoExtra({ concepto, monto, fecha })
+      cerrarPopUp()
+      recargar()
+    } catch (e) {
+      setErrorPopUp(e.estado ? e.message : 'No hay conexión con el servidor. Revisá la señal e intentá nuevamente.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
   async function confirmar() {
     setEnviando(true)
     setErrorPopUp('')
@@ -82,18 +100,8 @@ function PaginaGastoDiario({ params = {} }) {
     }
   }
 
-  // Hasta el paso 7, el capataz entra por el menú pero todavía no tiene su modo de carga
-  if (!esEncargado) {
-    return (
-      <>
-        <div className="encabezado-pagina">
-          <p className="sobre-titulo">CAJA DEL DÍA</p>
-          <h1>Gasto del día</h1>
-        </div>
-        <div className="mensaje mensaje-informacion" role="status">Pronto vas a poder cargar acá los gastos extra de tu cuadrilla.</div>
-      </>
-    )
-  }
+  // El capataz tiene su propio modo: solo sus extras de hoy (components/GastoDiarioCapataz.jsx)
+  if (!esEncargado) return <GastoDiarioCapataz />
 
   const ordenes = dia?.ordenes ?? []
   const extras = dia?.extras ?? []
@@ -170,8 +178,15 @@ function PaginaGastoDiario({ params = {} }) {
             </div>
 
             <div className="gasto-dia-bloque">
-              {/* Paso 7: acá va el botón "+ Gasto extra" */}
-              <h3>Gastos extra <span className="contador">{extras.length}</span></h3>
+              <div className="gasto-dia-bloque-encabezado">
+                <h3>Gastos extra <span className="contador">{extras.length}</span></h3>
+                {puedeCargarGastoExtra(usuario) && (
+                  <button type="button" className="boton boton-primario"
+                    onClick={() => { setErrorPopUp(''); setPopUp({ tipo: 'cargar' }) }}>
+                    <Icono nombre="agregar" />Gasto extra
+                  </button>
+                )}
+              </div>
               {extras.length === 0 ? (
                 <p className="gasto-dia-vacio">No se cargaron gastos extra este día.</p>
               ) : (
@@ -216,6 +231,10 @@ function PaginaGastoDiario({ params = {} }) {
         <PopUpConfirmarGasto tipo="ajustes" icono="guardar" etiqueta="Cierre del día" titulo={`¿Cerrar ${tituloDelDia(fecha, hoy)}?`}
           texto={textoDeCierre(dia, hoy)} textoBoton="Sí, cerrar el día" textoOcupado="Cerrando…"
           enviando={enviando} error={errorPopUp} onConfirmar={confirmar} onCerrar={cerrarPopUp} />
+      )}
+      {popUp?.tipo === 'cargar' && (
+        <PopUpGastoExtra titulo={tituloDelDia(fecha, hoy)} diaCerrado={dia?.cerrado === true}
+          enviando={enviando} error={errorPopUp} onGuardar={cargarExtra} onCerrar={cerrarPopUp} />
       )}
       {popUp?.tipo === 'borrar' && (
         <PopUpConfirmarGasto tipo="cancelar" icono="borrar" etiqueta="Gasto extra" titulo="¿Borrar este gasto extra?"

@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  ALTA_ORDEN, CAMBIO_ESTADO, COMENTARIO, CONFLICTO, PENDIENTE, REINTENTAR, SESION,
+  ALTA_ORDEN, CAMBIO_ESTADO, COMENTARIO, CONFLICTO, GASTO_EXTRA, PENDIENTE, REINTENTAR, SESION,
   aplicarIgual, aplicarPendientes, clasificarError, comentariosSinEnviar, conflictoDesdeError, crearAltaOrden, crearCambioEstado,
-  crearComentario, cuantosSeEnviaron, pedidoDeEnvio,
+  crearComentario, crearGastoExtra, cuantosSeEnviaron, gastosExtraSinEnviar, pedidoDeEnvio,
   cuadernoPorPersona, cuerpoDeEnvio, estaEsperando, marcarConflicto, nuevoNumero, operacionValida, resumenCola, siguienteParaEnviar, sumarIntento,
 } from '../src/offline/datosCola.js'
 
@@ -314,4 +314,38 @@ test('una comanda sin terminadoEn arma el cuerpo igual que antes (y lo que no es
   assert.equal('terminadoEn' in raro, false)
   const vacio = crearCambioEstado(capataz, ot7, finalizada, { numero: 'n-19', datosCierre: { terminadoEn: '' } })
   assert.equal('terminadoEn' in vacio, false)
+})
+
+test('un gasto extra sin señal guarda concepto y monto (número) y se manda a su ventanilla con hechoEn', () => {
+  const gasto = crearGastoExtra(capataz, { concepto: '  Nafta del camión  ', monto: 1500.5 },
+    { ahora: new Date(Date.UTC(2026, 11, 12, 13, 15)), numero: 'g1' })
+  assert.equal(gasto.tipo, GASTO_EXTRA)
+  assert.equal(gasto.estado, PENDIENTE)
+  assert.equal(gasto.concepto, 'Nafta del camión')
+  assert.equal(operacionValida(gasto), true)
+  const pedido = pedidoDeEnvio(gasto)
+  assert.equal(pedido.ruta, '/sincronizacion/gastos-extra/g1')
+  assert.equal(pedido.esJson, true)
+  assert.deepEqual(JSON.parse(pedido.body), { hechoEn: '2026-12-12T13:15:00.000Z', concepto: 'Nafta del camión', monto: 1500.5 })
+  assert.equal(typeof JSON.parse(pedido.body).monto, 'number')
+})
+
+test('reenviar el mismo gasto extra usa el mismo número de comanda (el backend no lo duplica)', () => {
+  const gasto = crearGastoExtra(capataz, { concepto: 'Nafta', monto: 100 })
+  assert.match(gasto.operacionId, UUID)
+  assert.equal(pedidoDeEnvio(sumarIntento(gasto)).ruta, pedidoDeEnvio(gasto).ruta)
+})
+
+test('un gasto extra del cuaderno es válido solo con concepto y monto mayor a 0; no hace esperar a nadie', () => {
+  const gasto = crearGastoExtra(capataz, { concepto: 'Nafta', monto: 100 }, { numero: 'g2' })
+  assert.equal(operacionValida({ ...gasto, concepto: '  ' }), false)
+  assert.equal(operacionValida({ ...gasto, monto: 0 }), false)
+  assert.equal(operacionValida({ ...gasto, monto: '100' }), false)
+  assert.equal(siguienteParaEnviar([gasto])?.operacionId, 'g2')
+})
+
+test('los gastos extra sin enviar se listan del más nuevo al más viejo, sin los que ya chocaron', () => {
+  const g = (numero, minuto) => crearGastoExtra(capataz, { concepto: numero, monto: 10 }, { numero, ahora: new Date(Date.UTC(2026, 11, 12, 13, minuto)) })
+  const cola = [g('a', 1), marcarConflicto(g('b', 2), { mensaje: 'x' }), g('c', 3), cambio(ot7, enCurso, 30, 'z')]
+  assert.deepEqual(gastosExtraSinEnviar(cola).map((o) => o.operacionId), ['c', 'a'])
 })

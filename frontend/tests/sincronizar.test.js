@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import { EVENTO_RESPUESTA, enviarPendientes, esperaParaReintentar, iniciarSincronizacion } from '../src/offline/sincronizar.js'
 import { guardarOperacion, leerCola } from '../src/offline/cola.js'
-import { CONFLICTO, PENDIENTE, REINTENTAR, SESION, crearCambioEstado } from '../src/offline/datosCola.js'
+import { CONFLICTO, PENDIENTE, REINTENTAR, SESION, crearCambioEstado, crearGastoExtra } from '../src/offline/datosCola.js'
 import { ErrorApi } from '../src/api/cliente.js'
 import { guardarSesion, limpiarSesion } from '../src/utils/sesion.js'
 
@@ -236,4 +236,23 @@ test('cada respuesta del servidor (bien o conflicto) se avisa, para poner al dí
   await enviarPendientes(carlos, { enviar })
   assert.deepEqual(avisos.map((aviso) => [aviso.operacion.operacionId, aviso.respuesta?.estadoNombre ?? aviso.conflicto?.motivo]),
     [['a', 'En curso'], ['b', 'ORDEN_CERRADA']])
+})
+
+test('un gasto extra rechazado (400/409) queda para revisar y uno con servidor caído se reintenta; sin pasar por la OT', async (t) => {
+  preparar(t)
+  const gasto = (numero, minuto) => crearGastoExtra(carlos, { concepto: numero, monto: 100 }, { numero, ahora: new Date(Date.UTC(2026, 11, 12, 13, minuto)) })
+  await guardarOperacion(gasto('g1', 1))
+  await guardarOperacion(gasto('g2', 2))
+  const { recibidas, enviar } = servidor((operacion) => {
+    if (operacion.operacionId === 'g1') throw new ErrorApi(409, 'Ese número de operación ya lo usó otra persona.')
+  })
+  assert.deepEqual(await enviarPendientes(carlos, { enviar }), { enviadas: 1, conflictos: 1, freno: null })
+  assert.deepEqual(recibidas, ['g1', 'g2'])
+  const cola = await leerCola(5)
+  assert.deepEqual(cola.map((o) => [o.operacionId, o.estado]), [['g1', CONFLICTO]])
+
+  await guardarOperacion(gasto('g3', 3))
+  const caido = servidor(() => { throw new ErrorApi(503, 'Error 503') })
+  assert.equal((await enviarPendientes(carlos, { enviar: caido.enviar })).freno, REINTENTAR)
+  assert.equal((await leerCola(5)).find((o) => o.operacionId === 'g3').intentos, 1)
 })
