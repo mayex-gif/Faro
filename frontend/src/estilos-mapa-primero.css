@@ -109,7 +109,7 @@
 /* ---- Celular y tablet (hasta 1050 px; usePantallaAngosta usa el mismo ancho) ----
    El mapa ocupa todo. Encima: los botoncitos arriba, "Ver como lista", la leyenda chica, la tarjeta desde abajo
    y, si se abre, la ficha completa o la lista a pantalla completa. */
-.botoncitos-sobre-mapa, .boton-flotante { display: none; }
+.boton-flotante { display: none; }
 @media (max-width: 1050px) {
   .pantalla-mapa-angosta { position: relative; display: block; height: 100%; overflow: hidden; }
   .pantalla-mapa-angosta .columna-mapa { position: absolute; inset: 0; }
@@ -118,16 +118,18 @@
   .pantalla-mapa-angosta .panel-lugar { position: absolute; inset: 0; z-index: 5; border: 0; }
   .panel-lugar-datos h2:focus { outline: none; }
 
-  /* Botoncitos arriba del mapa: una sola fila que se desliza de costado */
-  .botoncitos-sobre-mapa { position: absolute; top: 12px; right: 0; left: 0; z-index: 2; display: flex; flex-wrap: nowrap; padding: 2px 12px 6px; overflow-x: auto; scrollbar-width: none; }
-  .botoncitos-sobre-mapa::-webkit-scrollbar { display: none; }
-  .botoncitos-sobre-mapa .botoncito { flex: none; min-height: 40px; border-color: transparent; box-shadow: 0 1px 4px rgb(20 61 72 / 25%); }
-  /* Los +/− del mapa bajan para no quedar debajo de los botoncitos */
-  .pantalla-mapa-angosta .leaflet-top { top: 112px; }
+  /* Fila de controles debajo de las pestañas: Filtros (o modo noche) y Agregar a la izquierda, Lista a la derecha.
+     La fila deja pasar los toques al mapa; solo los botones los reciben. */
+  .controles-mapa { position: absolute; top: 66px; right: 12px; left: 12px; z-index: 2; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+  .pantalla-mapa-angosta .controles-mapa > * { position: static; flex: none; pointer-events: auto; }
+  .pantalla-mapa-angosta .controles-mapa .boton-ver-lista { margin-left: auto; }
+  /* Los +/− del mapa van a la derecha, debajo de "Lista" */
+  .pantalla-mapa-angosta .columna-mapa .leaflet-top.leaflet-left { top: 110px; right: 0; left: auto; }
+  .pantalla-mapa-angosta .leaflet-top.leaflet-left .leaflet-control { margin-right: 12px; margin-left: 0; }
 
   .boton-flotante { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--blanco); color: var(--texto); font-size: 0.875rem; font-weight: 650; box-shadow: 0 2px 8px rgb(20 61 72 / 25%); }
   .boton-flotante .icono { width: 18px; height: 18px; color: var(--enlace); }
-  .boton-ver-lista { top: 66px; right: 12px; }
+  .boton-flotante:focus-visible, .boton-ocultar-leyenda:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
   .boton-ver-mapa { bottom: 16px; left: 50%; z-index: 6; transform: translateX(-50%); background: var(--lateral); color: var(--blanco); }
   .boton-ver-mapa .icono { color: var(--marca-celeste); }
 
@@ -135,7 +137,25 @@
   .pantalla-mapa-angosta .leyenda-flotante { left: 12px; bottom: 12px; max-width: calc(100% - 24px); padding: 6px 10px; }
   .pantalla-mapa-angosta .leyenda-flotante .opciones-radio { display: none; }
   .pantalla-mapa-angosta .leyenda-flotante .leyenda { gap: 2px 10px; font-size: 0.75rem; }
-  .pantalla-mapa-angosta.con-tarjeta .leyenda-flotante { display: none; }
+  .pantalla-mapa-angosta.con-tarjeta .leyenda-flotante, .pantalla-mapa-angosta.con-tarjeta .boton-leyenda { display: none; }
+
+  /* Leyenda plegada: una píldora abajo a la izquierda, con puntitos de color (decorativos) y el texto */
+  .boton-leyenda { bottom: 12px; left: 12px; z-index: 1; }
+  .puntos-leyenda { display: inline-flex; gap: 3px; }
+  .punto-leyenda { width: 10px; height: 10px; border: 1px solid rgb(20 61 72 / 35%); border-radius: 50%; }
+  /* "Ocultar colores": arriba de la leyenda abierta */
+  .boton-ocultar-leyenda { display: inline-flex; align-items: center; align-self: flex-start; gap: 8px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--enlace); font-size: 0.875rem; font-weight: 650; }
+  .boton-ocultar-leyenda .icono { width: 18px; height: 18px; }
+
+  /* La hoja de "Filtros": sube desde abajo; tocar afuera la cierra */
+  .hoja-filtros-fondo { position: fixed; inset: 0; z-index: 1600; display: flex; align-items: flex-end; justify-content: center; background: rgba(10, 25, 31, 0.5); }
+  .hoja-filtros { display: flex; flex-direction: column; gap: 14px; width: min(100%, 520px); max-height: 92dvh; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; border-radius: 20px 20px 0 0; background: var(--blanco); box-shadow: 0 -8px 24px rgb(10 25 31 / 20%); }
+  .hoja-filtros h2 { font-size: 1.125rem; outline: none; }
+  .botoncitos-en-hoja { flex-wrap: wrap; gap: 10px; }
+  .botoncitos-en-hoja .botoncito { min-height: 44px; padding: 0 16px; font-size: 0.875rem; }
+  .hoja-filtros-botones { display: flex; gap: 10px; }
+  .hoja-filtros-botones .boton { flex: 1; min-height: 48px; }
+  .hoja-filtros .botoncito:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 }
 
 /* Aviso de lugares con la ubicación fuera del pueblo (columna de lugares) */
@@ -167,13 +187,16 @@
 .contenedor-lugar-nuevo { display: flex; min-width: 0; min-height: 0; border-left: 1px solid var(--borde); }
 .contenedor-lugar-nuevo .panel-lugar { flex: 1; border-left: 0; }
 @media (max-width: 1050px) {
-  /* Celular: el botón va a la izquierda (a la derecha está "Ver como lista") y el formulario sube desde abajo */
-  .boton-agregar-lugar { top: 66px; right: auto; left: 12px; border-radius: 22px; }
+  /* Celular y tablet: el botón va en la fila de controles (.controles-mapa) y el formulario sube desde abajo */
+  .boton-agregar-lugar { border-radius: 22px; }
   .pantalla-mapa-angosta.vista-lista .boton-agregar-lugar { display: none; }
-  /* Mientras se agrega un lugar, los filtros y "Ver como lista" no se usan: se esconden para dejar más mapa a la vista */
-  .pantalla-mapa-angosta.agregando-lugar .botoncitos-sobre-mapa,
-  .pantalla-mapa-angosta.agregando-lugar .boton-ver-lista { display: none; }
-  .aviso-mapa { top: 120px; }
+  /* Mientras se agrega un lugar, los filtros y "Lista" no se usan: la fila ni se dibuja (dejar más mapa a la vista) */
+  /* El aviso queda debajo de las pestañas y de la fila de controles, sin tapar los +/− de la derecha */
+  .aviso-mapa { top: 118px; max-width: calc(100% - 140px); }
   .hoja-lugar-nuevo { position: absolute; right: 0; bottom: 0; left: 0; z-index: 5; max-height: 72%; overflow-y: auto; border-radius: 20px 20px 0 0; background: var(--blanco); box-shadow: 0 -4px 16px rgb(20 61 72 / 18%); }
   .hoja-lugar-nuevo .panel-lugar { position: static; overflow: visible; }
+}
+/* "Agregar lugar" se esconde en el celular (ahí está en el "+" de la cabecera); en la tablet sigue en la fila */
+@media (max-width: 760px) {
+  .pantalla-mapa-angosta .controles-mapa .boton-agregar-lugar { display: none; }
 }

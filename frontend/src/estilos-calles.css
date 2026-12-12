@@ -43,10 +43,8 @@
 /* El aviso ("Tocá sobre ...") queda encima del mapa: que no se coma los toques mientras se marca */
 .eligiendo-tramo .aviso-mapa { pointer-events: none; }
 
-/* Celular: mientras se marca el tramo, los filtros y "Ver como lista" se esconden (como al agregar un lugar) */
+/* Celular: mientras se marca el tramo, la fila de controles (Filtros y Lista) no se dibuja (como al agregar un lugar) */
 @media (max-width: 1050px) {
-  .pantalla-mapa-angosta.eligiendo-tramo .botoncitos-sobre-mapa,
-  .pantalla-mapa-angosta.eligiendo-tramo .boton-ver-lista { display: none; }
   /* Marcando: la hoja queda chica para dejar a la vista la mayor parte de la calle */
   .hoja-lugar-nuevo .elegir-tramo-tramo .panel-lugar-cabecera { padding: 12px 16px 8px; }
   .hoja-lugar-nuevo .elegir-tramo-tramo .panel-lugar-seccion { gap: 8px; padding: 10px 16px 12px; }

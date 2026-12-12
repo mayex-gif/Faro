@@ -4,9 +4,9 @@ import { listarEstados } from '../api/estadosOrden'
 import { listarPuntos } from '../api/infraestructura'
 import { listarCuadrillas } from '../api/cuadrillas'
 import AccesoGastoDeHoy from '../components/AccesoGastoDeHoy'
-import BotoncitosLugares from '../components/BotoncitosLugares'
 import FiltrosOrdenes from '../components/FiltrosOrdenes'
 import FormularioLugarMapa from '../components/FormularioLugarMapa'
+import HojaFiltrosMapa from '../components/HojaFiltrosMapa'
 import Icono from '../components/Icono'
 import ElegirTramo from '../components/ElegirTramo'
 import ListaLugares from '../components/ListaLugares'
@@ -52,10 +52,20 @@ function leerModoNoche() {
   }
 }
 
+// Leyenda del mapa en el celular y la tablet: plegada (una píldora) o abierta. Se recuerda en este navegador.
+const CLAVE_LEYENDA = 'faro-mapa-leyenda'
+function leerLeyendaAbierta() {
+  try {
+    return window.localStorage.getItem(CLAVE_LEYENDA) === '1'
+  } catch {
+    return false
+  }
+}
+
 // En la compu, tres columnas: a la izquierda la lista de lugares con sus filtros, en el centro el mapa y,
 // a la derecha, la ficha del lugar elegido. La lista y el mapa muestran los mismos lugares.
-// En el celular y la tablet (usePantallaAngosta): el mapa ocupa todo, los botoncitos van arriba,
-// "Ver como lista" muestra la lista encima, al tocar un lugar sube una tarjeta desde abajo y
+// En el celular y la tablet (usePantallaAngosta): el mapa ocupa todo, "Filtros" abre una hoja con los botoncitos,
+// "Lista" muestra la lista encima, al tocar un lugar sube una tarjeta desde abajo y
 // "Ver ficha e historia" abre la ficha completa encima del mapa.
 // params.lugarId: el lugar con el que arranca abierta la ficha (por ejemplo, al volver de "+ Nueva OT acá").
 function PaginaMapa({ params, onNavegar }) {
@@ -75,6 +85,10 @@ function PaginaMapa({ params, onNavegar }) {
   const [ocultos, setOcultos] = useState({}) // estados de luminaria destildados en la leyenda: { apagada: true }
   const [ocultasPorAntiguedad, setOcultasPorAntiguedad] = useState({}) // nuevas/viejas destildadas: { vieja: true }
   const [noche, setNoche] = useState(leerModoNoche) // modo noche (pestaña Luminarias)
+  const [leyendaAbierta, setLeyendaAbierta] = useState(leerLeyendaAbierta) // leyenda desplegada (celular y tablet)
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false) // la hoja de "Filtros" (celular y tablet)
+  const pildoraLeyenda = useRef(null) // para devolverle el foco al plegar la leyenda
+  const agregarRevisado = useRef(false) // "params.agregar" se atiende una sola vez
   const [soloVisibles, setSoloVisibles] = useState(false)
   const [zonaVisible, setZonaVisible] = useState(null) // lo que se ve en el mapa en este momento
   const [lugarActivoId, setLugarActivoId] = useState(params?.lugarId ?? null) // el lugar elegido: su ficha se ve a la derecha
@@ -161,6 +175,22 @@ function PaginaMapa({ params, onNavegar }) {
       // sin almacenamiento (modo privado, permisos): el modo noche dura solo esta visita
     }
   }, [noche])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CLAVE_LEYENDA, leyendaAbierta ? '1' : '0')
+    } catch {
+      // sin almacenamiento (modo privado, permisos): la leyenda dura solo esta visita
+    }
+  }, [leyendaAbierta])
+
+  // Si se llegó con params.agregar (desde el "+" del celular), al terminar de cargar empieza a agregar, una sola vez.
+  useEffect(() => {
+    if (cargando || error || agregarRevisado.current) return
+    agregarRevisado.current = true
+    if (params?.agregar && puedeAgregar) empezarAgregar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo importa cuándo termina de cargar
+  }, [cargando, error])
 
   // El aviso de "Se registró..." desaparece solo.
   useEffect(() => {
@@ -321,6 +351,7 @@ function PaginaMapa({ params, onNavegar }) {
   function cambiarPestana(nueva) {
     if (nueva === pestana) return
     setPestana(nueva)
+    setFiltrosAbiertos(false)
     if (nueva === 'luminarias') setEligiendoTramo(null) // en Luminarias no hay calles
     const lugar = resumenActivo?.lugar
     const noEsta = (nueva === 'luminarias' && !esLuminaria(lugar)) || (nueva === 'calles' && !esCalle(lugar))
@@ -413,9 +444,32 @@ function PaginaMapa({ params, onNavegar }) {
   else if (resumenActivo || conHoja) clase += ' pantalla-mapa-con-ficha'
   if (calleDelTramo && !angosta) clase += ' eligiendo-tramo'
   if (pestana === 'luminarias') clase += ' pantalla-mapa-luminarias'
-  if (pestana !== 'todo') clase += ' pantalla-mapa-sin-botoncitos' // celular: los botoncitos de filtro son solo de "Todo el pueblo"
+  const cantidadFiltros = (filtrosLugares.conTrabajos ? 1 : 0) + filtrosLugares.tipos.length // los prendidos en "Filtros"
+  const mostrarLeyenda = !angosta || leyendaAbierta // en la compu siempre; en el celular y la tablet, si está desplegada
   const TITULOS_MAPA = { todo: 'Mapa de lugares', luminarias: 'Mapa de luminarias', calles: 'Mapa de calles' }
   const TEXTO_AGREGAR = { todo: 'Agregar lugar', luminarias: 'Agregar luminaria', calles: 'Agregar calle' }
+
+  const botonNoche = pestana === 'luminarias' && !cargando && !error && (
+    <button type="button" className={puedeAgregar ? 'boton-modo-noche' : 'boton-modo-noche boton-modo-noche-arriba'}
+      aria-pressed={noche} onClick={() => setNoche((anterior) => !anterior)}>
+      <Icono nombre={noche ? 'sol' : 'luna'} />{noche ? 'Modo día' : 'Modo noche'}
+    </button>
+  )
+  const botonAgregar = puedeAgregar && !ocupadoEnElMapa && !cargando && !error && (
+    <button type="button" className="boton boton-primario boton-agregar-lugar" onClick={() => empezarAgregar()}>
+      <Icono nombre="agregar" />{TEXTO_AGREGAR[pestana]}
+    </button>
+  )
+  // Colores de la píldora de la leyenda (solo decorativos: el texto dice qué son)
+  const coloresPildora = pestana === 'luminarias'
+    ? ESTADOS_LUMINARIA.map((estado) => estado.color)
+    : [...PRIORIDADES_DE_MAYOR_A_MENOR.map((prioridad) => COLORES_PRIORIDAD[prioridad.valor]), COLOR_SIN_TRABAJOS]
+  const botonOcultarLeyenda = angosta && (
+    <button type="button" className="boton-ocultar-leyenda" aria-expanded={true} aria-controls="leyenda-mapa"
+      onClick={() => { setLeyendaAbierta(false); requestAnimationFrame(() => pildoraLeyenda.current?.focus()) }}>
+      <Icono nombre="cerrar" />Ocultar colores
+    </button>
+  )
 
   return (
     <div className={clase}>
@@ -492,20 +546,12 @@ function PaginaMapa({ params, onNavegar }) {
           </div>
         )}
 
-        {/* Pestaña Luminarias: modo noche (mapa oscuro; las que funcionan tiran luz) */}
-        {pestana === 'luminarias' && !cargando && !error && (
-          <button type="button" className={puedeAgregar ? 'boton-modo-noche' : 'boton-modo-noche boton-modo-noche-arriba'}
-            aria-pressed={noche} onClick={() => setNoche((anterior) => !anterior)}>
-            <Icono nombre={noche ? 'sol' : 'luna'} />{noche ? 'Modo día' : 'Modo noche'}
-          </button>
-        )}
+        {/* Pestaña Luminarias: modo noche (mapa oscuro; las que funcionan tiran luz). En el celular va en la fila de controles. */}
+        {!angosta && botonNoche}
 
-        {/* Encargado y mesa de entradas: agregar un lugar tocando el mapa (sin escribir coordenadas) */}
-        {puedeAgregar && !ocupadoEnElMapa && !cargando && !error && (
-          <button type="button" className="boton boton-primario boton-agregar-lugar" onClick={() => empezarAgregar()}>
-            <Icono nombre="agregar" />{TEXTO_AGREGAR[pestana]}
-          </button>
-        )}
+        {/* Encargado y mesa de entradas: agregar un lugar tocando el mapa (sin escribir coordenadas).
+            En el celular y la tablet va en la fila de controles. */}
+        {!angosta && botonAgregar}
 
         {/* Solo el encargado y solo en la compu (en celular y tablet no hay lugar: ahí se entra por el menú) */}
         {puedeVerCajaCompleta(usuario) && !angosta && !ocupadoEnElMapa && !cargando && !error && (
@@ -516,19 +562,41 @@ function PaginaMapa({ params, onNavegar }) {
           {aviso && <><Icono nombre="guardar" />{aviso}</>}
         </p>
 
-        {/* Celular y tablet: botoncitos arriba del mapa (se deslizan de costado) y "Ver como lista" */}
-        {angosta && (
-          <>
-            {pestana === 'todo' && <BotoncitosLugares filtros={filtrosLugares} onCambiar={setFiltrosLugares} className="botoncitos-sobre-mapa" />}
+        {/* Celular y tablet: una fila debajo de las pestañas. A la izquierda "Filtros" (y modo noche o "Agregar", según el ancho)
+            y a la derecha "Lista". Mientras se agrega un lugar o se marca un tramo no se muestra. */}
+        {angosta && !ocupadoEnElMapa && !cargando && !error && (
+          <div className="controles-mapa">
+            {pestana === 'todo' && (
+              <button type="button" className="boton-flotante boton-filtros" aria-haspopup="dialog"
+                aria-label={cantidadFiltros > 0 ? `Filtros, ${cantidadFiltros} ${cantidadFiltros === 1 ? 'activo' : 'activos'}` : undefined}
+                onClick={() => setFiltrosAbiertos(true)}>
+                <Icono nombre="filtro" />{cantidadFiltros > 0 ? `Filtros (${cantidadFiltros})` : 'Filtros'}
+              </button>
+            )}
+            {botonNoche}
+            {botonAgregar}
             <button type="button" className="boton-flotante boton-ver-lista" onClick={() => setVistaAngosta('lista')}>
-              <Icono nombre="lista" />{pestana === 'luminarias' ? 'Ver resumen' : 'Ver como lista'}
+              <Icono nombre="lista" />{pestana === 'luminarias' ? 'Ver resumen' : 'Lista'}
             </button>
-          </>
+          </div>
         )}
 
-        {/* Leyenda sobre el mapa. Pestaña Luminarias: el dibujo de cada estado. Si no: qué significa cada color. */}
-        {pestana === 'luminarias' ? (
-          <div className="leyenda-flotante leyenda-luminarias">
+        {/* Celular y tablet: la leyenda plegada es una píldora; con la tarjeta abierta se esconde */}
+        {angosta && !leyendaAbierta && !cargando && !error && (
+          <button ref={pildoraLeyenda} type="button" className="boton-flotante boton-leyenda"
+            aria-expanded={false} aria-controls="leyenda-mapa" onClick={() => setLeyendaAbierta(true)}>
+            <span className="puntos-leyenda" aria-hidden="true">
+              {coloresPildora.map((color) => <span key={color} className="punto-leyenda" style={{ background: color }} />)}
+            </span>
+            Qué es cada color
+          </button>
+        )}
+
+        {/* Leyenda sobre el mapa. Pestaña Luminarias: el dibujo de cada estado. Si no: qué significa cada color.
+            En el celular y la tablet solo se ve desplegada (con "Ocultar colores"). */}
+        {mostrarLeyenda && pestana === 'luminarias' ? (
+          <div id={angosta ? 'leyenda-mapa' : undefined} className="leyenda-flotante leyenda-luminarias">
+            {botonOcultarLeyenda}
             {/* La leyenda también filtra: destildar un estado lo saca del mapa (los conteos no cambian) */}
             <fieldset className="leyenda-filtro">
               <legend className="leyenda-titulo">Mostrar en el mapa</legend>
@@ -563,8 +631,9 @@ function PaginaMapa({ params, onNavegar }) {
             </fieldset>
             <p className="leyenda-ayuda">De lejos cada luminaria es un puntito de su color: acercate para ver los postes. Se actualiza solo con las OT.</p>
           </div>
-        ) : (
-          <div className="leyenda-flotante">
+        ) : mostrarLeyenda && (
+          <div id={angosta ? 'leyenda-mapa' : undefined} className="leyenda-flotante">
+            {botonOcultarLeyenda}
             <fieldset className="opciones-radio">
               <legend>Colorear por</legend>
               <label>
@@ -612,6 +681,12 @@ function PaginaMapa({ params, onNavegar }) {
           </div>
         )}
       </section>
+
+      {/* Celular y tablet: la hoja con los botoncitos para filtrar (solo en "Todo el pueblo") */}
+      {angosta && pestana === 'todo' && filtrosAbiertos && (
+        <HojaFiltrosMapa filtros={filtrosLugares} cantidad={cantidadFiltros} onCambiar={setFiltrosLugares}
+          onCerrar={() => setFiltrosAbiertos(false)} />
+      )}
 
       {angosta && vistaAngosta === 'lista' && (
         <button type="button" className="boton-flotante boton-ver-mapa" onClick={() => setVistaAngosta('mapa')}>
