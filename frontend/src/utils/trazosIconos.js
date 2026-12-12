@@ -52,6 +52,8 @@ export const TRAZOS_ICONOS = {
   bacheo: 'M3 10h18 M5 10c0 5 3 9 7 9s7-4 7-9',
   limpieza: 'M5 7h14 M9 7V4h6v3 M7 7l1 13h8l1-13 M10 11v5 M14 11v5',
   otro: 'M6 12h.01 M12 12h.01 M18 12h.01',
+  actualizar: 'M21 12a9 9 0 1 1-2.64-6.36L21 8 M21 3v5h-5', // flecha circular
+  puntos: 'M12 5h.01 M12 12h.01 M12 19h.01', // tres puntos en vertical
   finalizar: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z M8 12l3 3 5-6',
   atencion: 'M12 3 2.5 20h19Z M12 10v4 M12 17h.01',
   // Gasto del día: un billete

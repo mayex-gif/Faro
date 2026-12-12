@@ -9,7 +9,9 @@ import PopUpFinalizar from '../components/PopUpFinalizar'
 import PopUpCancelar from '../components/PopUpCancelar'
 import AvisoCambiosPendientes from '../components/AvisoCambiosPendientes'
 import Icono from '../components/Icono'
-import { accionPedida, cerradasSinEnviar, tareasDeCuadrilla } from '../utils/tareas'
+import MenuDesplegable from '../components/MenuDesplegable'
+import useEsCelular from '../hooks/useEsCelular'
+import { accionPedida, cerradasSinEnviar, resumenMisTareas, tareasDeCuadrilla } from '../utils/tareas'
 import { useSesion } from '../context/useSesion'
 import { tieneRol } from '../utils/permisos'
 import { leerToken } from '../utils/sesion'
@@ -86,6 +88,8 @@ function PaginaMisTareas({ params, onNavegar }) {
   const [copiaLocal, setCopiaLocal] = useState(null)
   const [guardandoCopia, setGuardandoCopia] = useState(false)
   const [avisoCopia, setAvisoCopia] = useState('')
+  const [verAyudaCopia, setVerAyudaCopia] = useState(false) // celular: el párrafo "¿Para qué sirve?" de la copia
+  const esCelular = useEsCelular()
   // El cuaderno: los cambios hechos sin señal que todavía no llegaron (o que hay que revisar)
   const { cola, pendientes, conflictos } = useColaCambios(usuario)
 
@@ -184,6 +188,22 @@ function PaginaMisTareas({ params, onNavegar }) {
   const cerradas = cuadrillaActual ? cerradasSinEnviar(ordenesVistas, estados, cuadrillaActual.id) : []
   // Mientras el backend no informe a qué cuadrilla pertenece cada OT (CONTRATO_CUADRILLAS.md), no se puede saber cuáles son "mis" tareas.
   const faltaDatoDeCuadrilla = ordenes.length > 0 && !ordenes.some((orden) => 'cuadrillaId' in orden)
+
+  // Mismas condiciones que siempre para poder guardar la copia
+  const noPuedeGuardarCopia = guardandoCopia || cargando || cargandoCuadrillas || Boolean(error) || Boolean(errorCuadrillas) || !cuadrillaActual || faltaDatoDeCuadrilla
+  const verEnMapa = (lugarId) => onNavegar('mapa', { lugarId, vez: Date.now() })
+
+  // Celular: el menú "⋮" de la copia sin señal (Ver y Borrar solo si hay copia; Borrar no mientras se procesa)
+  const opcionesCopia = [
+    ...(copiaLocal ? [{ clave: 'ver', titulo: 'Ver copia guardada', icono: 'historial' }] : []),
+    ...(copiaLocal && !guardandoCopia ? [{ clave: 'borrar', titulo: 'Borrar copia guardada', icono: 'borrar' }] : []),
+    { clave: 'ayuda', titulo: '¿Para qué sirve?', icono: 'atencion' },
+  ]
+  function elegirOpcionCopia(clave) {
+    if (clave === 'ver') window.location.assign('/sin-conexion.html')
+    else if (clave === 'borrar') eliminarConsulta()
+    else setVerAyudaCopia((anterior) => !anterior)
+  }
 
   async function guardarConsulta() {
     const token = leerToken()
@@ -331,12 +351,28 @@ function PaginaMisTareas({ params, onNavegar }) {
 
   return (
     <>
-      <div className="encabezado-pagina">
-        <p className="sobre-titulo">TRABAJO EN TERRITORIO</p>
-        <h1>Mis tareas</h1>
-        <p>{esCapataz ? 'Consultá los trabajos de tu cuadrilla y registrá su inicio y finalización.'
-          : 'Elegí una cuadrilla para supervisar sus trabajos asignados.'}</p>
-      </div>
+      {esCelular ? (
+        // Celular: título, resumen en una línea y ⟳ (reemplaza al botón "Actualizar tareas")
+        <div className="encabezado-pagina encabezado-mis-tareas">
+          <div>
+            <h1>Mis tareas</h1>
+            <p className="resumen-mis-tareas">
+              {resumenMisTareas({ cuadrilla: cuadrillaActual?.nombre, cantidad: tareas.length, hora: horaDe(cargadasA) || undefined })}
+            </p>
+          </div>
+          <button type="button" className="boton-actualizar-icono" aria-label="Actualizar tareas"
+            onClick={actualizar} disabled={cargando}>
+            <Icono nombre="actualizar" />
+          </button>
+        </div>
+      ) : (
+        <div className="encabezado-pagina">
+          <p className="sobre-titulo">TRABAJO EN TERRITORIO</p>
+          <h1>Mis tareas</h1>
+          <p>{esCapataz ? 'Consultá los trabajos de tu cuadrilla y registrá su inicio y finalización.'
+            : 'Elegí una cuadrilla para supervisar sus trabajos asignados.'}</p>
+        </div>
+      )}
 
       <div className="notificaciones" aria-live="polite" aria-atomic="true">
         {mensaje && <p className="mensaje mensaje-exito"><Icono nombre="guardar" />{mensaje}</p>}
@@ -345,13 +381,31 @@ function PaginaMisTareas({ params, onNavegar }) {
 
       {esCapataz && <AvisoCambiosPendientes cola={cola} />}
 
-      {esCapataz && <section className="panel copia-local" aria-labelledby="titulo-consulta-local" aria-busy={guardandoCopia}>
+      {esCapataz && esCelular && (
+        <section className="copia-local-celular" aria-label="Consulta sin conexión" aria-busy={guardandoCopia}>
+          <div className="copia-renglon">
+            <Icono nombre="descargar" />
+            <span className="copia-estado">
+              {copiaLocal ? <>Copia sin señal: <time dateTime={copiaLocal.fechaGuardado}>{fechaDeCopia(copiaLocal.fechaGuardado)}</time></> : 'Sin copia guardada'}
+            </span>
+            <button type="button" className="boton boton-secundario boton-copia" onClick={guardarConsulta} disabled={noPuedeGuardarCopia}>
+              {guardandoCopia ? 'Procesando copia…' : copiaLocal ? 'Actualizar copia local' : 'Guardar copia local'}
+            </button>
+            <MenuDesplegable etiqueta="Más opciones de la copia sin señal" claseBoton="boton-menu-icono"
+              contenidoBoton={<Icono nombre="puntos" />} opciones={opcionesCopia} onElegir={elegirOpcionCopia} />
+          </div>
+          {verAyudaCopia && <p className="copia-ayuda">Guardá una copia de tus tareas antes de salir, para poder consultarlas aunque abras FARO sin señal. Si la señal se corta mientras trabajás, lo que inicies o finalices queda guardado en este celular y se envía solo.</p>}
+          {avisoCopia && <p className="mensaje mensaje-informacion" role="status">{avisoCopia}</p>}
+        </section>
+      )}
+
+      {esCapataz && !esCelular && <section className="panel copia-local" aria-labelledby="titulo-consulta-local" aria-busy={guardandoCopia}>
         <h2 id="titulo-consulta-local">Consulta sin conexión</h2>
         <p>Guardá una copia de tus tareas antes de salir, para poder consultarlas aunque abras FARO sin señal. Si la señal se corta mientras trabajás, lo que inicies o finalices queda guardado en este celular y se envía solo.</p>
         {copiaLocal && <p>Última copia: <time dateTime={copiaLocal.fechaGuardado}>{fechaDeCopia(copiaLocal.fechaGuardado)}</time>.</p>}
         <div className="acciones">
           <button type="button" className="boton boton-secundario" onClick={guardarConsulta}
-            disabled={guardandoCopia || cargando || cargandoCuadrillas || Boolean(error) || Boolean(errorCuadrillas) || !cuadrillaActual || faltaDatoDeCuadrilla}>
+            disabled={noPuedeGuardarCopia}>
             {guardandoCopia ? 'Procesando copia…' : copiaLocal ? 'Actualizar copia local' : 'Guardar copia local'}
           </button>
           {copiaLocal && <>
@@ -362,7 +416,24 @@ function PaginaMisTareas({ params, onNavegar }) {
         {avisoCopia && <p className="mensaje mensaje-informacion" role="status">{avisoCopia}</p>}
       </section>}
 
-      <section className="panel listado panel-cuadrillas" aria-labelledby="titulo-mi-cuadrilla" aria-busy={cargandoCuadrillas}>
+      {/* Celular, capataz: su cuadrilla ya está en el resumen; solo quedan los avisos del panel */}
+      {esCelular && esCapataz && (errorCuadrillas || (!cargandoCuadrillas && !errorCuadrillas && !cuadrillaActual)) && (
+        <div className="avisos-cuadrilla">
+          {errorCuadrillas && (
+            <div className="mensaje mensaje-error" role="alert">
+              <div><strong>No se pudo completar la operación</strong><p>{errorCuadrillas}</p></div>
+              <button type="button" className="boton boton-secundario" onClick={actualizar}>
+                Volver a cargar
+              </button>
+            </div>
+          )}
+          {!cargandoCuadrillas && !errorCuadrillas && !cuadrillaActual && (
+            <p className="mensaje mensaje-informacion">Consultá al encargado para que revise la cuadrilla de tu cuenta.</p>
+          )}
+        </div>
+      )}
+
+      {!(esCelular && esCapataz) && <section className="panel listado panel-cuadrillas" aria-labelledby="titulo-mi-cuadrilla" aria-busy={cargandoCuadrillas}>
         <div className="panel-encabezado">
           <div>
             <h2 id="titulo-mi-cuadrilla">Tu cuadrilla</h2>
@@ -395,11 +466,11 @@ function PaginaMisTareas({ params, onNavegar }) {
               ))}
             </select>
           </div>}
-          <button type="button" className="boton boton-secundario" onClick={actualizar} disabled={cargando}>
+          {!esCelular && <button type="button" className="boton boton-secundario" onClick={actualizar} disabled={cargando}>
             Actualizar tareas
-          </button>
+          </button>}
         </div>
-      </section>
+      </section>}
 
       <section className="panel listado" aria-labelledby="titulo-mis-tareas" aria-busy={cargando}>
         <div className="panel-encabezado">
@@ -462,11 +533,13 @@ function PaginaMisTareas({ params, onNavegar }) {
                   ocupada={orden.id === idGuardando}
                   bloqueada={idGuardando != null && orden.id !== idGuardando}
                   onAccion={accion}
-                  onVerFicha={(lugarId) => onNavegar('ficha', { lugarId })} />
+                  onVerFicha={(lugarId) => onNavegar('ficha', { lugarId })}
+                  onVerEnMapa={verEnMapa} />
               ))}
               {cerradas.map((orden) => (
                 <TarjetaTarea key={orden.id} orden={orden} soloLectura
-                  onVerFicha={(lugarId) => onNavegar('ficha', { lugarId })} />
+                  onVerFicha={(lugarId) => onNavegar('ficha', { lugarId })}
+                  onVerEnMapa={verEnMapa} />
               ))}
             </ul>
           )
