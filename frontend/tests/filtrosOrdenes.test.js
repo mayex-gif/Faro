@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FILTROS_ORDENES_VACIOS, filtrarOrdenes, rangoFechasValido } from '../src/utils/filtrosOrdenes.js'
+import { ESTADO_ABIERTAS, FILTROS_ORDENES_VACIOS, filtrarOrdenes, rangoFechasValido, textoPastilla } from '../src/utils/filtrosOrdenes.js'
 
 // Solo datos en memoria: no se modifica la base.
 const ordenes = [
@@ -110,4 +110,64 @@ test('estado: sin coincidencias devuelve lista vacía y sin criterio no excluye 
 
 test('estado: una orden sin estado no aparece al filtrar por estado', () => {
   assert.ok(!idsEstado({ estadoId: '1' }).includes(44))
+})
+
+// ---------- Filtro "abiertas" y texto de la pastilla ----------
+
+const estadosFlujo = [
+  { id: 1, nombre: 'Pendiente', cierre: false },
+  { id: 2, nombre: 'En curso', cierre: false },
+  { id: 3, nombre: 'Finalizada', cierre: true },
+]
+const ordenesDeFlujo = [
+  { id: 1, estadoId: 1, prioridad: 'ALTA', fechaCreacion: '2026-10-01T00:00:00' },
+  { id: 2, estadoId: 2, prioridad: 'BAJA', fechaCreacion: '2026-10-01T00:00:00' },
+  { id: 3, estadoId: 3, prioridad: 'ALTA', fechaCreacion: '2026-10-01T00:00:00' },
+]
+const filtrar = (cambios, estados) => filtrarOrdenes(ordenesDeFlujo, { ...FILTROS_ORDENES_VACIOS, ...cambios }, estados).map((o) => o.id)
+
+test('"abiertas" deja las órdenes cuyo estado no cierra', () => {
+  assert.equal(ESTADO_ABIERTAS, 'abiertas')
+  assert.deepEqual(filtrar({ estadoId: ESTADO_ABIERTAS }, estadosFlujo), [1, 2])
+})
+
+test('"abiertas" compara los ids como texto', () => {
+  const estados = [{ id: '3', cierre: true }, { id: '1', cierre: false }]
+  assert.deepEqual(filtrar({ estadoId: ESTADO_ABIERTAS }, estados), [1, 2])
+})
+
+test('"abiertas" sin estados no filtra nada', () => {
+  assert.deepEqual(filtrar({ estadoId: ESTADO_ABIERTAS }), [1, 2, 3])
+  assert.deepEqual(filtrar({ estadoId: ESTADO_ABIERTAS }, []), [1, 2, 3])
+})
+
+test('"abiertas" se combina con los otros filtros', () => {
+  assert.deepEqual(filtrar({ estadoId: ESTADO_ABIERTAS, prioridad: 'ALTA' }, estadosFlujo), [1])
+})
+
+test('un estado concreto sigue filtrando igual, con o sin estados', () => {
+  assert.deepEqual(filtrar({ estadoId: '3' }, estadosFlujo), [3])
+  assert.deepEqual(filtrar({ estadoId: '2' }), [2])
+})
+
+test('textoPastilla: sin valor muestra el nombre del filtro', () => {
+  assert.equal(textoPastilla('Estado', '', []), 'Estado')
+  assert.equal(textoPastilla('Estado', null), 'Estado')
+  assert.equal(textoPastilla('Estado', undefined), 'Estado')
+})
+
+test('textoPastilla: "abiertas" y opción elegida', () => {
+  const opciones = [{ valor: 1, nombre: 'Pendiente' }, { valor: 2, nombre: 'En curso' }]
+  assert.equal(textoPastilla('Estado', ESTADO_ABIERTAS, opciones), 'Abiertas')
+  assert.equal(textoPastilla('Estado', '2', opciones), 'En curso')
+  assert.equal(textoPastilla('Estado', 1, opciones), 'Pendiente')
+})
+
+test('textoPastilla: valor que no está en las opciones muestra el nombre del filtro', () => {
+  assert.equal(textoPastilla('Estado', '99', [{ valor: 1, nombre: 'Pendiente' }]), 'Estado')
+  assert.equal(textoPastilla('Estado', '1'), 'Estado')
+})
+
+test('textoPastilla acepta opciones con "etiqueta" (como PRIORIDADES)', () => {
+  assert.equal(textoPastilla('Prioridad', 'ALTA', [{ valor: 'ALTA', etiqueta: 'Alta' }]), 'Alta')
 })
