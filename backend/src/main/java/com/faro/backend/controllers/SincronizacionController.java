@@ -3,7 +3,10 @@ package com.faro.backend.controllers;
 import com.faro.backend.config.security.UsuarioDetalles;
 import com.faro.backend.dto.AltaOrdenSinSenalDTO;
 import com.faro.backend.dto.CambioEstadoSinSenalDTO;
+import com.faro.backend.dto.GastoExtraDTO;
+import com.faro.backend.dto.GastoExtraSinSenalDTO;
 import com.faro.backend.dto.OrdenTrabajoDTO;
+import com.faro.backend.services.GastoDiarioService;
 import com.faro.backend.services.SincronizacionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -29,9 +32,12 @@ import java.util.UUID;
 public class SincronizacionController {
 
     private final SincronizacionService service;
+    // El gasto extra sin señal no usa la tabla de operaciones: su número de comanda es único en el propio gasto
+    private final GastoDiarioService gastoDiarioService;
 
-    public SincronizacionController(SincronizacionService service) {
+    public SincronizacionController(SincronizacionService service, GastoDiarioService gastoDiarioService) {
         this.service = service;
+        this.gastoDiarioService = gastoDiarioService;
     }
 
     @PutMapping("/cambios-estado/{operacionId}")
@@ -54,5 +60,16 @@ public class SincronizacionController {
     public OrdenTrabajoDTO crearOrden(@PathVariable UUID operacionId, @Valid @RequestBody AltaOrdenSinSenalDTO pedido,
                                       @Parameter(hidden = true) @AuthenticationPrincipal UsuarioDetalles usuario) {
         return service.crearOrden(operacionId, pedido, usuario.getUsuario());
+    }
+
+    @PutMapping("/gastos-extra/{operacionId}")
+    @PreAuthorize("hasAnyRole('ENCARGADO_CORRALON', 'CAPATAZ_CUADRILLA')")
+    @Operation(summary = "Recibir un gasto extra cargado sin señal",
+            description = "Guarda el gasto una sola vez aunque llegue repetido (mismo operacionId): la segunda vez responde "
+                    + "el mismo gasto. Si ese número ya lo usó otra persona, 409. El día sale de hechoEn (hora de Argentina); "
+                    + "si el día ya está cerrado entra igual, marcado como llegado después del cierre.")
+    public GastoExtraDTO crearGastoExtra(@PathVariable UUID operacionId, @Valid @RequestBody GastoExtraSinSenalDTO pedido,
+                                         @Parameter(hidden = true) @AuthenticationPrincipal UsuarioDetalles usuario) {
+        return GastoExtraDTO.desde(gastoDiarioService.crearExtraSinSenal(operacionId, pedido, usuario.getUsuario()));
     }
 }

@@ -1,10 +1,16 @@
 package com.faro.backend.services;
 
 import com.faro.backend.exceptions.DatoInvalidoException;
+import com.faro.backend.dto.GastoExtraRequestDTO;
+import com.faro.backend.dto.GastoExtraSinSenalDTO;
 import com.faro.backend.exceptions.OperacionNoPermitidaException;
+import com.faro.backend.exceptions.RecursoNoEncontradoException;
+import com.faro.backend.exceptions.SinPermisoException;
 import com.faro.backend.models.CierreDiario;
 import com.faro.backend.models.GastoExtra;
 import com.faro.backend.models.OrdenTrabajo;
+import com.faro.backend.models.RolUsuario;
+import com.faro.backend.models.Usuario;
 import com.faro.backend.repositories.CierreDiarioRepository;
 import com.faro.backend.repositories.GastoExtraRepository;
 import com.faro.backend.repositories.OrdenTrabajoRepository;
@@ -20,7 +26,11 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicReference;
@@ -229,5 +239,126 @@ public class GastoDiarioService {
         // Recién ahora: si algo falló antes, la próxima vez se vuelve a intentar
         ultimoHoyRevisado.set(hoy);
         return cerrados;
+    }
+
+    /** Lo que usan los pedidos del usuario: un error en el cierre perezoso no puede hacer fallar el pedido. */
+    public void cerrarDiasPendientesSinFallar() {
+        try {
+            cerrarDiasPendientes();
+        } catch (Exception e) {
+            log.error("No se pudieron cerrar los días pendientes del gasto del día: {}", e.getMessage(), e);
+        }
+    }
+
+    // ===================== Resumen de hoy =====================
+
+    /** La caja de hoy (para el botón "Gasto de hoy" y el menú: el total y la cantidad de OT). */
+    public DiaDeGasto resumenDeHoy() {
+        return calcularDia(hoy());
+    }
+
+    // ===================== Gastos extra =====================
+
+    /**
+     * Carga un gasto extra con señal. El capataz siempre carga en el día de hoy (se ignora la fecha que mande).
+     * El encargado puede elegir el día (null = hoy), nunca uno futuro; si el día ya está cerrado, el gasto
+     * entra igual y queda como "llegó después del cierre" (ajuste posterior).
+     */
+    public DiaDeGasto.ExtraDelDia crearExtra(GastoExtraRequestDTO pedido, Usuario usuario) {
+        if (usuario == null || (usuario.getRol() != RolUsuario.CAPATAZ_CUADRILLA
+                && usuario.getRol() != RolUsuario.ENCARGADO_CORRALON)) {
+            throw new SinPermisoException("Tu rol no puede cargar gastos extra");
+        }
+        LocalDate fecha = hoy();
+        if (usuario.getRol() == RolUsuario.ENCARGADO_CORRALON && pedido.fecha() != null) {
+            if (pedido.fecha().isAfter(fecha)) {
+                throw new DatoInvalidoException("fecha", "No se puede cargar un gasto en un día que todavía no llegó");
+            }
+            fecha = pedido.fecha();
+        }
+        return conTardio(extraRepository.save(nuevoExtra(usuario, fecha, pedido.concepto(), pedido.monto())));
+    }
+
+    /** Los gastos extra que cargó este usuario hoy (la pantalla del capataz). */
+    public List<DiaDeGasto.ExtraDelDia> misExtras(Usuario usuario) {
+        LocalDate hoy = hoy();
+        CierreDiario cierre = cierreRepository.findByFecha(hoy).orElse(null);
+        return extraRepository.findByFechaAndUsuarioIdOrderByCreadoEnAsc(hoy, usuario.getId()).stream()
+                .map(e -> new DiaDeGasto.ExtraDelDia(e, esTardia(cierre, e.getCreadoEn())))
+                .toList();
+    }
+
+    /**
+     * Borra un gasto extra. El encargado, cualquiera. El capataz, solo uno suyo y mientras su día siga abierto
+     * (si no, el cierre ya lo contó y borrarlo cambiaría un día cerrado).
+     */
+    public void borrarExtra(Long id, Usuario usuario) {
+        GastoExtra extra = extraRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Gasto extra no encontrado"));
+        if (usuario == null) {
+            throw new SinPermisoException("Hay que iniciar sesión para borrar un gasto extra");
+        }
+        if (usuario.getRol() == RolUsuario.CAPATAZ_CUADRILLA) {
+            if (!Objects.equals(extra.getUsuarioId(), usuario.getId())) {
+                throw new SinPermisoException("Este gasto extra no lo cargaste vos");
+            }
+            if (cierreRepository.existsByFecha(extra.getFecha())) {
+                throw new OperacionNoPermitidaException("El día de este gasto ya está cerrado: no se puede borrar");
+            }
+        } else if (usuario.getRol() != RolUsuario.ENCARGADO_CORRALON) {
+            throw new SinPermisoException("Tu rol no puede borrar gastos extra");
+        }
+        extraRepository.delete(extra);
+    }
+
+    /**
+     * Un gasto extra cargado sin señal. El número de comanda (operacionId) es único: si llega dos veces
+     * (el celular reintenta sin saber si la primera llegó) se devuelve el que ya estaba, sin duplicar.
+     * Si ese número ya lo usó OTRA persona es un error (409).
+     * El día sale de hechoEn (en hora de Argentina); si no viene o tiene el reloj adelantado, es hoy
+     * (mismo criterio que OrdenTrabajoService.horaDeCarga). Si ese día ya se cerró, entra igual como tardío.
+     */
+    public DiaDeGasto.ExtraDelDia crearExtraSinSenal(UUID operacionId, GastoExtraSinSenalDTO pedido, Usuario usuario) {
+        Optional<GastoExtra> previo = extraRepository.findByOperacionId(operacionId);
+        if (previo.isPresent()) {
+            return repetido(previo.get(), usuario);
+        }
+        boolean hechoEnCreible = pedido.hechoEn() != null && !pedido.hechoEn().isAfter(OffsetDateTime.now(clock));
+        LocalDate fecha = hechoEnCreible ? LocalDate.ofInstant(pedido.hechoEn().toInstant(), ZONA_FARO) : hoy();
+        GastoExtra extra = nuevoExtra(usuario, fecha, pedido.concepto(), pedido.monto());
+        extra.setOperacionId(operacionId);
+        extra.setHechoEn(hechoEnCreible ? pedido.hechoEn() : null);
+        try {
+            return conTardio(extraRepository.saveAndFlush(extra));
+        } catch (DataIntegrityViolationException choque) {
+            // Dos reintentos a la vez: el otro ganó. Se responde el que quedó guardado.
+            GastoExtra guardado = extraRepository.findByOperacionId(operacionId).orElseThrow(() -> choque);
+            return repetido(guardado, usuario);
+        }
+    }
+
+    private DiaDeGasto.ExtraDelDia repetido(GastoExtra existente, Usuario usuario) {
+        if (!Objects.equals(existente.getUsuarioId(), usuario.getId())) {
+            throw new OperacionNoPermitidaException("Ese número de operación ya lo usó otra persona");
+        }
+        return conTardio(existente);
+    }
+
+    // creadoEn es la hora del servidor, puesta acá y no en el @PrePersist para que dependa del Clock (y se pueda probar)
+    private GastoExtra nuevoExtra(Usuario usuario, LocalDate fecha, String concepto, BigDecimal monto) {
+        GastoExtra extra = new GastoExtra();
+        extra.setFecha(fecha);
+        extra.setConcepto(concepto.trim());
+        extra.setMonto(monto);
+        extra.setCargadoPor(usuario.getNombre() + " " + usuario.getApellido());
+        extra.setUsuarioId(usuario.getId());
+        extra.setCuadrillaId(usuario.getCuadrillaId());
+        extra.setCreadoEn(LocalDateTime.now(clock));
+        return extra;
+    }
+
+    private DiaDeGasto.ExtraDelDia conTardio(GastoExtra extra) {
+        CierreDiario cierre = cierreRepository.findByFecha(extra.getFecha()).orElse(null);
+        return new DiaDeGasto.ExtraDelDia(extra, esTardia(cierre, extra.getCreadoEn()));
     }
 }
