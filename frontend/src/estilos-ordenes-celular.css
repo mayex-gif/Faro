@@ -1,0 +1,7 @@
+/* Trabajos en el celular (≤ 760 px): encabezado con "Nueva orden" y formulario plegado (ver PaginaOrdenes.jsx).
+   El paso siguiente (tarjetas y pastillas) suma sus reglas acá. */
+@media (max-width: 760px) {
+  .encabezado-ordenes-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .encabezado-ordenes-fila h1 { margin: 0; min-width: 0; }
+  .encabezado-ordenes-fila .boton { flex-shrink: 0; min-height: 44px; }
+}
