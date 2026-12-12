@@ -354,6 +354,10 @@ distinguirse entre sí; las etiquetas de texto de las tablas conservan sus color
 | Urgente | `#C0262D` | grande |
 | Sin trabajos abiertos | `#9AA9B0` | el más chico |
 
+Una sola fuente: `PRIORIDADES` en `utils/ordenesTrabajo.js`; `COLORES_PRIORIDAD` se arma desde ahí.
+Estos colores son solo para objetos gráficos, nunca para texto. El amarillo de Media sobre blanco no llega
+a 3:1, por eso el puntito de prioridad (`.opcion-elegir__punto`) lleva un borde oscuro fino.
+
 También se puede colorear por estado, con los colores que informa el backend ("Colorear por", en la leyenda).
 La leyenda está sobre el mapa, abajo a la izquierda, y explica los colores.
 Las marcas del mapa no se pueden recorrer con el teclado: la lista de lugares que acompaña al mapa tiene los

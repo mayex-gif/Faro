@@ -4,6 +4,7 @@ import {
   COLORES_PRIORIDAD, COLOR_SIN_TRABAJOS, agruparPorLugar, cajaDe, colorDelResumen,
   geometriaEnLimites, geometriaValida, limitesDe, ordenarResumenes, ordenesAbiertas, radioDelResumen,
 } from '../src/utils/mapa.js'
+import { PRIORIDADES } from '../src/utils/ordenesTrabajo.js'
 
 // Solo datos en memoria: no se modifica la base.
 const estados = [
@@ -51,6 +52,11 @@ test('cada prioridad tiene un color distinto y más urgente es más grande', () 
   const [plaza, calle, luminaria] = agruparPorLugar(lugares, ordenesAbiertas(ordenes, estados))
   assert.ok(radioDelResumen(plaza) > radioDelResumen(calle)) // urgente > alta
   assert.ok(radioDelResumen(calle) > radioDelResumen(luminaria)) // alta > sin trabajos
+})
+
+test('COLORES_PRIORIDAD sale de PRIORIDADES y usa la paleta del mapa', () => {
+  for (const p of PRIORIDADES) assert.equal(COLORES_PRIORIDAD[p.valor], p.color)
+  assert.deepEqual(COLORES_PRIORIDAD, { BAJA: '#1B9FB5', MEDIA: '#E5B200', ALTA: '#EA6A25', URGENTE: '#C0262D' })
 })
 
 test('ordena los lugares con trabajos primero, del más urgente al menos', () => {
