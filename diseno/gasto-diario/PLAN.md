@@ -52,8 +52,8 @@ El backend **no fija zona horaria** en el código (no hay `spring.jackson.time-z
 | POST | `/api/gasto-diario/extras` | encargado, capataz | `{concepto, monto, fecha?}` (`fecha` solo la usa el encargado; el capataz siempre hoy). |
 | DELETE | `/api/gasto-diario/extras/{id}` | encargado; capataz solo el suyo con el día abierto | Borra un extra. |
 | POST | `/api/gasto-diario/{fecha}/cerrar` | encargado | Cierre manual. 409 si ya está cerrado; 400 si la fecha es futura. |
-| GET | `/api/gasto-diario/partes?desde&hasta` | encargado | Lista de días con movimiento: `{fecha, cerrado, forma, cerradoPor, cerradoEn, total, cantidadOrdenes, cantidadTardias}`. |
-| GET | `/api/gasto-diario/partes/csv?desde&hasta` | encargado | CSV con `;` como los otros: Fecha;Estado;Cerrado por;OTs;Gasto OTs;Gastos extra;Total;Ajustes posteriores. |
+| GET | `/api/gasto-diario/partes?desde&hasta&atajo` | encargado | Lista de días con movimiento: `{fecha, cerrado, forma, cerradoPor, cerradoEn, total, cantidadOrdenes, cantidadTardias}`. |
+| GET | `/api/gasto-diario/partes/csv?desde&hasta&atajo` | encargado | CSV con `;` como los otros: Fecha;Estado;Cerrado por;OTs;Gasto OTs;Gastos extra;Total;Ajustes posteriores. |
 | PUT | `/api/sincronizacion/gastos-extra/{operacionId}` | encargado, capataz | Ventanilla sin señal: `{hechoEn?, concepto, monto}`; repetir el mismo `operacionId` no duplica (la idempotencia sale de `GastoExtra.operacionId`, único; no usa `OperacionSincronizada`). Mismo número de otra persona: 409. |
 
 Errores con el formato de siempre `{estado, mensaje, errores}`. Permisos con `@PreAuthorize` y en `LOGIN_Y_ACCESOS_BACKEND.md` §9. Los cambios quedan en la auditoría (#49) si el mecanismo actual lo permite sin forzarlo.

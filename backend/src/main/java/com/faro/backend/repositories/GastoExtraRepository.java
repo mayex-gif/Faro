@@ -24,4 +24,7 @@ public interface GastoExtraRepository extends JpaRepository<GastoExtra, Long> {
     // Los días anteriores a uno que tienen gastos extra (para encontrar los días que faltan cerrar)
     @Query("select distinct g.fecha from GastoExtra g where g.fecha < :antesDe")
     List<LocalDate> fechasConGastosAntesDe(@Param("antesDe") LocalDate antesDe);
+
+    // Todos los extras de un rango de días (los dos incluidos): una sola consulta para los partes diarios
+    List<GastoExtra> findByFechaBetweenOrderByCreadoEnAsc(LocalDate desde, LocalDate hasta);
 }

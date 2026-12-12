@@ -19,4 +19,7 @@ public interface CierreDiarioRepository extends JpaRepository<CierreDiario, Long
     // Solo las fechas ya cerradas anteriores a un día (para saber cuáles faltan)
     @Query("select c.fecha from CierreDiario c where c.fecha < :antesDe")
     List<LocalDate> fechasCerradasAntesDe(@Param("antesDe") LocalDate antesDe);
+
+    // Los cierres de un rango de días (los dos incluidos)
+    List<CierreDiario> findByFechaBetween(LocalDate desde, LocalDate hasta);
 }

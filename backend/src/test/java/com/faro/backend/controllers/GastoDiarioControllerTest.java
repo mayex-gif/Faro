@@ -6,7 +6,9 @@ import com.faro.backend.exceptions.OperacionNoPermitidaException;
 import com.faro.backend.models.CierreDiario;
 import com.faro.backend.models.GastoExtra;
 import com.faro.backend.services.DiaDeGasto;
+import com.faro.backend.services.ExportacionCsvService;
 import com.faro.backend.services.GastoDiarioService;
+import com.faro.backend.services.ParteDiario;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -40,6 +42,7 @@ class GastoDiarioControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @MockitoBean private GastoDiarioService service;
+    @MockitoBean private ExportacionCsvService exportacionCsvService;
 
     private static DiaDeGasto diaVacio() {
         return new DiaDeGasto(HOY, null, List.of(), List.of(), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, null, null);
@@ -73,7 +76,7 @@ class GastoDiarioControllerTest {
     private List<MockHttpServletRequestBuilder> todosLosPedidos() {
         return List.of(get("/api/gasto-diario"), get("/api/gasto-diario/hoy/resumen"), get("/api/gasto-diario/mis-extras"),
                 conJson(post("/api/gasto-diario/extras"), JSON_EXTRA), delete("/api/gasto-diario/extras/9"),
-                post("/api/gasto-diario/2026-12-11/cerrar"));
+                post("/api/gasto-diario/2026-12-11/cerrar"), get("/api/gasto-diario/partes"), get("/api/gasto-diario/partes/csv"));
     }
 
     @Test
@@ -99,6 +102,8 @@ class GastoDiarioControllerTest {
         mockMvc.perform(get("/api/gasto-diario").with(user(capataz(1L)))).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/gasto-diario/hoy/resumen").with(user(capataz(1L)))).andExpect(status().isForbidden());
         mockMvc.perform(post("/api/gasto-diario/2026-12-11/cerrar").with(user(capataz(1L)))).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/gasto-diario/partes").with(user(capataz(1L)))).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/gasto-diario/partes/csv").with(user(capataz(1L)))).andExpect(status().isForbidden());
         verifyNoInteractions(service);
     }
 
@@ -226,5 +231,68 @@ class GastoDiarioControllerTest {
     @Test
     void montoConTresDecimalesEs400() throws Exception {
         extraInvalido("{ \"concepto\": \"Nafta\", \"monto\": 10.123 }", "monto");
+    }
+
+    // ===================== Partes diarios =====================
+
+    private static ParteDiario parte() {
+        return new ParteDiario(HOY, true, CierreDiario.FORMA_AUTOMATICO, null, LocalDateTime.of(2026, 12, 12, 0, 0),
+                new BigDecimal("300"), new BigDecimal("50"), new BigDecimal("350"), BigDecimal.ZERO, 2, 1);
+    }
+
+    @Test
+    void elEncargadoListaLosPartesDelPeriodo() throws Exception {
+        when(service.partes(any(), any(), any())).thenReturn(List.of(parte()));
+
+        mockMvc.perform(get("/api/gasto-diario/partes").param("desde", "2026-12-01").param("hasta", "2026-12-11")
+                        .with(user(encargado())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].total").value(350))
+                .andExpect(jsonPath("$[0].cantidadTardias").value(1))
+                .andExpect(jsonPath("$[0].forma").value("AUTOMATICO"));
+        verify(service).partes(LocalDate.of(2026, 12, 1), HOY, null);
+        verify(service).cerrarDiasPendientesSinFallar();
+    }
+
+    @Test
+    void losPartesAceptanElAtajoComoReportes() throws Exception {
+        when(service.partes(any(), any(), any())).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/gasto-diario/partes").param("atajo", "semana").with(user(encargado())))
+                .andExpect(status().isOk());
+        verify(service).partes(null, null, com.faro.backend.dto.reportes.AtajoTemporalReporte.SEMANA);
+    }
+
+    @Test
+    void losPartesConFechaOAtajoMalEscritosSon400ConElFormatoDeSiempre() throws Exception {
+        mockMvc.perform(get("/api/gasto-diario/partes").param("desde", "ayer").with(user(encargado())))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.fecha").exists());
+        mockMvc.perform(get("/api/gasto-diario/partes/csv").param("atajo", "DECADA").with(user(encargado())))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.atajo").exists());
+        verify(service, never()).partes(any(), any(), any());
+    }
+
+    @Test
+    void unRangoInvalidoDelServicioEs400() throws Exception {
+        when(service.partes(any(), any(), any()))
+                .thenThrow(new com.faro.backend.exceptions.RangoReporteInvalidoException("El período no puede ser de más de 366 días"));
+
+        mockMvc.perform(get("/api/gasto-diario/partes").with(user(encargado())))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.estado").value(400));
+    }
+
+    @Test
+    void elCsvDeLosPartesSeDescargaConSuTipoYNombreDeArchivo() throws Exception {
+        when(service.hoy()).thenReturn(HOY);
+        when(service.partes(any(), any(), any())).thenReturn(List.of(parte()));
+        when(exportacionCsvService.generarCsvPartes(any())).thenReturn("Fecha;Estado".getBytes());
+
+        mockMvc.perform(get("/api/gasto-diario/partes/csv").with(user(encargado())))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Content-Type", "text/csv;charset=UTF-8"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Content-Disposition", "attachment; filename=\"partes-diarios-2026-12-11.csv\""));
+        verify(service).cerrarDiasPendientesSinFallar();
     }
 }

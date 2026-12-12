@@ -3,7 +3,9 @@ package com.faro.backend.services;
 import com.faro.backend.exceptions.DatoInvalidoException;
 import com.faro.backend.dto.GastoExtraRequestDTO;
 import com.faro.backend.dto.GastoExtraSinSenalDTO;
+import com.faro.backend.dto.reportes.AtajoTemporalReporte;
 import com.faro.backend.exceptions.OperacionNoPermitidaException;
+import com.faro.backend.exceptions.RangoReporteInvalidoException;
 import com.faro.backend.exceptions.RecursoNoEncontradoException;
 import com.faro.backend.exceptions.SinPermisoException;
 import com.faro.backend.models.CierreDiario;
@@ -27,7 +29,12 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -96,9 +103,14 @@ public class GastoDiarioService {
             cerrarAutomaticamente(fecha);
         }
         CierreDiario cierre = cierreRepository.findByFecha(fecha).orElse(null);
-        List<OrdenTrabajo> ordenes = ordenesDelDia(fecha);
-        List<GastoExtra> extras = extraRepository.findByFechaOrderByCreadoEnAsc(fecha);
+        return armarDia(fecha, cierre, ordenesDelDia(fecha), extraRepository.findByFechaOrderByCreadoEnAsc(fecha));
+    }
 
+    /**
+     * Arma la caja de un día con lo que ya se leyó. Es el único lugar con las reglas (gasto de cada OT, tardías,
+     * totales y ajustes): lo usan calcularDia (un día) y partes (muchos días con las mismas tres consultas).
+     */
+    private DiaDeGasto armarDia(LocalDate fecha, CierreDiario cierre, List<OrdenTrabajo> ordenes, List<GastoExtra> extras) {
         List<DiaDeGasto.OrdenDelDia> filasOrdenes = ordenes.stream().map(o -> {
             BigDecimal gasto = gastoDe(o);
             return new DiaDeGasto.OrdenDelDia(o, gasto == null ? BigDecimal.ZERO : gasto, gasto != null,
@@ -117,6 +129,69 @@ public class GastoDiarioService {
         BigDecimal ajustes = cierre == null ? null : total.subtract(totalAlCerrar);
         return new DiaDeGasto(fecha, cierre, filasOrdenes, filasExtras, totalOrdenes, totalExtras, total,
                 totalAlCerrar, ajustes);
+    }
+
+    // ===================== Partes diarios =====================
+
+    private static final int MAX_DIAS_DE_PARTES = 366;
+
+    /**
+     * Los días con movimiento (o con cierre) de un período, del más nuevo al más viejo. Con tres consultas para todo
+     * el rango (OT, extras y cierres), sin una por día. El período se resuelve como en Reportes (desde/hasta o atajo).
+     * Antes de armar, cierra los días pasados del período que tuvieron movimiento y siguen sin cierre.
+     */
+    public List<ParteDiario> partes(LocalDate desde, LocalDate hasta, AtajoTemporalReporte atajo) {
+        LocalDate hoy = hoy();
+        LocalDate[] rango = ReporteService.resolverRango(desde, hasta, atajo, hoy);
+        if (ChronoUnit.DAYS.between(rango[0], rango[1]) >= MAX_DIAS_DE_PARTES) {
+            throw new RangoReporteInvalidoException("El período no puede ser de más de " + MAX_DIAS_DE_PARTES + " días");
+        }
+
+        Map<LocalDate, List<OrdenTrabajo>> ordenesPorDia = ordenRepository
+                .finalizadasEntre(inicioDelDia(rango[0]), inicioDelDia(rango[1].plusDays(1))).stream()
+                .filter(o -> !OrdenTrabajoService.esCancelacion(o.getEstado()))
+                .collect(Collectors.groupingBy(o -> diaDeArgentina(o.getFechaFinalizacion())));
+        Map<LocalDate, List<GastoExtra>> extrasPorDia = extraRepository
+                .findByFechaBetweenOrderByCreadoEnAsc(rango[0], rango[1]).stream()
+                .collect(Collectors.groupingBy(GastoExtra::getFecha));
+        Map<LocalDate, CierreDiario> cierres = cierresDe(rango);
+
+        // Los días pasados con movimiento y sin cierre se cierran ahora (igual que calcularDia)
+        Set<LocalDate> conMovimiento = new TreeSet<>(ordenesPorDia.keySet());
+        conMovimiento.addAll(extrasPorDia.keySet());
+        boolean intentoCerrar = false;
+        for (LocalDate dia : conMovimiento) {
+            if (dia.isBefore(hoy) && !cierres.containsKey(dia)) {
+                cerrarAutomaticamente(dia);
+                intentoCerrar = true;
+            }
+        }
+        if (intentoCerrar) {
+            cierres = cierresDe(rango);
+        }
+
+        Set<LocalDate> dias = new TreeSet<>(Comparator.reverseOrder());
+        dias.addAll(conMovimiento);
+        dias.addAll(cierres.keySet());
+        List<ParteDiario> partes = new ArrayList<>();
+        for (LocalDate dia : dias) {
+            if (dia.isBefore(rango[0]) || dia.isAfter(rango[1])) {
+                continue;
+            }
+            partes.add(ParteDiario.desde(armarDia(dia, cierres.get(dia), ordenesPorDia.getOrDefault(dia, List.of()),
+                    extrasPorDia.getOrDefault(dia, List.of()))));
+        }
+        return partes;
+    }
+
+    private Map<LocalDate, CierreDiario> cierresDe(LocalDate[] rango) {
+        return cierreRepository.findByFechaBetween(rango[0], rango[1]).stream()
+                .collect(Collectors.toMap(CierreDiario::getFecha, c -> c, (a, b) -> a));
+    }
+
+    // El día (en hora de Argentina) de una fecha guardada en la zona del servidor
+    private LocalDate diaDeArgentina(LocalDateTime enZonaDelServidor) {
+        return enZonaDelServidor.atZone(clock.getZone()).withZoneSameInstant(ZONA_FARO).toLocalDate();
     }
 
     // Tardía = el día está cerrado y la cosa llegó al servidor después del cierre (null = no se sabe: no es tardía)
@@ -224,7 +299,7 @@ public class GastoDiarioService {
         // Días con OT finalizadas (sin canceladas: la consulta ya las descarta), en hora de Argentina
         Set<LocalDate> dias = new TreeSet<>();
         for (LocalDateTime fin : ordenRepository.fechasDeFinalizacionAntesDe(inicioDelDia(hoy))) {
-            dias.add(fin.atZone(clock.getZone()).withZoneSameInstant(ZONA_FARO).toLocalDate());
+            dias.add(diaDeArgentina(fin));
         }
         dias.addAll(extraRepository.fechasConGastosAntesDe(hoy));
         dias.removeAll(cierreRepository.fechasCerradasAntesDe(hoy));
