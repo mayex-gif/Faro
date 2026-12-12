@@ -418,6 +418,28 @@ adentro, Escape cierra y devuelve el foco; no se cierra tocando afuera (`hooks/u
 - Los pop-ups (`PopUpGastoExtra`: franja naranja "crear"; `PopUpConfirmarGasto`: franja "ajustes" para cerrar el día y "cancelar" para borrar)
   usan los estilos de los pop-ups de cierre.
 
+### Celular simple (12/12/2026)
+Plan y decisiones en `diseno/celular-simple/PLAN.md`; prueba a mano en `diseno/celular-simple/PRUEBA_MANUAL.md`. La compu no cambia: todo va detrás de dos cortes.
+- **Hasta 760 px** (`hooks/useEsCelular.js`, `@media (max-width: 760px)`): cabecera de 60 px (escudo + FARO, lupa, "+", avatar), Mis tareas compacta y Trabajos con tarjetas.
+  "Marcar un lugar en el mapa" vive en el "+" (por eso "Agregar lugar" se oculta del mapa solo hasta 760 px; entre 761 y 1050 sigue en el mapa).
+- **Hasta 1050 px** (`hooks/usePantallaAngosta.js`, `@media (max-width: 1050px)` de `estilos-mapa-primero.css`): lo que flota sobre el mapa
+  (pestañas finas, "Filtros (n)", "Lista", leyenda plegada, zoom a la derecha) y el mapa del capataz ("Mis tareas / Todo el pueblo", "Tu próxima tarea").
+- **Avatar**: círculo de 44 px con las iniciales (`inicialesDe`) en `#0E2A33` sobre `--marca-celeste` (contraste 7,2:1). El puntito de cambios sin enviar
+  es naranja (`--marca-naranja`) con el número en `#172B36` (4,6:1); el de "para revisar" es rosado. Es un `MenuDesplegable` (ver abajo).
+- **Pestañas del mapa** más finas, pero cada botón sigue en 44 px (no 40): es el mínimo de accesibilidad.
+- **Número de tarea** (mapa del capataz y "Tu próxima tarea"): círculo **blanco** con borde del color de su prioridad y el número en `#172B36`. No va relleno
+  de color porque con "urgente" (rojo) el número no llegaba a 4,5:1; así se lee siempre y la prioridad igual se ve en el borde (y está escrita en la tarjeta).
+- **Leyenda plegada**: píldora "Qué es cada color" con cinco puntitos; se abre y se cierra con "Ocultar colores" y el navegador se acuerda (`localStorage` con `try/catch`,
+  como el modo noche). En Luminarias, "Modo noche" va en la fila de "Filtros" y "Ver resumen".
+- **Hoja de filtros** ("Filtros (n)"): un diálogo con `hooks/useDialogo.js` (foco adentro, Escape, devuelve el foco) con los botoncitos en varias filas, "Limpiar" y "Listo".
+- **Tarjetas de Trabajos** (`TarjetaOrden.jsx`, `estilos-ordenes-celular.css`): una por orden, con fondo y franja del color de su tipo (`aspectoDelTipo`, variables `--tipo-*`;
+  no `.tipo-lugar`), prioridad y estado siempre escritos. Reciben las mismas props que `TablaOrdenes`. Qué botón va afuera y qué va en "⋯" lo decide
+  `accionesDeOrden(orden, estados)` en `utils/accionesOrden.js` (no en `ordenesTrabajo.js`, para no armar un ciclo de imports): principal = "Asignar cuadrilla" si espera
+  cuadrilla o el primer "Pasar a …"; el resto en el menú y, al final y en rojo, la cancelación. Tiene test.
+- **`MenuDesplegable`** suma cuatro cosas opcionales (sin ellas funciona igual): `etiqueta` (el `aria-label` del botón cuando es solo un ícono, ej. "Tu cuenta: Martín Gómez"),
+  `encabezado` (texto no tocable arriba de las opciones: nombre, rol, cambios sin enviar), `refBoton` (ref de afuera para devolverle el foco al botón) y, en cada opción,
+  `peligro` (la pinta en rojo, ej. "Cancelar").
+
 ## Referencias
 
 Se adaptaron criterios, sin copiar la estética ni incorporar paquetes de estos sistemas:

@@ -294,3 +294,7 @@ Después de cada paso, **dentro de `frontend`**: `npm test`, `npm run lint`, `np
 ## Estado
 - 12/12/2026: diseño elegido (A + capataz de C, con Mis tareas y Trabajos tal cual los mockups; un solo PR).
 - 12/12/2026: #84 y #85 unidos a develop (`28bfe09`). Se crea `feature/celular-simple` (paso 0).
+- 12/12/2026: se programaron los pasos 0 a 8 (reglas, cabecera, mapa, mapa del capataz, Mis tareas, Trabajos, ayuda y documentación). Diferencias con el plan:
+  las pestañas del mapa quedaron con **44 px** (no 40) por accesibilidad; el **número de tarea** es un círculo blanco con borde del color de la prioridad (no relleno de color),
+  por contraste; "Todo el pueblo" del capataz es **el mapa de siempre** (pestañas, Filtros, Lista) debajo del segmento; "Modo noche" va en la **fila de controles** de Luminarias;
+  la orden nueva tiene un botón **"Cerrar"** para plegar el formulario sin guardar; `accionesDeOrden` está en `utils/accionesOrden.js` (no en `ordenesTrabajo.js`) para evitar un ciclo de imports.
