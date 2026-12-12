@@ -9,9 +9,9 @@ export const NOMBRES_ROL = {
 }
 
 const VISTAS_POR_ROL = {
-  [ENCARGADO]: ['mapa', 'ordenes', 'asignacion', 'infraestructura', 'luminarias', 'ficha', 'tareas', 'usuarios', 'mantenimiento', 'auditoria', 'reportes'],
+  [ENCARGADO]: ['mapa', 'ordenes', 'asignacion', 'infraestructura', 'luminarias', 'ficha', 'tareas', 'usuarios', 'mantenimiento', 'auditoria', 'reportes', 'gastoDiario'],
   [MESA]: ['mapa', 'ordenes', 'ficha', 'usuarios'],
-  [CAPATAZ]: ['tareas', 'mapa', 'ficha'],
+  [CAPATAZ]: ['tareas', 'mapa', 'ficha', 'gastoDiario'],
 }
 
 export function tieneRol(usuario, ...roles) {
@@ -80,5 +80,19 @@ export function puedeVerAuditoria(usuario) {
 // Reportes e indicadores (Sprint 4, RF10): tablero de gestión y exportación CSV.
 // Solo el encargado del corralón (ver ReporteController.java, 403 para otros roles).
 export function puedeVerReportes(usuario) {
+  return tieneRol(usuario, ENCARGADO)
+}
+
+// Gasto del día: el encargado ve la caja completa (OT, extras y total) y cierra el día; el capataz entra en modo carga
+// (solo sus extras de hoy). Mesa de entradas no lo ve. El backend valida lo mismo (403 para otros roles).
+export function puedeCerrarDia(usuario) {
+  return tieneRol(usuario, ENCARGADO)
+}
+
+export function puedeCargarGastoExtra(usuario) {
+  return tieneRol(usuario, ENCARGADO, CAPATAZ)
+}
+
+export function puedeVerCajaCompleta(usuario) {
   return tieneRol(usuario, ENCARGADO)
 }
