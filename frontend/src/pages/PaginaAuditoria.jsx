@@ -30,13 +30,13 @@ function PaginaAuditoria() {
 
   useEffect(() => {
     Promise.allSettled([listarEstados(), listarPuntos(), listarReglas(), listarCuadrillas()]).then(([estados, lugares, reglas, cuadrillas]) => {
-      const mapa = (resultado, nombre) => resultado.status === 'fulfilled'
+      const mapa = (resultado) => resultado.status === 'fulfilled'
         ? new Map(resultado.value.map((registro) => [String(registro.id), registro.nombre ?? registro.titulo ?? registro.nombreCompleto ?? `ID ${registro.id}`]))
         : new Map()
-      const estadosMap = mapa(estados, 'estado')
-      const lugaresMap = mapa(lugares, 'lugar')
-      const reglasMap = mapa(reglas, 'regla')
-      const cuadrillasMap = mapa(cuadrillas, 'cuadrilla')
+      const estadosMap = mapa(estados)
+      const lugaresMap = mapa(lugares)
+      const reglasMap = mapa(reglas)
+      const cuadrillasMap = mapa(cuadrillas)
       setRelaciones({ estado: estadosMap, estadoAnterior: estadosMap, estadoNuevo: estadosMap,
         lugar: lugaresMap, puntoInfraestructura: lugaresMap, reglaMantenimiento: reglasMap,
         cuadrilla: cuadrillasMap, cuadrillaAnterior: cuadrillasMap, cuadrillaNueva: cuadrillasMap })
