@@ -15,7 +15,11 @@ import PanelLugar from '../components/PanelLugar'
 import PanelCalles from '../components/PanelCalles'
 import PanelLuminarias, { MuestraPoste } from '../components/PanelLuminarias'
 import TarjetaLugar from '../components/TarjetaLugar'
+import TarjetaProximaTarea from '../components/TarjetaProximaTarea'
 import usePantallaAngosta from '../hooks/usePantallaAngosta'
+import useHayInternet from '../hooks/useHayInternet'
+import { useColaCambios } from '../hooks/useColaCambios'
+import { aplicarPendientes } from '../offline/datosCola'
 import { FILTROS_ORDENES_VACIOS, filtrarOrdenes } from '../utils/filtrosOrdenes'
 import { FILTROS_LUGARES_VACIOS, filtrarLugares } from '../utils/listaLugares'
 import {
@@ -29,10 +33,11 @@ import {
   luminariasConEstado, resumirLuminarias, sinLuminariasVacias,
 } from '../utils/luminarias'
 import { tiposParaAgregar } from '../utils/lugares'
+import { numerosPorLugar, tareaEnPosicion, tareasDeCuadrilla } from '../utils/tareas'
 import { callesDe, conTramos, esCalle, resumirCalles, sinCallesVacias } from '../utils/calles'
 import { crucesDe, cortar, puntoEn, tocarTramo } from '../utils/tramos'
 import { useSesion } from '../context/useSesion'
-import { puedeAgregarLugar, puedeCargarLuminariaAFuturo, puedeVer, puedeVerCajaCompleta } from '../utils/permisos'
+import { puedeAgregarLugar, puedeCargarLuminariaAFuturo, puedeVer, puedeVerCajaCompleta, tieneRol } from '../utils/permisos'
 import '../estilos-mapa.css'
 import '../estilos-mapa-primero.css'
 import '../estilos-luminarias.css'
@@ -68,6 +73,8 @@ function leerLeyendaAbierta() {
 // "Lista" muestra la lista encima, al tocar un lugar sube una tarjeta desde abajo y
 // "Ver ficha e historia" abre la ficha completa encima del mapa.
 // params.lugarId: el lugar con el que arranca abierta la ficha (por ejemplo, al volver de "+ Nueva OT acá").
+// El capataz, en el celular, arranca en "Mis tareas": solo los lugares de sus tareas, con su número, y abajo la tarjeta
+// "Tu próxima tarea". Desde el mapa no se cambia ningún estado: los botones llevan a Mis tareas.
 function PaginaMapa({ params, onNavegar }) {
   const { usuario } = useSesion()
   const puedeRevisar = puedeVer(usuario, 'infraestructura')
@@ -102,6 +109,13 @@ function PaginaMapa({ params, onNavegar }) {
   const angosta = usePantallaAngosta()
   const [vistaAngosta, setVistaAngosta] = useState('mapa')
   const [fichaAbierta, setFichaAbierta] = useState(false)
+  // Capataz en el celular: "Mis tareas" (sus lugares numerados) o "Todo el pueblo" (el mapa de siempre)
+  const esCapataz = tieneRol(usuario, 'CAPATAZ_CUADRILLA')
+  const mapaDelCapataz = esCapataz && angosta
+  const [vistaCapataz, setVistaCapataz] = useState('mis') // 'mis' o 'todo'
+  const [indiceTarea, setIndiceTarea] = useState(0) // la tarea que muestra "Tu próxima tarea"
+  const { cola, pendientes } = useColaCambios(usuario)
+  const hayInternet = useHayInternet()
   // Agregar un lugar tocando el mapa (encargado y mesa de entradas)
   const puedeAgregar = puedeAgregarLugar(usuario)
   const [agregando, setAgregando] = useState(false)
@@ -298,6 +312,19 @@ function PaginaMapa({ params, onNavegar }) {
   const calles = useMemo(() => callesDe(resumenesCompletos), [resumenesCompletos])
   const totalesCalles = useMemo(() => resumirCalles(calles), [calles])
 
+  // Mapa del capataz: sus tareas (con los cambios hechos sin señal ya aplicados), su número en el mapa y los lugares que lo llevan
+  const cuadrillaDelCapataz = usuario.cuadrillaId
+  const misTareas = useMemo(
+    () => (mapaDelCapataz ? tareasDeCuadrilla(aplicarPendientes(ordenes, cola, estados), estados, cuadrillaDelCapataz) : []),
+    [mapaDelCapataz, ordenes, cola, estados, cuadrillaDelCapataz])
+  const numeros = useMemo(() => numerosPorLugar(misTareas), [misTareas])
+  const enMisTareas = mapaDelCapataz && vistaCapataz === 'mis'
+  const resumenesMisTareas = useMemo(
+    () => (enMisTareas ? resumenesCompletos.filter((resumen) => numeros.has(String(resumen.lugar.id))) : []),
+    [enMisTareas, resumenesCompletos, numeros])
+  // En "Mis tareas" el mapa siempre es el de "Todo el pueblo", aunque antes se estuviera en Luminarias o Calles
+  const pestanaDelMapa = enMisTareas ? 'todo' : pestana
+
   const ordenados = ordenarResumenes(enMapa)
   const enLista = soloVisibles && zonaVisible
     ? ordenados.filter((resumen) => geometriaEnLimites(resumen.lugar.ubicacion, zonaVisible))
@@ -332,6 +359,21 @@ function PaginaMapa({ params, onNavegar }) {
   function elegirEnMapa(lugarId) {
     setLugarActivoId(lugarId)
     setFichaAbierta(false)
+  }
+
+  // ‹ › de "Tu próxima tarea": cambia la tarea y el mapa va a su lugar (sin abrir la ficha)
+  function cambiarTarea(nuevo) {
+    const { tarea, numero } = tareaEnPosicion(misTareas, nuevo)
+    if (!tarea) return
+    setIndiceTarea(numero - 1)
+    const lugar = lugares.find((item) => String(item.id) === String(tarea.lugarId))
+    if (lugar) setSeleccion((anterior) => ({ lugarId: lugar.id, vez: (anterior?.vez ?? 0) + 1 }))
+  }
+
+  function elegirVistaCapataz(vista) {
+    if (vista === vistaCapataz) return
+    setVistaCapataz(vista)
+    if (vista === 'mis') setFiltrosAbiertos(false)
   }
 
   // La "X" de la ficha: en la compu la cierra; en el celular vuelve a la tarjeta
@@ -443,9 +485,18 @@ function PaginaMapa({ params, onNavegar }) {
   if (angosta) clase += ` pantalla-mapa-angosta vista-${vistaAngosta}${mostrarTarjeta || conHoja ? ' con-tarjeta' : ''}${agregando ? ' agregando-lugar' : ''}${calleDelTramo ? ' eligiendo-tramo' : ''}`
   else if (resumenActivo || conHoja) clase += ' pantalla-mapa-con-ficha'
   if (calleDelTramo && !angosta) clase += ' eligiendo-tramo'
-  if (pestana === 'luminarias') clase += ' pantalla-mapa-luminarias'
+  if (pestanaDelMapa === 'luminarias') clase += ' pantalla-mapa-luminarias'
+  const conSegmento = mapaDelCapataz && !cargando && !error
+  // Aviso de señal del capataz: sin señal, o con cambios hechos sin señal que todavía no se enviaron
+  let textoSenal = ''
+  if (!hayInternet) {
+    textoSenal = 'Sin señal' + (pendientes > 0 ? ` · ${pendientes} ${pendientes === 1 ? 'guardado' : 'guardados'} en el celular` : '')
+  } else if (pendientes > 0) {
+    textoSenal = `${pendientes} ${pendientes === 1 ? 'cambio' : 'cambios'} por enviar`
+  }
+  if (conSegmento) clase += ` con-segmento${textoSenal ? ' con-aviso-senal' : ''}${enMisTareas ? ' en-mis-tareas' : ''}`
   const cantidadFiltros = (filtrosLugares.conTrabajos ? 1 : 0) + filtrosLugares.tipos.length // los prendidos en "Filtros"
-  const mostrarLeyenda = !angosta || leyendaAbierta // en la compu siempre; en el celular y la tablet, si está desplegada
+  const mostrarLeyenda = (!angosta || leyendaAbierta) && !enMisTareas // en la compu siempre; en el celular y la tablet, si está desplegada (y no en "Mis tareas")
   const TITULOS_MAPA = { todo: 'Mapa de lugares', luminarias: 'Mapa de luminarias', calles: 'Mapa de calles' }
   const TEXTO_AGREGAR = { todo: 'Agregar lugar', luminarias: 'Agregar luminaria', calles: 'Agregar calle' }
 
@@ -474,7 +525,7 @@ function PaginaMapa({ params, onNavegar }) {
   return (
     <div className={clase}>
       {/* En el celular, mientras se ve el mapa, la lista (con su título) está escondida: el título queda para lectores */}
-      {angosta && vistaAngosta === 'mapa' && <h1 className="solo-lectores">{TITULOS_MAPA[pestana]}</h1>}
+      {angosta && vistaAngosta === 'mapa' && <h1 className="solo-lectores">{enMisTareas ? 'Mapa de mis tareas' : TITULOS_MAPA[pestana]}</h1>}
       {cargando || error ? (
         <section className="columna-lugares" aria-labelledby="titulo-lugares" aria-busy={cargando}>
           <div className="lugares-encabezado">
@@ -522,14 +573,27 @@ function PaginaMapa({ params, onNavegar }) {
       )}
 
       <section className="columna-mapa" aria-label="Mapa de Estación General Paz">
-        <MapaLugares resumenes={pestana === 'calles' ? calles : enMapa} modoColor={modoColor} limites={limites} seleccion={seleccion}
+        <MapaLugares resumenes={enMisTareas ? resumenesMisTareas : pestana === 'calles' ? calles : enMapa} modoColor={modoColor} limites={limites} seleccion={seleccion}
           onSeleccionar={elegirEnMapa} onLimites={setZonaVisible}
           agregando={agregando} tipoNuevo={tipoNuevo} puntosNuevo={puntosNuevo} onElegirPunto={agregarVerticeNuevo}
-          hojaAbajo={angosta ? hojaLugarNuevo : null} pestana={pestana} luminarias={luminariasEnMapa} noche={noche}
-          tramo={tramoEnMapa} onTocarTramo={tocarEnTramo} />
+          hojaAbajo={angosta ? hojaLugarNuevo : null} pestana={pestanaDelMapa} luminarias={luminariasEnMapa} noche={noche}
+          tramo={tramoEnMapa} onTocarTramo={tocarEnTramo} numeros={enMisTareas ? numeros : undefined} />
+
+        {/* Capataz en el celular: arriba de todo, "Mis tareas" o "Todo el pueblo", y debajo el aviso de señal */}
+        {conSegmento && (
+          <div className="segmento-capataz" role="group" aria-label="Qué ver en el mapa">
+            <button type="button" aria-pressed={vistaCapataz === 'mis'} onClick={() => elegirVistaCapataz('mis')}>Mis tareas</button>
+            <button type="button" aria-pressed={vistaCapataz === 'todo'} onClick={() => elegirVistaCapataz('todo')}>Todo el pueblo</button>
+          </div>
+        )}
+        {mapaDelCapataz && (
+          <p className="aviso-senal" role="status">
+            {textoSenal && <><Icono nombre={hayInternet ? 'historial' : 'atencion'} />{textoSenal}</>}
+          </p>
+        )}
 
         {/* Pestañas arriba del mapa: todos los lugares, solo las luminarias o solo las calles */}
-        {!cargando && !error && (
+        {!cargando && !error && !enMisTareas && (
           <div className="pestanas-mapa" role="tablist" aria-label="Qué mostrar en el mapa">
             <button type="button" role="tab" aria-selected={pestana === 'todo'}
               className={pestana === 'todo' ? 'pestana-mapa pestana-mapa-activa' : 'pestana-mapa'} onClick={() => cambiarPestana('todo')}>
@@ -564,7 +628,7 @@ function PaginaMapa({ params, onNavegar }) {
 
         {/* Celular y tablet: una fila debajo de las pestañas. A la izquierda "Filtros" (y modo noche o "Agregar", según el ancho)
             y a la derecha "Lista". Mientras se agrega un lugar o se marca un tramo no se muestra. */}
-        {angosta && !ocupadoEnElMapa && !cargando && !error && (
+        {angosta && !ocupadoEnElMapa && !cargando && !error && !enMisTareas && (
           <div className="controles-mapa">
             {pestana === 'todo' && (
               <button type="button" className="boton-flotante boton-filtros" aria-haspopup="dialog"
@@ -582,7 +646,7 @@ function PaginaMapa({ params, onNavegar }) {
         )}
 
         {/* Celular y tablet: la leyenda plegada es una píldora; con la tarjeta abierta se esconde */}
-        {angosta && !leyendaAbierta && !cargando && !error && (
+        {angosta && !leyendaAbierta && !cargando && !error && !enMisTareas && (
           <button ref={pildoraLeyenda} type="button" className="boton-flotante boton-leyenda"
             aria-expanded={false} aria-controls="leyenda-mapa" onClick={() => setLeyendaAbierta(true)}>
             <span className="puntos-leyenda" aria-hidden="true">
@@ -683,7 +747,7 @@ function PaginaMapa({ params, onNavegar }) {
       </section>
 
       {/* Celular y tablet: la hoja con los botoncitos para filtrar (solo en "Todo el pueblo") */}
-      {angosta && pestana === 'todo' && filtrosAbiertos && (
+      {angosta && pestana === 'todo' && filtrosAbiertos && !enMisTareas && (
         <HojaFiltrosMapa filtros={filtrosLugares} cantidad={cantidadFiltros} onCambiar={setFiltrosLugares}
           onCerrar={() => setFiltrosAbiertos(false)} />
       )}
@@ -718,6 +782,15 @@ function PaginaMapa({ params, onNavegar }) {
             onElegirOtraVez={() => { cambiarTramo({ toques: [] }); setAviso('') }}
             onSeguir={seguirConTramo} onCancelar={cancelarTramo} />
         </div>
+      )}
+
+      {/* Capataz, "Mis tareas": la próxima tarea abajo (si no hay otra tarjeta o la ficha encima). Solo navega a Mis tareas. */}
+      {enMisTareas && !cargando && !error && !mostrarTarjeta && !mostrarPanel && (
+        <TarjetaProximaTarea tareas={misTareas} indice={indiceTarea} estados={estados}
+          sinCuadrilla={cuadrillaDelCapataz == null || cuadrillaDelCapataz === ''}
+          onCambiarIndice={cambiarTarea} onVerTodo={() => setVistaCapataz('todo')}
+          onVerTarea={(orden) => onNavegar('tareas', { ordenId: orden.id, vez: Date.now() })}
+          onAccion={(orden, estado) => onNavegar('tareas', { ordenId: orden.id, accion: estado.id, vez: Date.now() })} />
       )}
 
       {mostrarTarjeta && (

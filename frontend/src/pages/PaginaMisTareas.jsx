@@ -9,7 +9,7 @@ import PopUpFinalizar from '../components/PopUpFinalizar'
 import PopUpCancelar from '../components/PopUpCancelar'
 import AvisoCambiosPendientes from '../components/AvisoCambiosPendientes'
 import Icono from '../components/Icono'
-import { cerradasSinEnviar, tareasDeCuadrilla } from '../utils/tareas'
+import { accionPedida, cerradasSinEnviar, tareasDeCuadrilla } from '../utils/tareas'
 import { useSesion } from '../context/useSesion'
 import { tieneRol } from '../utils/permisos'
 import { leerToken } from '../utils/sesion'
@@ -53,7 +53,9 @@ function guardarCuadrilla(id) {
   }
 }
 
-function PaginaMisTareas({ onNavegar }) {
+// params.ordenId: la tarea a la que se llega desde el mapa (se la lleva a la vista y se enfoca su título).
+// params.accion: id del estado pedido; solo se hace si es la acción principal de esa tarea, igual que su botón.
+function PaginaMisTareas({ params, onNavegar }) {
   const { usuario } = useSesion()
   const esCapataz = tieneRol(usuario, 'CAPATAZ_CUADRILLA')
   // Fijo mientras la pantalla está abierta (App la vuelve a armar si entra otra persona)
@@ -308,6 +310,24 @@ function PaginaMisTareas({ onNavegar }) {
       setIdGuardando(null)
     }
   }
+
+  // Llegada desde el mapa del capataz: cuando ya están las tareas, se lleva la pedida a la vista y, si se pidió una acción,
+  // se hace con la misma función que el botón de la tarjeta (Finalizar abre su pop-up; Iniciar anota o envía como siempre).
+  // Sin lista de dependencias a propósito: corre después de cada render y la guarda lo deja pasar una sola vez
+  // (también con el doble efecto de StrictMode).
+  const pedidoAtendido = useRef(false)
+  useEffect(() => {
+    if (pedidoAtendido.current || params?.ordenId == null || cargando || estados.length === 0) return
+    const orden = tareas.find((tarea) => String(tarea.id) === String(params.ordenId))
+    if (!orden) return
+    pedidoAtendido.current = true
+    const titulo = document.getElementById(`tarea-${orden.id}`)
+    titulo?.scrollIntoView?.({ block: 'start' })
+    titulo?.focus({ preventScroll: true })
+    const estado = accionPedida(orden, estados, params.accion)
+    // Un instante después de pintar (no dentro del efecto): así el pop-up o el aviso no compiten con el scroll y el foco
+    if (estado) window.setTimeout(() => accion(orden, estado), 0)
+  })
 
   return (
     <>

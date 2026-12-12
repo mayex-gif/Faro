@@ -40,7 +40,7 @@ export function gruposPorTipo(ordenes) {
 
 // ===================== Geometría (GeoJSON: [longitud, latitud]) =====================
 
-function esPunto(c) {
+export function esPunto(c) {
   return Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1])
 }
 

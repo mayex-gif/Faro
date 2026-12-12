@@ -27,7 +27,7 @@ function TarjetaTarea({ orden, estados = [], ocupada, bloqueada, onAccion, onVer
     // El fondo lleva el color del tipo de trabajo (clase .tipo-*); la franja de la izquierda sigue siendo la prioridad.
     <li className={`tarjeta-tarea ${aspectoDelTipo(orden.tipo).clase}`} style={{ borderLeftColor: COLORES_PRIORIDAD[orden.prioridad] }}>
       <div>
-        <h3 className="tarea-titulo">{orden.descripcion}</h3>
+        <h3 className="tarea-titulo" id={`tarea-${orden.id}`} tabIndex={-1}>{orden.descripcion}</h3>
         <p className="tarea-lugar"><Icono nombre="lugar" />{orden.lugarNombre}</p>
         <span className="numero-orden">OT #{orden.id}</span>
       </div>
