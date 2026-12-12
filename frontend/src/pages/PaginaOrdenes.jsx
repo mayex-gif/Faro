@@ -4,6 +4,7 @@ import { listarPuntos } from '../api/infraestructura'
 import { listarEstados } from '../api/estadosOrden'
 import FormularioOrden from '../components/FormularioOrden'
 import TablaOrdenes from '../components/TablaOrdenes'
+import TarjetaOrden from '../components/TarjetaOrden'
 import FiltrosOrdenes from '../components/FiltrosOrdenes'
 import AvisoCambiosPendientes from '../components/AvisoCambiosPendientes'
 import HojaComentarios from '../components/HojaComentarios'
@@ -91,7 +92,7 @@ function PaginaOrdenes({ params, onNavegar }) {
 
   // La lista incluye arriba las OT cargadas sin señal ("Nueva · Sin enviar", todavía sin número)
   const ordenesVistas = aplicarPendientes(ordenes, cola, estados)
-  const ordenesFiltradas = filtrarOrdenes(ordenesVistas, filtros)
+  const ordenesFiltradas = filtrarOrdenes(ordenesVistas, filtros, estados)
   const rangoValido = rangoFechasValido(filtros)
 
   // En la compu el formulario siempre se ve. En el celular, solo si se abrió o si algo lo pide (y no se cerró después).
@@ -358,18 +359,37 @@ function PaginaOrdenes({ params, onNavegar }) {
             <p>Cargando órdenes…</p>
           </div>
         ) : (
-          <TablaOrdenes 
-            ordenes={ordenesFiltradas} 
-            idEditando={ordenEditando?.id}
-            onEditar={puedeGestionar ? editar : undefined}
-            errorCarga={Boolean(error) || !rangoValido}
-            sinCoincidencias={ordenesVistas.length > 0}
-            onLimpiarFiltros={() => setFiltros(FILTROS_ORDENES_VACIOS)}
-            estados={estados} 
-            onCambiarEstado={puedeGestionar ? cambiarEstado : undefined}
-            idCambiandoEstado={idCambiandoEstado} 
-            onVerComentarios={setOrdenComentarios}
-          />
+          // Celular: tarjetas (con "Ficha", "Ver en el mapa" y "Asignar cuadrilla"); compu: la tabla de siempre
+          esCelular ? (
+            <TarjetaOrden
+              ordenes={ordenesFiltradas}
+              idEditando={ordenEditando?.id}
+              onEditar={puedeGestionar ? editar : undefined}
+              errorCarga={Boolean(error) || !rangoValido}
+              sinCoincidencias={ordenesVistas.length > 0}
+              onLimpiarFiltros={() => setFiltros(FILTROS_ORDENES_VACIOS)}
+              estados={estados}
+              onCambiarEstado={puedeGestionar ? cambiarEstado : undefined}
+              idCambiandoEstado={idCambiandoEstado}
+              onVerComentarios={setOrdenComentarios}
+              onVerFicha={(lugarId) => onNavegar('ficha', { lugarId })}
+              onVerEnMapa={(lugarId) => onNavegar('mapa', { lugarId, vez: Date.now() })}
+              onAsignar={puedeGestionar ? () => onNavegar('asignacion') : undefined}
+            />
+          ) : (
+            <TablaOrdenes 
+              ordenes={ordenesFiltradas} 
+              idEditando={ordenEditando?.id}
+              onEditar={puedeGestionar ? editar : undefined}
+              errorCarga={Boolean(error) || !rangoValido}
+              sinCoincidencias={ordenesVistas.length > 0}
+              onLimpiarFiltros={() => setFiltros(FILTROS_ORDENES_VACIOS)}
+              estados={estados} 
+              onCambiarEstado={puedeGestionar ? cambiarEstado : undefined}
+              idCambiandoEstado={idCambiandoEstado} 
+              onVerComentarios={setOrdenComentarios}
+            />
+          )
         )}
       </section>
 

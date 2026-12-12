@@ -31,6 +31,7 @@
 .menu-opcion { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); font-size: 0.9375rem; text-align: left; white-space: nowrap; }
 .menu-opcion .icono { color: var(--enlace); }
 .menu-opcion:hover { background: #EEF2F3; }
+.menu-opcion-peligro, .menu-opcion-peligro .icono { color: var(--error); } /* además el texto dice "Cancelar…": no depende del color */
 .menu-opcion[aria-current="page"] { background: #EAF6F9; font-weight: 650; box-shadow: inset 3px 0 0 var(--marca-cian); }
 
 

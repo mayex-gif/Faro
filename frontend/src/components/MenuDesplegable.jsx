@@ -9,7 +9,7 @@ import Icono from './Icono'
 // Props:
 // - contenidoBoton: lo que se ve en el botón (texto y, si hace falta, un icono)
 // - claseBoton: clases CSS del botón
-// - opciones: [{ clave, titulo, icono }]
+// - opciones: [{ clave, titulo, icono, peligro }] (sin icono no se dibuja ninguno; peligro marca la opción en rojo, ej. "Cancelar…")
 // - claveActual: la pantalla que se está viendo (esa opción queda marcada); puede faltar
 // - onElegir(clave): se eligió una opción
 // - haciaArriba: la lista se abre por encima del botón (barra de abajo del celular)
@@ -80,10 +80,10 @@ function MenuDesplegable({ contenidoBoton, claseBoton, opciones, claveActual, on
         {encabezado && <li className="menu-encabezado">{encabezado}</li>}
         {opciones.map((opcion) => (
           <li key={opcion.clave}>
-            <button type="button" className="menu-opcion"
+            <button type="button" className={opcion.peligro ? 'menu-opcion menu-opcion-peligro' : 'menu-opcion'}
               aria-current={opcion.clave === claveActual ? 'page' : undefined}
               onClick={() => elegir(opcion.clave)}>
-              <Icono nombre={opcion.icono} />
+              {opcion.icono && <Icono nombre={opcion.icono} />}
               {opcion.titulo}
             </button>
           </li>
