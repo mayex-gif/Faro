@@ -52,6 +52,8 @@ const trazos = {
   otro: 'M6 12h.01 M12 12h.01 M18 12h.01',
   finalizar: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z M8 12l3 3 5-6',
   atencion: 'M12 3 2.5 20h19Z M12 10v4 M12 17h.01',
+  // Gasto del día: un billete
+  caja: 'M3 7h18v10H3Z M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z M6.5 10h.01 M17.5 14h.01',
 }
 
 function Icono({ nombre, className = '' }) {

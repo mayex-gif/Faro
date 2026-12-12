@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  MARCA_TARDIA, diaAnterior, diaSiguiente, hoyEnArgentina, puedeIrAlSiguiente, textoDeAjustes, textoDelEstado,
+  MARCA_TARDIA, diaAnterior, diaSiguiente, hoyEnArgentina, puedeCerrarElDia, puedeIrAlSiguiente, textoDeAjustes, textoDeCierre, textoDelEstado,
   textoDelGastoDeOrden, tituloDelDia, validarGastoExtra,
 } from '../src/utils/gastoDiario.js'
 
@@ -71,6 +71,21 @@ test('textoDeAjustes: nada sin cierre o sin ajustes; con signo si los hay', () =
   assert.equal(
     textoDeAjustes({ cerrado: true, totalAlCerrar: 45500, ajustesPosteriores: -1250.5 }),
     `Al cerrar: $${NB}45.500 · Ajustes posteriores: −$${NB}1.250,50`)
+})
+
+test('puedeCerrarElDia: solo un día abierto y que no sea futuro', () => {
+  assert.equal(puedeCerrarElDia({ fecha: '2026-12-12', cerrado: false }, '2026-12-12'), true)
+  assert.equal(puedeCerrarElDia({ fecha: '2026-12-10', cerrado: false }, '2026-12-12'), true)
+  assert.equal(puedeCerrarElDia({ fecha: '2026-12-13', cerrado: false }, '2026-12-12'), false)
+  assert.equal(puedeCerrarElDia({ fecha: '2026-12-12', cerrado: true }, '2026-12-12'), false)
+  assert.equal(puedeCerrarElDia(null, '2026-12-12'), false)
+})
+
+test('textoDeCierre dice cuánto se guarda y qué pasa con lo que llega después', () => {
+  assert.equal(
+    textoDeCierre({ fecha: '2026-12-12', total: 45500 }, '2026-12-12'),
+    `Se guarda el total de hoy: $${NB}45.500. Lo que llegue después va a quedar marcado como “Llegó después del cierre”. No se puede reabrir.`)
+  assert.match(textoDeCierre({ fecha: '2026-12-10', total: 0 }, '2026-12-12'), /total de ese día: /)
 })
 
 test('textoDelGastoDeOrden y la marca de llegada tardía', () => {

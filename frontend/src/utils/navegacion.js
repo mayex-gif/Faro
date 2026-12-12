@@ -15,6 +15,7 @@ export const SECCIONES = [
 // Lo que queda en el menú "Más". Mis tareas sale de acá cuando haya login y roles
 // (cada capataz va a entrar directo a sus tareas).
 export const MAS = [
+  { clave: 'gastoDiario', titulo: 'Gasto del día', icono: 'caja' },
   { clave: 'infraestructura', titulo: 'Infraestructura', icono: 'infraestructura' },
   { clave: 'luminarias', titulo: 'Luminarias', icono: 'luminaria' },
   { clave: 'tareas', titulo: 'Mis tareas', icono: 'tareas' },

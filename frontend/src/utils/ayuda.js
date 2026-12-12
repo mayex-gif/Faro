@@ -337,6 +337,29 @@ export const AYUDA = {
     ],
   },
 
+  gastoDiario: {
+    titulo: 'Gasto del día',
+    resumen: 'La caja del día: lo gastado en los trabajos finalizados ese día, más los gastos extra que no son de ningún trabajo.',
+    secciones: [
+      {
+        titulo: 'Qué ves',
+        items: [
+          'Con las flechas "Día anterior" y "Día siguiente" cambiás de día (no se puede ir al futuro). Debajo del día dice si está abierto o cerrado.',
+          'Cada trabajo finalizado se pinta con el color de su tipo de trabajo. Los gastos extra van con borde punteado.',
+          'Si un trabajo o un gasto llegó cuando el día ya estaba cerrado, dice "Llegó después del cierre", y debajo del total se ve cuánto era al cerrar.',
+        ],
+      },
+      {
+        titulo: 'Cerrar el día',
+        roles: [ENCARGADO],
+        items: [
+          'El día se cierra solo a las 00:00. Con "Cerrar el día" lo podés cerrar antes: se guarda el total y no se puede reabrir.',
+          'El tacho de un gasto extra lo borra (te pide confirmar).',
+        ],
+      },
+    ],
+  },
+
   reportes: {
     titulo: 'Reportes',
     resumen: 'Los números del corralón: cuántos trabajos entraron, cuántos se resolvieron, qué cuadrilla los hizo y si el mantenimiento programado se cumple a tiempo.',

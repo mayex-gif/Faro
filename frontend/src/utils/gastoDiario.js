@@ -93,6 +93,17 @@ export function textoDelGastoDeOrden(orden) {
   return orden?.gastoInformado === false ? 'Sin gasto informado' : formatearPesos(orden?.gasto ?? 0)
 }
 
+// Se puede cerrar un día que está abierto y que no es futuro (el backend responde 400 si es futuro)
+export function puedeCerrarElDia(dia, hoy) {
+  return Boolean(dia) && dia.cerrado === false && partesDeFecha(dia.fecha) != null && dia.fecha <= hoy
+}
+
+// Lo que explica el pop-up de "Cerrar el día": cuánto se guarda y qué pasa con lo que llegue después
+export function textoDeCierre(dia, hoy) {
+  const cuando = dia?.fecha === hoy ? 'hoy' : 'ese día'
+  return `Se guarda el total de ${cuando}: ${formatearPesos(dia?.total ?? 0)}. Lo que llegue después va a quedar marcado como “${MARCA_TARDIA}”. No se puede reabrir.`
+}
+
 // Revisa el pop-up de "+ Gasto extra". Devuelve { errores: { concepto?, monto? }, valido, valores: { concepto, monto } }
 // con los mismos textos que el backend. El monto se escribe como en el pop-up de finalizar una OT
 // ("1500" o "1500,50", hasta 2 decimales): se reusa validarGasto de utils/cierreOrden.js.
