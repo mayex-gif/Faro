@@ -11,6 +11,7 @@ import com.faro.backend.models.OrigenOrden;
 import com.faro.backend.models.PrioridadOrden;
 import com.faro.backend.models.TipoTrabajo;
 import com.faro.backend.models.Usuario;
+import com.faro.backend.services.GastoDiarioService;
 import com.faro.backend.services.SincronizacionService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -73,6 +74,9 @@ class SincronizacionControllerTest {
 
     @MockitoBean
     private SincronizacionService service;
+
+    @MockitoBean
+    private GastoDiarioService gastoDiarioService; // lo usa la ventanilla de gastos extra
 
     private static OrdenTrabajoDTO orden(Long id, String estado) {
         return new OrdenTrabajoDTO(id, "Podar el fresno", TipoTrabajo.PODA, OrigenOrden.RECLAMO_VECINAL,
@@ -255,5 +259,52 @@ class SincronizacionControllerTest {
 
         verifyNoInteractions(service);
     }
-}
 
+    // ===================== Gastos extra sin señal =====================
+
+    private static final String URL_GASTO = "/api/sincronizacion/gastos-extra/" + COMANDA;
+    private static final String JSON_GASTO = """
+            { "hechoEn": "2026-12-10T15:00:00-03:00", "concepto": "Nafta del camión", "monto": 1500.50 }
+            """;
+
+    private static com.faro.backend.services.DiaDeGasto.ExtraDelDia extraGuardado() {
+        com.faro.backend.models.GastoExtra g = new com.faro.backend.models.GastoExtra();
+        g.setId(9L);
+        g.setConcepto("Nafta del camión");
+        g.setMonto(new java.math.BigDecimal("1500.50"));
+        return new com.faro.backend.services.DiaDeGasto.ExtraDelDia(g, false);
+    }
+
+    @Test
+    void elCapatazYElEncargadoMandanUnGastoExtraHechoSinSenal() throws Exception {
+        when(gastoDiarioService.crearExtraSinSenal(eq(UUID.fromString(COMANDA)), any(), any(Usuario.class))).thenReturn(extraGuardado());
+
+        mockMvc.perform(put(URL_GASTO).with(user(capataz(1L))).contentType(MediaType.APPLICATION_JSON).content(JSON_GASTO))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.concepto").value("Nafta del camión"));
+        mockMvc.perform(put(URL_GASTO).with(user(encargado())).contentType(MediaType.APPLICATION_JSON).content(JSON_GASTO))
+                .andExpect(status().isOk());
+
+        verify(gastoDiarioService, times(2)).crearExtraSinSenal(eq(UUID.fromString(COMANDA)), any(), any(Usuario.class));
+    }
+
+    @Test
+    void laMesaNoPuedeMandarUnGastoExtraSinSenal() throws Exception {
+        mockMvc.perform(put(URL_GASTO).with(user(mesaDeEntradas())).contentType(MediaType.APPLICATION_JSON).content(JSON_GASTO))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(gastoDiarioService);
+    }
+
+    @Test
+    void unGastoExtraSinSenalSinTokenEs401() throws Exception {
+        mockMvc.perform(put(URL_GASTO).contentType(MediaType.APPLICATION_JSON).content(JSON_GASTO))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void unGastoExtraSinSenalConMontoEnCeroEs400() throws Exception {
+        mockMvc.perform(put(URL_GASTO).with(user(capataz(1L))).contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"concepto\": \"Nafta\", \"monto\": 0 }"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(gastoDiarioService);
+    }
+}

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   inicioDe, puedeAsignar, puedeCambiarEstadoLuminaria, puedeCargarLuminariaAFuturo, puedeCrearOrden, puedeGestionarMantenimiento, puedeGestionarUsuarios, puedeVer,
-  puedeVerAuditoria, puedeVerReportes, rolConocido, tieneRol,
+  puedeCargarGastoExtra, puedeCerrarDia, puedeVerAuditoria, puedeVerCajaCompleta, puedeVerReportes, rolConocido, tieneRol,
 } from '../src/utils/permisos.js'
 
 const encargado = { activo: true, rol: 'ENCARGADO_CORRALON' }
@@ -88,4 +88,20 @@ test('las luminarias a futuro las carga solo el encargado (por ahora, hasta que 
   assert.equal(puedeCargarLuminariaAFuturo(encargado), true)
   assert.equal(puedeCargarLuminariaAFuturo(mesa), false)
   assert.equal(puedeCargarLuminariaAFuturo(capataz), false)
+})
+
+test('el gasto del día: lo ven encargado y capataz (no mesa); solo el encargado cierra y ve la caja completa', () => {
+  assert.equal(puedeVer(encargado, 'gastoDiario'), true)
+  assert.equal(puedeVer(capataz, 'gastoDiario'), true)
+  assert.equal(puedeVer(mesa, 'gastoDiario'), false)
+  assert.equal(puedeCerrarDia(encargado), true)
+  assert.equal(puedeCerrarDia(capataz), false)
+  assert.equal(puedeCerrarDia(mesa), false)
+  assert.equal(puedeVerCajaCompleta(encargado), true)
+  assert.equal(puedeVerCajaCompleta(capataz), false)
+  assert.equal(puedeCargarGastoExtra(encargado), true)
+  assert.equal(puedeCargarGastoExtra(capataz), true)
+  assert.equal(puedeCargarGastoExtra(mesa), false)
+  assert.equal(puedeCargarGastoExtra({ ...encargado, activo: false }), false)
+  assert.equal(puedeCargarGastoExtra(null), false)
 })

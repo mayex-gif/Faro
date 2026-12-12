@@ -19,6 +19,7 @@ Segunda parte de la [tarjeta PWA: Sincronización Offline](https://trello.com/c/
 | 3 | ¿Y si la sesión venció o la cuenta fue dada de baja? | El cuaderno **espera a que vuelva a entrar la misma persona** (nunca se manda con otra cuenta). Si al entrar la cuenta figura desactivada, se ofrece descartar. |
 | 4 | ¿Dónde se ve lo pendiente? | **Cartel** con el detalle (Mis tareas, Trabajos y la consulta local) **y contador** en la barra de arriba. |
 | 5 | (Sprint 4, 08/11/2026) ¿Comentarios y fotos sin señal? | Sí, para los tres roles: el comentario y sus fotos (ya achicadas) van al mismo cuaderno como un tercer tipo de renglón, `COMENTARIO`, y se mandan al `PUT /api/ordenes-trabajo/{id}/comentarios/{operacionId}` de siempre (como formulario). Ver [COMENTARIOS_Y_FOTOS.md](../COMENTARIOS_Y_FOTOS.md#4-sin-señal). |
+| 6 | (12/12/2026) ¿Gastos extra del día sin señal? | Sí, el **capataz**: el gasto (concepto y monto) va al cuaderno como un cuarto tipo de renglón, `GASTO_EXTRA`, y se manda al `PUT /api/sincronizacion/gastos-extra/{operacionId}` con `{hechoEn, concepto, monto}`. Se intenta primero el envío y, si no hay señal o el servidor falla, se anota con el mismo número. El encargado carga con `POST /api/gasto-diario/extras` (necesita elegir el día) y no usa el cuaderno. |
 
 ## 3. Backend: la "ventanilla de comandas atrasadas"
 

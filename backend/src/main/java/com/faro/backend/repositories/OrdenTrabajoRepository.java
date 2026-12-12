@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,4 +44,20 @@ public interface OrdenTrabajoRepository extends JpaRepository<OrdenTrabajo, Long
 
     // ¿Esta regla tiene alguna OT generada?
     boolean existsByReglaMantenimientoId(Long reglaId);
+
+    // Las OT que terminaron en un rango [desde, hasta) (hasta NO entra), con lo que se muestra ya traído
+    // (lugar, estado, cuadrilla) para no caer en una consulta por cada OT. Incluye las canceladas:
+    // el gasto del día las descarta en Java con OrdenTrabajoService.esCancelacion (mismo criterio que el cierre de OT).
+    // La cuadrilla es opcional, por eso left join.
+    @Query("select o from OrdenTrabajo o join fetch o.lugar join fetch o.estado e left join fetch o.cuadrilla "
+            + "where e.cierre = true and o.fechaFinalizacion >= :desde and o.fechaFinalizacion < :hasta "
+            + "order by o.fechaFinalizacion, o.id")
+    List<OrdenTrabajo> finalizadasEntre(@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);
+
+    // Solo las fechas de finalización (consulta liviana) de las OT cerradas antes de un momento, sin las canceladas.
+    // La cancelación se reconoce igual que OrdenTrabajoService.esCancelacion: el nombre empieza con "cancel",
+    // sin importar mayúsculas ni espacios de los costados.
+    @Query("select o.fechaFinalizacion from OrdenTrabajo o join o.estado e "
+            + "where e.cierre = true and o.fechaFinalizacion < :antesDe and lower(trim(e.nombre)) not like 'cancel%'")
+    List<LocalDateTime> fechasDeFinalizacionAntesDe(@Param("antesDe") LocalDateTime antesDe);
 }

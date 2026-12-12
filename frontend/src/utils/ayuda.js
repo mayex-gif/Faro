@@ -337,6 +337,58 @@ export const AYUDA = {
     ],
   },
 
+  gastoDiario: {
+    titulo: 'Gasto del día',
+    resumen: 'La caja del día: lo que se gastó en un día. Es la suma del gasto de los trabajos finalizados ese día más los gastos extra, que son los que no son de ningún trabajo (por ejemplo, la nafta del camión que pasó a buscar los desechos de varios trabajos).',
+    secciones: [
+      {
+        titulo: 'Qué ves',
+        roles: [ENCARGADO],
+        items: [
+          'Con las flechas "Día anterior" y "Día siguiente" cambiás de día (no se puede ir al futuro). Debajo del día dice si está abierto o cerrado, y a qué hora.',
+          'Cada trabajo finalizado ese día se pinta con el color de su tipo de trabajo y muestra el lugar, la cuadrilla y lo que se gastó. Si no se informó ningún gasto, dice "Sin gasto informado" y suma $ 0. Los trabajos cancelados no aparecen.',
+          'Los gastos extra van con borde punteado: concepto, quién lo cargó y monto. "+ Gasto extra" carga uno en el día que estás mirando.',
+          'Abajo, el total del día. En la lista de partes de Reportes podés ver todos los días de un período y tocar uno para abrirlo acá.',
+        ],
+      },
+      {
+        titulo: 'Cerrar el día',
+        roles: [ENCARGADO],
+        items: [
+          'El día se cierra solo a las 00:00 (hora de Argentina): "Cerrado a las 00:00 (automático)". También lo podés cerrar antes con "Cerrar el día": se guarda el total en ese momento y queda "Cerrado por tu nombre a las 18:40".',
+          'No hay "reabrir": un día cerrado no se vuelve a abrir. Si después llega algo, se suma al día y queda marcado (ver más abajo).',
+          'Un día sin ningún gasto no se cierra solo: dice "Sin gastos".',
+          'El tacho de un gasto extra lo borra (te pide confirmar).',
+        ],
+      },
+      {
+        titulo: 'Lo que llega después del cierre',
+        roles: [ENCARGADO],
+        items: [
+          '"Llegó después del cierre" marca un trabajo o un gasto extra que llegó al servidor cuando su día ya estaba cerrado. Pasa, por ejemplo, con un trabajo que se finalizó sin señal y se envió al volver la red.',
+          'Esas cosas entran igual al día y el total se actualiza. Debajo del total se ve "Al cerrar: $ X · Ajustes posteriores: +$ Y": cuánto había cuando se cerró y cuánto cambió después (puede ser negativo si se borró un gasto extra).',
+        ],
+      },
+      {
+        titulo: 'Tus gastos extra',
+        roles: [CAPATAZ],
+        items: [
+          'Acá cargás los gastos de hoy que no son de ningún trabajo (por ejemplo, la nafta del camión). Tocá "+ Gasto extra", escribí el concepto y el monto (ej: 8000 o 8000,50) y guardá.',
+          'Ves solo tus gastos extra de hoy y cuánto cargaste. Los trabajos, el total del día y el cierre los ve el encargado.',
+          'Podés borrar un gasto tuyo (con el tacho) mientras el día no esté cerrado.',
+        ],
+      },
+      {
+        titulo: 'Sin señal',
+        roles: [CAPATAZ],
+        items: [
+          'Si no hay señal, el gasto queda guardado en tu celular con la marca "Pendiente de enviar" y se envía solo cuando vuelve la red. No se duplica.',
+          'Si el servidor no lo acepta, aparece en el cartel de "cambios para revisar".',
+        ],
+      },
+    ],
+  },
+
   reportes: {
     titulo: 'Reportes',
     resumen: 'Los números del corralón: cuántos trabajos entraron, cuántos se resolvieron, qué cuadrilla los hizo y si el mantenimiento programado se cumple a tiempo.',

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import Icono from './Icono'
 import { guardarOperacion, quitarOperacion } from '../offline/cola'
-import { ALTA_ORDEN, COMENTARIO, CONFLICTO, PENDIENTE, aplicarIgual, estaEsperando } from '../offline/datosCola'
-import { detalleDeCierre } from '../utils/cierreOrden'
+import { ALTA_ORDEN, COMENTARIO, CONFLICTO, GASTO_EXTRA, PENDIENTE, aplicarIgual, estaEsperando } from '../offline/datosCola'
+import { detalleDeCierre, formatearPesos } from '../utils/cierreOrden'
 import '../estilos-cola.css'
 
 // El cartel del cuaderno: lo que se hizo sin señal y todavía no llegó, y lo que llegó pero ya no valía.
@@ -12,6 +12,7 @@ import '../estilos-cola.css'
 
 function queSeHizo(operacion) {
   if (operacion.tipo === ALTA_ORDEN) return `OT nueva: ${operacion.descripcion}`
+  if (operacion.tipo === GASTO_EXTRA) return `Gasto extra: ${operacion.concepto} (${formatearPesos(operacion.monto)})`
   if (operacion.tipo === COMENTARIO) {
     const fotos = operacion.fotos?.length ?? 0
     const conFotos = fotos === 0 ? '' : fotos === 1 ? ' con 1 foto' : ` con ${fotos} fotos`
@@ -64,7 +65,7 @@ function AvisoCambiosPendientes({ cola }) {
             <li key={operacion.operacionId} className="aviso-cola-item">
               <div className="aviso-cola-texto">
                 <strong>{queSeHizo(operacion)}</strong>
-                <span>{operacion.lugarNombre} · {cuando(operacion.creadaEn)}</span>
+                <span>{operacion.lugarNombre ? `${operacion.lugarNombre} · ` : ''}{cuando(operacion.creadaEn)}</span>
                 <p role="alert">{operacion.conflicto?.mensaje}</p>
               </div>
               <div className="aviso-cola-acciones">
@@ -95,7 +96,7 @@ function AvisoCambiosPendientes({ cola }) {
             <li key={operacion.operacionId} className="aviso-cola-item">
               <div className="aviso-cola-texto">
                 <strong>{queSeHizo(operacion)}</strong>
-                <span>{operacion.lugarNombre} · {cuando(operacion.creadaEn)}</span>
+                <span>{operacion.lugarNombre ? `${operacion.lugarNombre} · ` : ''}{cuando(operacion.creadaEn)}</span>
                 {estaEsperando(cola, operacion) && <p>Espera a que revises el cambio anterior de esta OT.</p>}
               </div>
             </li>

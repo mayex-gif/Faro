@@ -343,7 +343,14 @@ public class ReporteService {
     }
 
     private LocalDate[] resolverRango(LocalDate desde, LocalDate hasta, AtajoTemporalReporte atajo) {
-        LocalDate hoy = LocalDate.now();
+        return resolverRango(desde, hasta, atajo, LocalDate.now());
+    }
+
+    /**
+     * El período de los reportes: desde/hasta explícitos, o el atajo (HOY/SEMANA/MES/AÑO; sin nada = el mes en curso).
+     * Es público y recibe "hoy" para que lo use también el gasto del día (partes diarios) con el día de Argentina.
+     */
+    public static LocalDate[] resolverRango(LocalDate desde, LocalDate hasta, AtajoTemporalReporte atajo, LocalDate hoy) {
         LocalDate desdeAtajo = switch (atajo == null ? AtajoTemporalReporte.MES : atajo) {
             case HOY -> hoy;
             case SEMANA -> hoy.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));

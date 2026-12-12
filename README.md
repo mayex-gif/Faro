@@ -140,6 +140,10 @@ El encargado y la mesa de entradas gestionan el personal (altas, bajas, roles y 
 
 Cada orden de trabajo tiene un muro de comentarios con fotos (evidencia del trabajo), también sin señal. Las fotos van a un almacén S3 aparte: RustFS en Docker y Backblaze B2 en Render. Ver [COMENTARIOS_Y_FOTOS.md](./COMENTARIOS_Y_FOTOS.md) (cómo probarlo en la compu) y [DESPLIEGUE.md](./DESPLIEGUE.md#9-almacén-de-fotos-backblaze-b2) (cómo configurarlo en Render).
 
+## Gasto del día
+
+El gasto de cada día (lo gastado en las OT finalizadas más los gastos extra, como la nafta del camión) se ve en **Más → Gasto del día** y se cierra solo a las 00:00 o a mano. El capataz carga sus gastos extra, también sin señal. Los días se listan en **Reportes → Partes diarios**, con CSV. Ver [GASTO_DIARIO.md](./GASTO_DIARIO.md).
+
 ## Finalizar y cancelar una OT
 
 Al finalizar una OT sale un pop-up (todo opcional, también sin señal): si el lugar quedó funcionando, cuánto se gastó en total (viene cargado con el monto declarado y se corrige hacia arriba o hacia abajo), un comentario y fotos de evidencia. Al cancelar, un motivo opcional. Lo gastado y la diferencia con lo declarado se ven en Trabajos, en la ficha del lugar, en Reportes y en el CSV. Ver [CIERRE_DE_OT.md](./CIERRE_DE_OT.md).

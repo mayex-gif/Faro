@@ -105,6 +105,20 @@ public class OrdenTrabajo {
     @Column(name = "recibida_en", updatable = false)
     private LocalDateTime recibidaEn;
 
+    /*
+     * Cuándo llegó al servidor el CIERRE de la OT (que pase a Finalizada), con la hora del servidor.
+     * No es lo mismo que fechaFinalizacion: esa es cuándo pasó (puede venir de la hora del celular, de
+     * horas antes); esta es cuándo nos enteramos. Con las dos juntas el gasto del día sabe si una OT
+     * llegó después del cierre de su día. recibidaEn no sirve para eso: es de cuando llegó el ALTA.
+     * Vuelve a null si la OT se cancela o se reabre: ahí no hay un cierre que cuente para el gasto.
+     *
+     * Va SIN nullable = false, a propósito, por la misma razón que recibidaEn: la tabla ya tiene OT y
+     * Postgres rechaza un "add column ... not null" sobre filas existentes. Las OT finalizadas antes de
+     * este cambio quedan en null (= no se sabe cuándo llegó el cierre, y no se tratan como tardías).
+     */
+    @Column(name = "finalizacion_recibida_en")
+    private LocalDateTime finalizacionRecibidaEn;
+
     // Se ejecuta solo, justo antes de guardar la OT por primera vez
     @PrePersist
     void alCrear() {
@@ -168,4 +182,7 @@ public class OrdenTrabajo {
 
     // Solo para los tests: en la aplicación la pone alCrear() con la hora del servidor
     public void setRecibidaEn(LocalDateTime recibidaEn) { this.recibidaEn = recibidaEn; }
+
+    public LocalDateTime getFinalizacionRecibidaEn() { return finalizacionRecibidaEn; }
+    public void setFinalizacionRecibidaEn(LocalDateTime finalizacionRecibidaEn) { this.finalizacionRecibidaEn = finalizacionRecibidaEn; }
 }

@@ -230,6 +230,13 @@ Tarjeta del Sprint 3 "Agregar las validaciones por roles en el backend". Antes, 
 | `PATCH /api/ordenes-trabajo/{id}/estado` | ✓ (cualquier OT) | ✗ | solo OT de su cuadrilla |
 | `PUT /api/sincronizacion/cambios-estado/{operacionId}` (cambio hecho sin señal) | ✓ (cualquier OT) | ✗ | solo OT de su cuadrilla (si ya no es suya: 409 `OTRA_CUADRILLA`) |
 | `PUT /api/sincronizacion/altas-orden/{operacionId}` (OT cargada sin señal) | ✓ | ✓ | ✗ |
+| `PUT /api/sincronizacion/gastos-extra/{operacionId}` (gasto extra cargado sin señal) | ✓ | ✗ | ✓ (el número de operación es único: si ya lo usó otra persona, 409) |
+| `GET /api/gasto-diario` (la caja de un día) y `GET /api/gasto-diario/hoy/resumen` | ✓ | ✗ | ✗ |
+| `POST /api/gasto-diario/{fecha}/cerrar` (cerrar el día a mano) | ✓ (409 si ya está cerrado; 400 si es futuro) | ✗ | ✗ |
+| `GET /api/gasto-diario/partes` y `/partes/csv` (partes diarios del período, con atajos como Reportes) | ✓ | ✗ | ✗ |
+| `GET /api/gasto-diario/mis-extras` (los gastos extra que cargué hoy) | ✓ | ✗ | ✓ |
+| `POST /api/gasto-diario/extras` (cargar un gasto extra) | ✓ (cualquier día no futuro) | ✗ | ✓ (siempre en hoy) |
+| `DELETE /api/gasto-diario/extras/{id}` | ✓ (cualquiera) | ✗ | solo uno suyo y con el día abierto (si no: 403 / 409) |
 | `GET /api/ordenes-trabajo/{id}/comentarios` y `GET /api/comentarios/fotos/{fotoId}` | ✓ | ✓ | solo OT de su cuadrilla (si no: 403) |
 | `PUT /api/ordenes-trabajo/{id}/comentarios/{operacionId}` (escribir, con o sin señal) | ✓ | ✓ | solo OT de su cuadrilla (si no: 409 `OTRA_CUADRILLA`) |
 | `DELETE /api/comentarios/{id}` | ✓ (cualquiera) | solo los suyos | solo los suyos |

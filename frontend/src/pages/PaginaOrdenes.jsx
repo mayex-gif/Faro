@@ -13,7 +13,8 @@ import { enviarCierre } from '../api/cierreOrden'
 import { FILTROS_ORDENES_VACIOS, filtrarOrdenes, rangoFechasValido } from '../utils/filtrosOrdenes'
 import Icono from '../components/Icono'
 import { useSesion } from '../context/useSesion'
-import { puedeAsignar, puedeGestionarMantenimiento } from '../utils/permisos'
+import { puedeAsignar, puedeGestionarMantenimiento, puedeVerCajaCompleta } from '../utils/permisos'
+import AccesoGastoDeHoy from '../components/AccesoGastoDeHoy'
 import { useColaCambios, useCuandoSeEnvian } from '../hooks/useColaCambios'
 import { REINTENTAR, aplicarPendientes, clasificarError } from '../offline/datosCola'
 import {
@@ -209,6 +210,7 @@ function PaginaOrdenes({ params, onNavegar }) {
         <p>Registrá los trabajos a realizar en cada lugar del pueblo: de dónde surgen, de qué tipo son, qué tan urgentes y en qué estado están.</p>
         {puedeGestionarMantenimiento(usuario) && <button type="button" className="boton boton-secundario acceso-programaciones"
           onClick={() => onNavegar('mantenimiento')}><Icono nombre="mantenimiento" />Ver programaciones</button>}
+        {puedeVerCajaCompleta(usuario) && <AccesoGastoDeHoy onAbrir={() => onNavegar('gastoDiario')} />}
       </div>
 
       {params?.desde === 'mapa' && (

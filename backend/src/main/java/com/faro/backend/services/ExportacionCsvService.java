@@ -1,6 +1,7 @@
 package com.faro.backend.services;
 
 import com.faro.backend.dto.DesvioOrdenDTO;
+import com.faro.backend.models.CierreDiario;
 import com.faro.backend.models.OrdenTrabajo;
 import org.springframework.stereotype.Service;
 
@@ -136,6 +137,50 @@ public class ExportacionCsvService {
         }
 
         return sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // CSV de partes diarios (gasto del día)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Un renglón por día: Fecha | Estado | Cerrado por | OTs | Gasto OTs | Gastos extra | Total | Ajustes posteriores.
+     * "Ajustes posteriores" queda vacío si el día está abierto.
+     */
+    public byte[] generarCsvPartes(List<ParteDiario> partes) {
+        StringBuilder sb = new StringBuilder();
+
+        sb.append('\uFEFF'); // BOM UTF-8
+        sb.append("Fecha").append(SEPARADOR)
+          .append("Estado").append(SEPARADOR)
+          .append("Cerrado por").append(SEPARADOR)
+          .append("OTs").append(SEPARADOR)
+          .append("Gasto OTs").append(SEPARADOR)
+          .append("Gastos extra").append(SEPARADOR)
+          .append("Total").append(SEPARADOR)
+          .append("Ajustes posteriores")
+          .append(NUEVA_LINEA);
+
+        for (ParteDiario p : partes) {
+            sb.append(p.fecha().format(FMT_FECHA)).append(SEPARADOR)
+              .append(escapar(estadoDelParte(p))).append(SEPARADOR)
+              .append(escapar(p.cerradoPor())).append(SEPARADOR)
+              .append(p.cantidadOrdenes()).append(SEPARADOR)
+              .append(p.totalOrdenes().toPlainString()).append(SEPARADOR)
+              .append(p.totalExtras().toPlainString()).append(SEPARADOR)
+              .append(p.total().toPlainString()).append(SEPARADOR)
+              .append(p.ajustesPosteriores() != null ? p.ajustesPosteriores().toPlainString() : "")
+              .append(NUEVA_LINEA);
+        }
+
+        return sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private static String estadoDelParte(ParteDiario p) {
+        if (!p.cerrado()) {
+            return "Abierto";
+        }
+        return CierreDiario.FORMA_MANUAL.equals(p.forma()) ? "Cerrado (manual)" : "Cerrado (automático)";
     }
 
     // ─────────────────────────────────────────────────────────────────────────
