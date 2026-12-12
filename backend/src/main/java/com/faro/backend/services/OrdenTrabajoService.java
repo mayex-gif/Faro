@@ -211,6 +211,9 @@ public class OrdenTrabajoService {
         } else if (actual != null && actual.isCierre()) {
             orden.setFechaFinalizacion(null);
         }
+        // Cuándo llegó el cierre al servidor: siempre la hora del servidor, nunca `cuando` (esa es cuándo
+        // pasó). Una cancelación o volver a un estado abierto no es un cierre que cuente para el gasto.
+        orden.setFinalizacionRecibidaEn(finaliza ? LocalDateTime.now() : null);
         if (!finaliza) {
             // Si la OT se canceló (o pasó a cualquier otro estado), el lugar queda como estaba
             OrdenTrabajo guardada = ordenRepository.save(orden);

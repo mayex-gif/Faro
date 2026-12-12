@@ -402,6 +402,64 @@ class OrdenTrabajoServiceFinalizacionTest {
         assertNotEquals(hechoEn.toLocalDateTime(), guardada.getFechaFinalizacion());
     }
 
+    // ===================== finalizacionRecibidaEn: cuándo llegó el cierre al servidor =====================
+
+    @Test
+    void alFinalizar_finalizacionRecibidaEnEsLaHoraDelServidorAunqueElTrabajoSeTerminoHorasAntes() {
+        // Terminó hace 6 h, el celular lo cargó hace 5 h, y recién ahora llega al servidor (la ventanilla sin señal)
+        java.time.OffsetDateTime terminadoEn = haceHoras(6);
+        OrdenTrabajo orden = ordenEnCurso("CALLE", true);
+        java.time.LocalDateTime antes = java.time.LocalDateTime.now();
+
+        OrdenTrabajo guardada = guardadaAlCambiar(orden, finalizada, finalizarCon(terminadoEn), haceHoras(5));
+
+        java.time.LocalDateTime despues = java.time.LocalDateTime.now();
+        assertNotNull(guardada.getFinalizacionRecibidaEn());
+        assertFalse(guardada.getFinalizacionRecibidaEn().isBefore(antes));
+        assertFalse(guardada.getFinalizacionRecibidaEn().isAfter(despues));
+        // No es la hora declarada: esa es cuándo pasó; esta, cuándo llegó
+        assertNotEquals(guardada.getFechaFinalizacion(), guardada.getFinalizacionRecibidaEn());
+    }
+
+    @Test
+    void alFinalizarConSenal_finalizacionRecibidaEnEsLaHoraDelServidor() {
+        OrdenTrabajo orden = ordenEnCurso("CALLE", true);
+        java.time.LocalDateTime antes = java.time.LocalDateTime.now();
+
+        pasarA(orden, finalizada, null, null); // el cambiarEstado de 3 argumentos (PATCH /estado)
+
+        java.time.LocalDateTime despues = java.time.LocalDateTime.now();
+        assertFalse(orden.getFinalizacionRecibidaEn().isBefore(antes));
+        assertFalse(orden.getFinalizacionRecibidaEn().isAfter(despues));
+    }
+
+    @Test
+    void alCancelar_finalizacionRecibidaEnQuedaNull() {
+        OrdenTrabajo orden = ordenEnCurso("CALLE", false);
+
+        pasarA(orden, cancelada, null, null);
+
+        // Cancelar es un estado de cierre, pero no es una finalización que cuente para el gasto
+        assertNull(orden.getFinalizacionRecibidaEn());
+    }
+
+    @Test
+    void alReabrirUnaOtFinalizada_finalizacionRecibidaEnVuelveANull() {
+        OrdenTrabajo orden = ordenEnCurso("CALLE", true);
+        orden.setEstado(finalizada);
+        orden.setFechaFinalizacion(java.time.LocalDateTime.now().minusHours(2));
+        orden.setFinalizacionRecibidaEn(java.time.LocalDateTime.now().minusHours(1));
+        when(ordenRepository.findById(7L)).thenReturn(Optional.of(orden));
+        when(estadoRepository.findById(3L)).thenReturn(Optional.of(enCurso));
+        when(transicionRepository.existsByOrigenIdAndDestinoId(4L, 3L)).thenReturn(true);
+        lenient().when(ordenRepository.save(any(OrdenTrabajo.class))).thenAnswer(i -> i.getArgument(0));
+
+        service.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), ENCARGADO);
+
+        assertNull(orden.getFechaFinalizacion());
+        assertNull(orden.getFinalizacionRecibidaEn());
+    }
+
     // ===================== terminadoEn: la hora que escribió la persona =====================
 
     private static CambioEstadoRequestDTO finalizarCon(java.time.OffsetDateTime terminadoEn) {
