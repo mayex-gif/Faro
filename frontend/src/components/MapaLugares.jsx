@@ -3,7 +3,9 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import '../estilos-iconos-mapa.css'
 import { COLOR_SIN_TRABAJOS, colorDelResumen, radioDelResumen } from '../utils/mapa'
-import { htmlMarcaOrdenes, marcasDelLugar, seVenIconos, tamanoMarca } from '../utils/iconosMapa'
+import {
+  centroDelPoligono, colorSeguro, escaparHtml, esPunto, htmlMarcaOrdenes, marcasDelLugar, puntoMedioDeLinea, seVenIconos, tamanoMarca,
+} from '../utils/iconosMapa'
 import { contarTrabajos } from '../utils/listaLugares'
 import { datosDeAntiguedad, datosDelEstado, puntoDe } from '../utils/luminarias'
 import { ANCLA_POSTE, ANCLA_PUNTO, TAMANO_POSTE, TAMANO_PUNTO, htmlPoste, htmlPunto, seVenPostes } from '../utils/poste'
@@ -46,6 +48,22 @@ function iconoLuminaria(estado, antiguedad, conPoste) {
     : L.divIcon({ className: 'marca-punto', html: htmlPunto(estado, antiguedad), iconSize: TAMANO_PUNTO, iconAnchor: ANCLA_PUNTO })
 }
 const DESPLAZAMIENTO_ETIQUETA = { poste: [0, -40], punto: [0, -6] }
+
+// Número de tarea (mapa del capataz): círculo de 30 px que queda 28 px arriba del punto del lugar,
+// para no tapar el círculo del lugar ni los íconos de las OT (medidas de .numero-tarea en estilos-iconos-mapa.css)
+const TAMANO_NUMERO = [30, 30]
+const ANCLA_NUMERO = [15, 43]
+const DESPLAZAMIENTO_ETIQUETA_NUMERO = [0, -45]
+
+// Dónde va el número de un lugar: [latitud, longitud] (Leaflet), o null si la geometría no sirve.
+// Punto: el punto; polígono: su centro; calle: el medio de la línea.
+function posicionDelNumero(geometria) {
+  let punto = null
+  if (geometria?.type === 'Point') punto = esPunto(geometria.coordinates) ? geometria.coordinates : null
+  else if (geometria?.type === 'Polygon') punto = centroDelPoligono(geometria)
+  else if (esLinea(geometria)) punto = puntoMedioDeLinea(geometria)
+  return punto ? [punto[1], punto[0]] : null
+}
 
 // Calles: se dibujan como en un mapa de rutas, con un borde blanco debajo y la línea de color encima.
 // Así se distinguen de los bordes de los espacios verdes y se ven sobre cualquier fondo.
@@ -172,10 +190,13 @@ const ETIQUETAS_MAPA = {
 //   Mientras hay tramo: la calle se resalta, el resto se atenúa, las esquinas llevan su nombre y tocar
 //   un lugar no abre su ficha.
 // - onTocarTramo(punto): se tocó el mapa; punto = [longitud, latitud] (la página decide si cae sobre la calle)
+// Mapa del capataz (celular):
+// - numeros: Map(String(lugarId) → número de tarea), de utils/tareas.js → numerosPorLugar. Si viene, cada lugar con número
+//   lleva un círculo con ese número arriba del punto (capa aparte). Sin esta prop, no se dibuja nada.
 // Las marcas del mapa no se pueden recorrer con el teclado: la lista que acompaña al mapa tiene los mismos datos.
 function MapaLugares({
   resumenes, modoColor, limites, seleccion, onSeleccionar, onLimites, agregando = false, tipoNuevo = 'LUMINARIA', puntosNuevo = [], onElegirPunto, hojaAbajo = null,
-  pestana = 'todo', luminarias = [], noche = false, tramo = null, onTocarTramo,
+  pestana = 'todo', luminarias = [], noche = false, tramo = null, onTocarTramo, numeros = null,
 }) {
   const contenedor = useRef(null)
   const mapa = useRef(null)
@@ -186,6 +207,7 @@ function MapaLugares({
   const dibujoNuevo = useRef(null)
   const grupoTramo = useRef(null)
   const grupoIconos = useRef(null)
+  const grupoNumeros = useRef(null)
   const eligiendoTramo = tramo != null
   const calleDelTramo = tramo?.calle ?? null
   const modoDelTramo = tramo?.modo ?? null // al pasar de "¿Dónde es el trabajo?" a marcar, la hoja del celular cambia de alto
@@ -212,6 +234,8 @@ function MapaLugares({
     grupo.current = L.layerGroup().addTo(instancia)
     // Íconos de las OT: capa aparte; el efecto de más abajo la agrega o la saca del mapa según el zoom
     grupoIconos.current = L.layerGroup()
+    // Números de tarea del capataz: otra capa aparte, siempre visible (no depende del zoom)
+    grupoNumeros.current = L.layerGroup().addTo(instancia)
     mapa.current = instancia
 
     const avisarZona = () => {
@@ -247,6 +271,7 @@ function MapaLugares({
       grupo.current = null
       grupoTramo.current = null
       grupoIconos.current = null
+      grupoNumeros.current = null
       pinNuevo.current = null
       dibujoNuevo.current = null
       capas.clear()
@@ -351,6 +376,34 @@ function MapaLugares({
       capaIconos.remove()
     }
   }, [resumenes, modoColor, pestana, agregando, eligiendoTramo])
+
+  // Números de las tareas del capataz (prop "numeros"): una capa aparte, con un círculo numerado por lugar.
+  // Tocar el número es tocar el lugar: mismo tooltip, mismo click. No se dibuja en Luminarias ni mientras se agrega o se marca un tramo.
+  useEffect(() => {
+    const capaNumeros = grupoNumeros.current
+    if (!capaNumeros) return
+    capaNumeros.clearLayers()
+    if (!numeros || numeros.size === 0 || pestana === 'luminarias' || agregando || eligiendoTramo) return
+
+    for (const resumen of resumenes) {
+      const numero = numeros.get(String(resumen.lugar.id))
+      const posicion = posicionDelNumero(resumen.lugar.ubicacion)
+      if (numero == null || !posicion) continue
+      const n = Number(numero)
+      const color = colorSeguro(colorDelResumen(resumen, modoColor))
+      // El HTML solo lleva el número, un color validado y el nombre escapado; el texto es para lectores de pantalla
+      const html = `<span class="numero-tarea" style="border-color:${color}" aria-hidden="true">${n}</span>`
+        + `<span class="solo-lectores">Tarea ${n}: ${escaparHtml(resumen.lugar.nombre)}</span>`
+      const icono = L.divIcon({ className: 'marca-numero-tarea', html, iconSize: TAMANO_NUMERO, iconAnchor: ANCLA_NUMERO })
+      const capa = L.marker(posicion, { icon: icono, keyboard: true, riseOnHover: true, zIndexOffset: 1000 })
+      capa.bindTooltip(crearEtiqueta(resumen), { direction: 'top', offset: DESPLAZAMIENTO_ETIQUETA_NUMERO, className: 'etiqueta-lugar' })
+      capa.on('click', () => {
+        if (!avisos.current.ocupado) avisos.current.onSeleccionar?.(resumen.lugar.id)
+      })
+      capa.addTo(capaNumeros)
+    }
+    return () => capaNumeros.clearLayers()
+  }, [resumenes, modoColor, pestana, agregando, eligiendoTramo, numeros])
 
   // Marcar el tramo: la calle resaltada, sus esquinas, los toques y la vista previa en naranja.
   useEffect(() => {

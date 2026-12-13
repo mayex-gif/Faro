@@ -9,14 +9,18 @@ import Icono from './Icono'
 // Props:
 // - contenidoBoton: lo que se ve en el botón (texto y, si hace falta, un icono)
 // - claseBoton: clases CSS del botón
-// - opciones: [{ clave, titulo, icono }]
+// - opciones: [{ clave, titulo, icono, peligro }] (sin icono no se dibuja ninguno; peligro marca la opción en rojo, ej. "Cancelar…")
 // - claveActual: la pantalla que se está viendo (esa opción queda marcada); puede faltar
 // - onElegir(clave): se eligió una opción
 // - haciaArriba: la lista se abre por encima del botón (barra de abajo del celular)
-function MenuDesplegable({ contenidoBoton, claseBoton, opciones, claveActual, onElegir, haciaArriba = false }) {
+// - etiqueta: nombre accesible del botón (aria-label), para cuando el botón es solo un ícono; puede faltar
+// - encabezado: contenido que se muestra arriba de las opciones, sin poder tocarse (ej. quién es el usuario); puede faltar
+// - refBoton: ref de afuera para el botón (para devolverle el foco desde otro lugar); si falta, se usa uno propio
+function MenuDesplegable({ contenidoBoton, claseBoton, opciones, claveActual, onElegir, haciaArriba = false, etiqueta, encabezado, refBoton }) {
   const [abierto, setAbierto] = useState(false)
   const caja = useRef(null)
-  const boton = useRef(null)
+  const botonPropio = useRef(null)
+  const boton = refBoton ?? botonPropio
   const idLista = useId()
 
   // Mientras está abierto, escuchamos toques afuera y la tecla Escape. Al cerrarse, se dejan de escuchar.
@@ -37,7 +41,7 @@ function MenuDesplegable({ contenidoBoton, claseBoton, opciones, claveActual, on
       document.removeEventListener('pointerdown', alTocarAfuera)
       document.removeEventListener('keydown', alApretarTecla)
     }
-  }, [abierto])
+  }, [abierto, boton])
 
   // Si el foco se va a otro lugar de la página (Tab), la lista se cierra.
   function alSalirDelMenu(evento) {
@@ -68,17 +72,18 @@ function MenuDesplegable({ contenidoBoton, claseBoton, opciones, claveActual, on
 
   return (
     <div ref={caja} className={haciaArriba ? 'menu-desplegable menu-hacia-arriba' : 'menu-desplegable'} onBlur={alSalirDelMenu} onKeyDown={alMoverConTeclado}>
-      <button ref={boton} type="button" className={claseBoton}
+      <button ref={boton} type="button" className={claseBoton} aria-label={etiqueta}
         aria-expanded={abierto} aria-controls={idLista} onClick={() => setAbierto((anterior) => !anterior)}>
         {contenidoBoton}
       </button>
       <ul id={idLista} className="menu-opciones" hidden={!abierto}>
+        {encabezado && <li className="menu-encabezado">{encabezado}</li>}
         {opciones.map((opcion) => (
           <li key={opcion.clave}>
-            <button type="button" className="menu-opcion"
+            <button type="button" className={opcion.peligro ? 'menu-opcion menu-opcion-peligro' : 'menu-opcion'}
               aria-current={opcion.clave === claveActual ? 'page' : undefined}
               onClick={() => elegir(opcion.clave)}>
-              <Icono nombre={opcion.icono} />
+              {opcion.icono && <Icono nombre={opcion.icono} />}
               {opcion.titulo}
             </button>
           </li>

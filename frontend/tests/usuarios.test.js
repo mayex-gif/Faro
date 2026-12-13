@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { cambiarActivo, crearUsuario, listarUsuarios, modificarUsuario, restablecerClave } from '../src/api/usuarios.js'
 import {
   FORMULARIO_VACIO, ROLES, filtrarUsuarios, formularioDesde, motivoParaNoDarDeBaja, nombreCompleto,
-  nombreCuadrilla, nombreRol, pedidoDesde, validarClave, validarFormulario,
+  inicialesDe, nombreCuadrilla, nombreRol, pedidoDesde, validarClave, validarFormulario,
 } from '../src/utils/usuarios.js'
 
 // Solo datos en memoria: no se modifica la base. Las claves son de mentira.
@@ -154,4 +154,31 @@ test('con otro encargado activo sí se puede dar de baja a un encargado', () => 
 
 test('a alguien ya dado de baja no se le muestra motivo (se puede reactivar)', () => {
   assert.equal(motivoParaNoDarDeBaja(usuarios[2], usuarios[3], usuarios), '')
+})
+
+// ---------- Iniciales del usuario ----------
+
+test('inicialesDe: primera letra del nombre y del apellido, en mayúscula', () => {
+  assert.equal(inicialesDe(usuarios[0]), 'MG')
+  assert.equal(inicialesDe({ nombre: 'ana', apellido: 'pérez' }), 'AP')
+})
+
+test('inicialesDe respeta las tildes y la eñe', () => {
+  assert.equal(inicialesDe({ nombre: 'Ángel', apellido: 'Ñúñez' }), 'ÁÑ')
+})
+
+test('inicialesDe ignora espacios al principio y usa solo el primer nombre', () => {
+  assert.equal(inicialesDe({ nombre: '  Juan Pablo', apellido: ' Díaz' }), 'JD')
+})
+
+test('inicialesDe con un solo dato devuelve esa letra', () => {
+  assert.equal(inicialesDe({ nombre: 'Martín', apellido: '' }), 'M')
+  assert.equal(inicialesDe({ nombre: null, apellido: 'Gómez' }), 'G')
+})
+
+test('inicialesDe nunca devuelve vacío', () => {
+  assert.equal(inicialesDe({ nombre: '', apellido: '' }), '?')
+  assert.equal(inicialesDe({ nombre: '  ', apellido: undefined }), '?')
+  assert.equal(inicialesDe(null), '?')
+  assert.equal(inicialesDe(undefined), '?')
 })

@@ -20,6 +20,7 @@ export const TRAZOS_ICONOS = {
   cerrar: 'M18 6 6 18 M6 6l12 12',
   buscar: 'M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z M20 20l-3.5-3.5',
   lista: 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01',
+  filtro: 'M3 6h18 M6 12h12 M10 18h4', // tres rayas que se achican (distinto de "mas", el de "Más")
   // Usuarios (gestión del personal)
   usuario: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
   clave: 'M7.5 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z M10.5 12H21 M18 12v3 M15 12v2',
@@ -51,6 +52,8 @@ export const TRAZOS_ICONOS = {
   bacheo: 'M3 10h18 M5 10c0 5 3 9 7 9s7-4 7-9',
   limpieza: 'M5 7h14 M9 7V4h6v3 M7 7l1 13h8l1-13 M10 11v5 M14 11v5',
   otro: 'M6 12h.01 M12 12h.01 M18 12h.01',
+  actualizar: 'M21 12a9 9 0 1 1-2.64-6.36L21 8 M21 3v5h-5', // flecha circular
+  puntos: 'M12 5h.01 M12 12h.01 M12 19h.01', // tres puntos en vertical
   finalizar: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z M8 12l3 3 5-6',
   atencion: 'M12 3 2.5 20h19Z M12 10v4 M12 17h.01',
   // Gasto del día: un billete

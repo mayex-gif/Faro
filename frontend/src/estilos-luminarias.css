@@ -81,16 +81,9 @@
 
 /* ---- Celular y tablet (mismo ancho que usePantallaAngosta) ---- */
 @media (max-width: 1050px) {
-  .pestanas-mapa { top: 12px; right: 12px; left: 12px; }
-  .pestana-mapa { flex: 1; justify-content: center; min-height: 44px; white-space: nowrap; }
-  /* Debajo de las pestañas van los botoncitos (solo en "Todo el pueblo"), "Ver como lista" y "Agregar lugar" */
-  .pantalla-mapa-angosta .botoncitos-sobre-mapa { top: 68px; }
-  .pantalla-mapa-angosta .boton-ver-lista, .pantalla-mapa-angosta .boton-agregar-lugar { top: 122px; }
-  .pantalla-mapa-angosta .leaflet-top, .pantalla-mapa-angosta .columna-mapa .leaflet-top.leaflet-left { top: 176px; }
-  /* En las pestañas Luminarias y Calles no hay botoncitos: todo sube una fila */
-  .pantalla-mapa-angosta.pantalla-mapa-sin-botoncitos .boton-ver-lista,
-  .pantalla-mapa-angosta.pantalla-mapa-sin-botoncitos .boton-agregar-lugar { top: 68px; }
-  .pantalla-mapa-angosta.pantalla-mapa-sin-botoncitos .leaflet-top { top: 122px; }
+  /* Pestañas finas: poco aire alrededor (cada una sigue con 44 px de alto). Debajo va la fila de controles (.controles-mapa) */
+  .pestanas-mapa { top: 8px; right: 8px; left: 8px; gap: 2px; padding: 3px; }
+  .pestana-mapa { flex: 1; justify-content: center; min-height: 44px; font-size: 0.8125rem; white-space: nowrap; }
 }
 
 /* Celular chico: con tres pestañas ("Todo el pueblo", Luminarias, Calles) no entran los íconos */
@@ -153,10 +146,7 @@
   .mapa .leaflet-tile-pane { transition: filter 0.3s ease; }
 }
 
-@media (max-width: 1050px) {
-  /* Celular: debajo de "Ver resumen", para todos (sin "Agregar luminaria", como el capataz, también: 68px lo tapaba) */
-  .pantalla-mapa-angosta .boton-modo-noche { top: 122px; right: 12px; }
-}
+/* Celular y tablet: el modo noche va en la fila de controles (.controles-mapa), a la izquierda */
 
 /* ---------- Nueva o vieja (utils/luminarias.js → ANTIGUEDADES) ----------
    El cabezal (la lámpara) cambia de color: blanco frío = nueva (tipo LED), naranja de sodio = vieja.

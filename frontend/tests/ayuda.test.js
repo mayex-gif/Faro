@@ -56,3 +56,30 @@ test('la ayuda explica cómo marcar un tramo de calle, y solo a quien puede crea
   assert.match(textos('mapa', 'CAPATAZ_CUADRILLA'), /solo si tiene trabajos abiertos/)
   assert.match(textos('ordenes', 'MESA_ENTRADAS'), /solo aparecen las calles que la cruzan/)
 })
+
+test('la ayuda del mapa explica el celular: la leyenda plegada, los filtros y el "+"', () => {
+  const textos = (rol) => ayudaPara('mapa', rol).secciones.flatMap((s) => s.items).join(' ')
+  assert.match(textos('ENCARGADO_CORRALON'), /Qué es cada color/)
+  assert.match(textos('ENCARGADO_CORRALON'), /Filtros \(n\)/)
+  assert.match(textos('ENCARGADO_CORRALON'), /Marcar un lugar en el mapa/)
+  assert.match(textos('MESA_ENTRADAS'), /Marcar un lugar en el mapa/)
+  assert.doesNotMatch(textos('ENCARGADO_CORRALON'), /Ver como lista/)
+})
+
+test('"Tu próxima tarea" y "Mis tareas / Todo el pueblo" son solo para el capataz', () => {
+  const textos = (rol) => ayudaPara('mapa', rol).secciones.flatMap((s) => s.items).join(' ')
+  assert.match(textos('CAPATAZ_CUADRILLA'), /Tu próxima tarea/)
+  assert.match(textos('CAPATAZ_CUADRILLA'), /Todo el pueblo/)
+  assert.match(textos('CAPATAZ_CUADRILLA'), /Qué es cada color/)
+  assert.doesNotMatch(textos('ENCARGADO_CORRALON'), /Tu próxima tarea/)
+  assert.doesNotMatch(textos('MESA_ENTRADAS'), /Tu próxima tarea/)
+})
+
+test('la ayuda explica "Nueva orden" y las pastillas de Trabajos en el celular', () => {
+  const textos = (clave, rol) => ayudaPara(clave, rol).secciones.flatMap((s) => s.items).join(' ')
+  assert.match(textos('ordenes', 'MESA_ENTRADAS'), /Nueva orden/)
+  assert.match(textos('ordenes', 'MESA_ENTRADAS'), /Abiertas/)
+  assert.match(textos('tareas', 'CAPATAZ_CUADRILLA'), /Ver en el mapa/)
+  assert.match(textos('login', 'CAPATAZ_CUADRILLA'), /círculo con tus iniciales/)
+})
+

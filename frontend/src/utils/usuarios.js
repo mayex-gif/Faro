@@ -72,6 +72,12 @@ export function nombreCompleto(usuario) {
   return `${usuario.nombre} ${usuario.apellido}`.trim()
 }
 
+// Iniciales para el círculo del usuario: "Martín Gómez" → "MG". Nunca devuelve vacío ("?" si no hay datos).
+export function inicialesDe(usuario) {
+  const primera = (texto) => String(texto ?? '').trim().charAt(0).toUpperCase()
+  return `${primera(usuario?.nombre)}${primera(usuario?.apellido)}` || '?'
+}
+
 export function nombreRol(rol) {
   return NOMBRES_ROL[rol] ?? rol
 }
