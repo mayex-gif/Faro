@@ -5,10 +5,10 @@
 /* Casillas de una línea, con área táctil de 44 px ("La lista muestra solo lo que se ve en el mapa") */
 .opcion-simple { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 0.8125rem; cursor: pointer; }
 .opcion-simple input { width: 18px; height: 18px; margin: 0; accent-color: var(--enlace); }
-.filtros-activos { padding: 3px 10px; border-radius: 6px; background: #EAF6F8; font-size: 0.75rem; }
+.filtros-activos { padding: 3px 10px; border-radius: 6px; background: var(--tinte-cian); font-size: 0.75rem; }
 
 /* "isolation" encierra los niveles internos de Leaflet: así no tapan el enlace "Saltar al contenido" ni los menús. */
-.mapa { height: 560px; isolation: isolate; background: #E8EEF0; }
+.mapa { height: 560px; isolation: isolate; background: var(--fondo-mapa); }
 .mapa:focus-visible { outline-offset: -3px; }
 /* Al tocar una calle o un área, Chrome le pone el foco a la línea del dibujo (SVG) y le dibuja el contorno
    de foco: un rectángulo alrededor de la calle. Las marcas del mapa no se recorren con el teclado
@@ -17,4 +17,15 @@
 
 .leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 14px 24px; list-style: none; font-size: 0.8125rem; border-top: 1px solid var(--borde); }
 .leyenda li { display: inline-flex; align-items: center; gap: 8px; }
-.leyenda-color { display: inline-block; width: 14px; height: 14px; flex-shrink: 0; border: 2px solid var(--blanco); border-radius: 50%; box-shadow: 0 0 0 1px var(--texto-secundario); }
+.leyenda-color { display: inline-block; width: 14px; height: 14px; flex-shrink: 0; border: 2px solid var(--superficie); border-radius: 50%; box-shadow: 0 0 0 1px var(--texto-secundario); }
+
+/* Modo oscuro de la app: el mapa también se oscurece en todas las pestañas (más suave que con "Modo noche",
+   para que se lean los nombres de las calles). Los controles de Leaflet vienen blancos de fábrica. */
+@media screen {
+  :root[data-tema="oscuro"] .mapa:not(.mapa-noche) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(1.05) contrast(0.8) saturate(0.45); }
+  :root[data-tema="oscuro"] .mapa .leaflet-bar a { border-color: var(--borde); background: var(--superficie); color: var(--texto); }
+  :root[data-tema="oscuro"] .mapa .leaflet-bar a:hover { background: var(--superficie-hover); }
+  :root[data-tema="oscuro"] .mapa .leaflet-bar a.leaflet-disabled { color: var(--borde-campo); }
+  :root[data-tema="oscuro"] .mapa .leaflet-control-attribution { background: rgb(23 39 46 / 85%); color: var(--texto-secundario); }
+  :root[data-tema="oscuro"] .mapa .leaflet-control-attribution a { color: var(--enlace); }
+}

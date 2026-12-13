@@ -39,6 +39,25 @@ por texto: el usuario no necesita distinguir solamente el color.
 El logotipo de `public/logo-faro.png` es la imagen extraída del Plan de Proyecto.
 Se utiliza sin modificar su contenido.
 
+## Modo oscuro
+
+Se prende con la luna de la barra de arriba (`components/BotonTema.jsx`); en el celular, desde el menú del avatar.
+FARO arranca en claro y la elección se recuerda en cada navegador (`utils/tema.js`).
+
+Funciona cambiando variables: `<html data-tema="oscuro">` activa otro juego de valores en `src/index.css`. Por eso:
+
+- **No escribas colores sueltos** en las hojas de estilo ni en los gráficos: usá una variable. Un color suelto queda
+  igual en los dos modos, y ahí aparecen los fondos blancos o el texto que no se lee.
+- **`--superficie` no es `--blanco`.** El fondo de un panel, campo o tarjeta es `--superficie` (blanco en claro, petróleo
+  en oscuro). `--blanco` es blanco siempre: texto sobre azul o verde, el fondo del logo.
+- **Lo elegido:** `--seleccion` si es fondo (lleva texto blanco) y `--marcado` si es texto o borde.
+- **Mensajes y etiquetas:** `--tinte-*` para el fondo, `--borde-*` para el borde.
+- **Estado de una OT:** su color lo elige el municipio. Usá la clase `.estado-orden` con `--color-estado`; en oscuro se aclara solo.
+- El mapa también se oscurece. "Modo noche" (pestaña Luminarias) es otra cosa: muestra cuáles alumbran, y anda en los dos modos.
+- Al imprimir, la hoja sale siempre clara.
+
+Si se agrega una variable de color, hay que darle valor en los dos modos y medir el contraste (4.5:1 para texto).
+
 ## Tipografía y tamaños
 
 - Fuente: Segoe UI y alternativas del sistema, todas sans serif. No depende de una descarga.

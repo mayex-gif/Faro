@@ -94,7 +94,7 @@ function TablaOrdenes({ ordenes, idEditando, onEditar, errorCarga, estados = [],
                 <td>
                   {orden.estadoNombre ? (
                     // El color del texto viene del backend (configurable); el fondo es blanco (ver .tabla-ordenes .estado)
-                    <span className="estado" style={{ color: orden.estadoColor }}>
+                    <span className="estado estado-orden" style={{ '--color-estado': orden.estadoColor }}>
                       <span className="estado-punto" aria-hidden="true" />
                       {orden.estadoNombre}
                     </span>

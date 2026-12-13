@@ -44,7 +44,7 @@ function FilaReasignacion({ orden, cuadrillas, errorCuadrillas, cargandoCuadrill
       <td>
         {orden.estadoNombre ? (
           // El color viene del backend (configurable); el fondo es el mismo color al 10%
-          <span className="estado" style={{ color: orden.estadoColor, background: `${orden.estadoColor}1A` }}>
+          <span className="estado estado-orden" style={{ '--color-estado': orden.estadoColor, background: `${orden.estadoColor}1A` }}>
             <span className="estado-punto" aria-hidden="true" />
             {orden.estadoNombre}
           </span>

@@ -30,12 +30,12 @@ function GraficoMontos({ serie }) {
       <ResponsiveContainer width="100%" height={260}>
         {/* barGap 2: 2 px de separación entre las dos barras de un período */}
         <BarChart data={datos} margin={{ top: 8, right: 16, bottom: 8, left: 8 }} accessibilityLayer={false} barGap={2}>
-          <CartesianGrid vertical={false} stroke="#DCE5E7" />
-          <XAxis dataKey="etiqueta" tickLine={false} axisLine={{ stroke: '#DCE5E7' }} tick={{ fill: '#536A72', fontSize: 11 }}
+          <CartesianGrid vertical={false} stroke="var(--borde)" />
+          <XAxis dataKey="etiqueta" tickLine={false} axisLine={{ stroke: 'var(--borde)' }} tick={{ fill: 'var(--texto-secundario)', fontSize: 11 }}
             interval="preserveStartEnd" minTickGap={14} />
-          <YAxis tickLine={false} axisLine={false} tick={{ fill: '#536A72', fontSize: 11 }} width={76}
+          <YAxis tickLine={false} axisLine={false} tick={{ fill: 'var(--texto-secundario)', fontSize: 11 }} width={76}
             tickFormatter={(valor) => `$${Number(valor).toLocaleString('es-AR')}`} />
-          <Tooltip cursor={{ fill: 'rgb(20 61 72 / 6%)' }} content={({ active, payload }) => {
+          <Tooltip cursor={{ fill: 'var(--superficie-hover)' }} content={({ active, payload }) => {
             if (!active || !payload?.length) return null
             const punto = payload[0].payload
             return <div className="grafico-globo">

@@ -108,15 +108,15 @@ export function nombreTipoTrabajo(tipo) {
   return etiqueta(TIPOS_TRABAJO, tipo)
 }
 
-// Colores de los gráficos (Recharts los pone como atributo SVG, donde var(--x) no funciona: van en hex).
-// Son los mismos tokens de index.css: cian y naranja de marca para las series, verde/rojo para el plan.
+// Colores de los gráficos: son las variables de index.css, así cambian solos con el modo oscuro.
+// Cian y naranja de marca para las series, verde/rojo para el plan.
 export const COLORES = {
-  creadas: '#1B9FB5', // --marca-cian
-  cerradas: '#EA6A25', // --marca-naranja
-  barra: '#1B9FB5',
-  grilla: '#E6ECEE',
-  eje: '#566A73', // --texto-secundario
-  sinColor: '#81949D', // --borde-campo: si un estado llega sin color del backend
+  creadas: 'var(--marca-cian)',
+  cerradas: 'var(--marca-naranja)',
+  barra: 'var(--marca-cian)',
+  grilla: 'var(--grafico-grilla)',
+  eje: 'var(--texto-secundario)',
+  sinColor: 'var(--borde-campo)', // si un estado llega sin color del backend
 }
 
 // Serie de "Evolución" lista para el gráfico: cada punto con su etiqueta corta (eje) y larga (globo y tabla).
@@ -133,12 +133,12 @@ export function serieEvolucion(serie = []) {
 export function filasDesvios(desvios) {
   if (!desvios) return []
   return filasBarras([
-    { nombre: 'A tiempo', cantidad: desvios.aTiempo, color: '#22633E' }, // --exito
+    { nombre: 'A tiempo', cantidad: desvios.aTiempo, color: 'var(--grafico-a-tiempo)' },
     { nombre: 'Adelantadas', cantidad: desvios.adelantadas, color: '#5FA77D' },
-    { nombre: 'Demoradas', cantidad: desvios.demoradas, color: '#EA6A25' }, // --marca-naranja
-    { nombre: 'Pendientes vencidas', cantidad: desvios.pendientesVencidas, color: '#A52A27' }, // --error
-    { nombre: 'Pendientes en plazo', cantidad: desvios.pendientesEnPlazo, color: '#566A73' }, // --texto-secundario
-    { nombre: 'Canceladas', cantidad: desvios.canceladas, color: '#C3CFD4' },
+    { nombre: 'Demoradas', cantidad: desvios.demoradas, color: 'var(--marca-naranja)' },
+    { nombre: 'Pendientes vencidas', cantidad: desvios.pendientesVencidas, color: 'var(--grafico-vencidas)' },
+    { nombre: 'Pendientes en plazo', cantidad: desvios.pendientesEnPlazo, color: 'var(--grafico-en-plazo)' },
+    { nombre: 'Canceladas', cantidad: desvios.canceladas, color: 'var(--grafico-canceladas)' },
   ].filter((fila) => fila.cantidad > 0), { nombre: (f) => f.nombre, valor: (f) => f.cantidad, color: (f) => f.color },
   { ordenar: false })
 }

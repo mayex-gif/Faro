@@ -3,6 +3,7 @@ import MenuDesplegable from './MenuDesplegable'
 import { useSesion } from '../context/useSesion'
 import { useColaCambios } from '../hooks/useColaCambios'
 import useEsCelular from '../hooks/useEsCelular'
+import { useTema } from '../hooks/useTema'
 import { NOMBRES_ROL } from '../utils/permisos'
 import { inicialesDe } from '../utils/usuarios'
 
@@ -12,6 +13,7 @@ import { inicialesDe } from '../utils/usuarios'
 function BarraUsuario({ onAyuda, volverA }) {
   const { usuario, logout } = useSesion()
   const esCelular = useEsCelular()
+  const { oscuro, cambiar } = useTema()
   // Cambios hechos sin señal que todavía no llegaron (o que hay que revisar): siempre a la vista
   const { pendientes, conflictos } = useColaCambios(usuario)
   const texto = [pendientes > 0 && `${pendientes} sin enviar`, conflictos > 0 && `${conflictos} para revisar`]
@@ -21,6 +23,7 @@ function BarraUsuario({ onAyuda, volverA }) {
   if (esCelular) {
     const opciones = [
       ...(onAyuda ? [{ clave: 'ayuda', titulo: 'Ayuda de esta pantalla', icono: 'comentario' }] : []),
+      { clave: 'tema', titulo: oscuro ? 'Modo claro' : 'Modo oscuro', icono: oscuro ? 'sol' : 'luna' },
       { clave: 'salir', titulo: 'Cerrar sesión', icono: 'volver' },
     ]
     const etiqueta = `Tu cuenta: ${usuario.nombre} ${usuario.apellido}${texto ? `, ${texto}` : ''}`
@@ -43,6 +46,7 @@ function BarraUsuario({ onAyuda, volverA }) {
           opciones={opciones}
           onElegir={(clave) => {
             if (clave === 'ayuda') onAyuda()
+            else if (clave === 'tema') cambiar()
             else if (clave === 'salir') logout()
           }} />
         {texto && <span className="solo-lectores" role="status">Cambios guardados en este celular: {texto}</span>}

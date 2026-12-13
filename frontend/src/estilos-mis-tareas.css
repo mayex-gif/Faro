@@ -2,7 +2,7 @@
    .selector-cuadrilla está en estilos-ficha.css. */
 
 .lista-tareas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; margin: 0; padding: 24px 28px; list-style: none; }
-.tarjeta-tarea { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px; border: 1px solid var(--borde); border-left: 8px solid var(--borde-campo); border-radius: var(--radio); background: var(--tipo-fondo, var(--blanco)); }
+.tarjeta-tarea { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px; border: 1px solid var(--borde); border-left: 8px solid var(--borde-campo); border-radius: var(--radio); background: var(--tipo-fondo, var(--superficie)); }
 /* Franja = prioridad (lo primero que mira el capataz); fondo = tipo de trabajo. */
 .tarea-titulo { font-size: 1.0625rem; line-height: 1.35; overflow-wrap: anywhere; }
 .tarea-lugar { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--texto-secundario); font-size: 0.875rem; }
@@ -28,8 +28,8 @@
   .encabezado-mis-tareas { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
   .encabezado-mis-tareas h1 { margin: 0; }
   .resumen-mis-tareas { margin: 2px 0 0; color: var(--texto-secundario); font-size: 0.875rem; overflow-wrap: anywhere; }
-  .boton-actualizar-icono, .boton-menu-icono { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--borde-campo); border-radius: var(--radio); background: var(--blanco); color: var(--enlace); }
-  .boton-actualizar-icono:hover:not(:disabled), .boton-menu-icono:hover { background: #EEF2F3; }
+  .boton-actualizar-icono, .boton-menu-icono { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--borde-campo); border-radius: var(--radio); background: var(--superficie); color: var(--enlace); }
+  .boton-actualizar-icono:hover:not(:disabled), .boton-menu-icono:hover { background: var(--superficie-hover); }
   .boton-actualizar-icono:focus-visible, .boton-menu-icono:focus-visible, .tarea-acciones-secundarias .boton:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 
   /* Copia sin señal en un solo renglón */

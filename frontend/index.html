@@ -8,6 +8,10 @@
     <meta name="theme-color" content="#143D48" />
     <meta name="description" content="FARO: gestión del mantenimiento municipal de Estación General Paz." />
     <title>Mapa | FARO</title>
+    <script>
+      // Modo oscuro: se prende antes de dibujar nada, para que no haya un destello blanco (ver src/utils/tema.js)
+      try { if (localStorage.getItem('faro-tema') === 'oscuro') document.documentElement.dataset.tema = 'oscuro' } catch { /* sin almacenamiento: claro */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>

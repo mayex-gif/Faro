@@ -19,8 +19,8 @@ function GraficoBarras({ filas, titulo, unidad = ['orden', 'órdenes'], mensajeV
             accessibilityLayer={false}>
             <XAxis type="number" hide domain={[0, 'dataMax']} />
             <YAxis type="category" dataKey="nombre" width={130} tickLine={false} axisLine={false}
-              tick={{ fill: '#233A44', fontSize: 13 }} />
-            <Tooltip content={<GloboBarras unidad={unidad} />} cursor={{ fill: 'rgb(20 61 72 / 5%)' }} />
+              tick={{ fill: 'var(--texto)', fontSize: 13 }} />
+            <Tooltip content={<GloboBarras unidad={unidad} />} cursor={{ fill: 'var(--superficie-hover)' }} />
             <Bar dataKey="valor" radius={[0, 5, 5, 0]} fill={COLORES.barra} maxBarSize={22} isAnimationActive>
               {conColores && filas.map((fila) => <Cell key={fila.nombre} fill={fila.color || COLORES.sinColor} />)}
               <LabelList dataKey="valor" position="right" offset={8}
@@ -43,7 +43,7 @@ function EtiquetaValor({ x, y, width, height, index, filas }) {
   const fila = filas[index]
   if (!fila) return null
   return (
-    <text x={x + width + 8} y={y + height / 2} dominantBaseline="central" fontSize={13} fill="#233A44">
+    <text x={x + width + 8} y={y + height / 2} dominantBaseline="central" fontSize={13} fill="var(--texto)">
       <tspan fontWeight={650}>{fila.valor}</tspan>
       <tspan fill={COLORES.eje} fontSize={11}> · {fila.parte}%</tspan>
     </text>

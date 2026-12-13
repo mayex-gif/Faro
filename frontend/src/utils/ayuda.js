@@ -25,6 +25,7 @@ export const AYUDA = {
           'Escribí tu correo electrónico y tu contraseña, y tocá "Iniciar sesión".',
           'Con "Mostrar" ves la contraseña que escribiste, para revisar que esté bien. "Ocultar" la vuelve a tapar.',
           'Al entrar, FARO te lleva a la pantalla de tu rol: el capataz va directo a "Mis tareas"; el resto, al Mapa.',
+          'Con la luna de arriba a la derecha pasás a modo oscuro, y con el sol volvés al claro. En el celular, ya adentro de FARO, está en el círculo con tus iniciales. Queda guardado en ese equipo.',
           'Para salir, tocá "Cerrar sesión". En la compu está arriba a la derecha; en el celular, dentro del círculo con tus iniciales.',
         ],
       },

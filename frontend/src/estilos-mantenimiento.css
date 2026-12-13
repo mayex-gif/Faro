@@ -22,7 +22,7 @@
 /* Panel de desvíos */
 .panel-desvios { margin-top: 24px; scroll-margin-top: 24px; }
 .resumen-desvios { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 24px 28px 0; list-style: none; }
-.resumen-desvios li { flex: 1 1 160px; padding: 14px 16px; border: 1px solid var(--borde); border-radius: 8px; background: #F8FAFB; color: var(--texto-secundario); font-size: 0.8125rem; }
+.resumen-desvios li { flex: 1 1 160px; padding: 14px 16px; border: 1px solid var(--borde); border-radius: 8px; background: var(--superficie-suave); color: var(--texto-secundario); font-size: 0.8125rem; }
 .resumen-desvios strong { display: block; color: var(--texto); font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .chips-desvios { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px 28px 24px; }
 .chip-desvio { gap: 7px; }

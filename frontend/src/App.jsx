@@ -4,6 +4,7 @@ import Buscador from './components/Buscador'
 import MenuDesplegable from './components/MenuDesplegable'
 import BarraUsuario from './components/BarraUsuario'
 import BotonAyuda from './components/BotonAyuda'
+import BotonTema from './components/BotonTema'
 import RutaProtegida from './components/RutaProtegida'
 import AvisoVersionNueva from './components/AvisoVersionNueva'
 import { useSesion } from './context/useSesion'
@@ -163,6 +164,8 @@ function Aplicacion() {
             const [destino, params] = destinoDeNuevo(clave, Date.now())
             navegar(destino, params)
           }} />}
+        {/* Modo claro u oscuro. En el celular está en el menú del avatar. */}
+        {!esCelular && <BotonTema />}
         {/* "?": qué se hace en la pantalla actual (contenido en utils/ayuda.js).
             En el celular se abre desde el menú del avatar, por eso no hay botón. */}
         {esCelular
