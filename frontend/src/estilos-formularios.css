@@ -253,13 +253,15 @@
 }
 .elegir-opcion--tarjetas .opcion-elegir--elegida { padding: 11px 7px; }
 
-/* Prioridad: el puntito es solo adorno; la etiqueta nunca toma su color. */
+/* Prioridad: el puntito es solo adorno; la etiqueta nunca toma su color.
+   El anillo oscuro hace que llegue a 3:1 sobre fondo claro aunque el relleno sea amarillo. */
 .opcion-elegir__punto {
   flex-shrink: 0;
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: var(--color-punto, var(--borde-campo));
+  box-shadow: 0 0 0 1px rgb(23 43 54 / 55%);
 }
 .elegir-opcion--prioridad .opcion-elegir--elegida {
   box-shadow: inset 0 -4px 0 var(--color-punto, var(--opcion-color));

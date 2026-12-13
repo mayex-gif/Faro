@@ -4,12 +4,8 @@ import { PRIORIDADES } from './ordenesTrabajo.js'
 
 // RNF11: la prioridad se tiene que reconocer en el mapa sin leer texto.
 // Los cuatro tonos son bien distintos entre sí; además, cuanto más urgente, más grande es la marca.
-export const COLORES_PRIORIDAD = {
-  BAJA: '#1B9FB5',
-  MEDIA: '#E5B200',
-  ALTA: '#EA6A25',
-  URGENTE: '#C0262D',
-}
+// Los colores se definen en PRIORIDADES (utils/ordenesTrabajo.js): acá solo se arma el mapa valor → color.
+export const COLORES_PRIORIDAD = Object.fromEntries(PRIORIDADES.map((p) => [p.valor, p.color]))
 export const COLOR_SIN_TRABAJOS = '#9AA9B0'
 // En la leyenda del mapa, Pendiente debe distinguirse del gris de los lugares sin trabajos.
 export const COLOR_ESTADO_PENDIENTE_MAPA = '#9180BD'

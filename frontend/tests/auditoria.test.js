@@ -68,5 +68,12 @@ test('formatearValorCampo da formato legible a null, booleanos y objetos', () =>
   assert.equal(formatearValorCampo(true), 'Sí')
   assert.equal(formatearValorCampo(false), 'No')
   assert.equal(formatearValorCampo('Poda'), 'Poda')
-  assert.equal(formatearValorCampo({ id: 1 }), '{"id":1}')
+  // Un objeto sin nombre se muestra como "clave: valor" (más legible que el JSON crudo)
+  assert.equal(formatearValorCampo({ id: 1 }), 'id: 1')
+})
+
+test('formatearValorCampo muestra el nombre de un objeto relacionado y la OT como "OT #N"', () => {
+  assert.equal(formatearValorCampo({ id: 3, nombre: 'Plaza San Martín' }), 'Plaza San Martín (ID 3)')
+  assert.equal(formatearValorCampo({ id: 12 }, 'ordenTrabajo'), 'OT #12')
+  assert.equal(formatearValorCampo({ id: 5 }, 'cuadrilla', { cuadrilla: new Map([['5', 'Cuadrilla Verde']]) }), 'Cuadrilla Verde')
 })
