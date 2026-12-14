@@ -9,7 +9,7 @@
 .aviso-cola-revisar h3, .aviso-cola-revisar h3 .icono { color: var(--error); }
 .aviso-cola-lista { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
 .aviso-cola-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); }
-.aviso-cola-revisar .aviso-cola-item { border-color: #EBC4C1; background: #FFF8F7; }
+.aviso-cola-revisar .aviso-cola-item { border-color: var(--borde-rojo); background: var(--tinte-rojo); }
 .aviso-cola-texto { display: grid; gap: 2px; min-width: 0; flex: 1 1 260px; }
 .aviso-cola-texto strong { font-size: 0.9375rem; overflow-wrap: anywhere; }
 .aviso-cola-texto span { color: var(--texto-secundario); font-size: 0.8125rem; }
@@ -18,7 +18,7 @@
 .aviso-cola .mensaje { margin: 0; }
 
 /* La marca "Sin enviar" en la tarjeta de una tarea cambiada sin señal */
-.estado.estado-sin-enviar { color: var(--enlace); background: #EFF8FA; border: 1px dashed var(--marca-cian); }
+.estado.estado-sin-enviar { color: var(--enlace); background: var(--tinte-cian); border: 1px dashed var(--marca-cian); }
 
 @media (max-width: 760px) {
   .panel.aviso-cola { padding: 16px; }

@@ -71,7 +71,7 @@ function TarjetaTarea({ orden, estados = [], ocupada, bloqueada, onAccion, onVer
           Prioridad {etiqueta(PRIORIDADES, orden.prioridad).toLowerCase()}
         </span>
         {orden.estadoNombre && (
-          <span className="estado" style={{ color: orden.estadoColor }}>
+          <span className="estado estado-orden" style={{ '--color-estado': orden.estadoColor }}>
             <span className="estado-punto" aria-hidden="true" />
             {orden.estadoNombre}
           </span>

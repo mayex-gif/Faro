@@ -55,7 +55,7 @@
   width: 52px;
   height: 52px;
   border-radius: 10px;
-  background: var(--blanco);
+  background: var(--superficie);
   color: var(--encabezado-fuerte);
 }
 /* Pastilla: sobre franja clara (naranja, cian) va blanca translúcida con texto oscuro;
@@ -167,7 +167,7 @@
   --opcion-fuerte: var(--formulario-lugar-fuerte);
 }
 .elegir-opcion--finalizar {
-  --opcion-color: var(--formulario-finalizar);
+  --opcion-color: var(--formulario-finalizar-fuerte);
   --opcion-tinte: var(--formulario-finalizar-tinte);
   --opcion-fuerte: var(--formulario-finalizar-fuerte);
 }
@@ -200,7 +200,7 @@
   padding: 8px 16px;
   border: 1px solid var(--borde);
   border-radius: var(--radio);
-  background: #F8FAFB;
+  background: var(--superficie-suave);
   color: var(--texto);
   font-size: 15px;
   font-weight: 600;
@@ -304,7 +304,7 @@
   gap: 16px;
   min-width: 0;
   padding: 24px;
-  background: var(--blanco, #fff);
+  background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
 }
@@ -326,7 +326,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--lateral);
+  background: var(--seleccion);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -348,7 +348,7 @@
 /* Etiqueta que no es <label> (la tarjeta del lugar no es un control): copia los valores de ".campo label" y
    ".campo label > span" de App.css para verse igual que las demás etiquetas. */
 .etiqueta-campo { display: block; margin-bottom: 7px; font-size: 0.8125rem; font-weight: 600; }
-.etiqueta-campo > span { color: #A44013; }
+.etiqueta-campo > span { color: var(--formulario-crear-fuerte); }
 
 /* Tarjeta del lugar ya elegido */
 .lugar-elegido {
@@ -380,7 +380,7 @@
 /* "Más opciones" */
 .mas-opciones {
   padding: 14px 24px;
-  background: var(--blanco, #fff);
+  background: var(--superficie);
   border: 1px dashed var(--borde-campo);
   border-radius: var(--radio);
 }
@@ -457,12 +457,12 @@
     margin: 0 -16px;
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--borde);
-    background: var(--blanco);
+    background: var(--superficie);
   }
   .pasos-orden__boton { width: 100%; }
 
   /* Pantalla de revisar */
-  .pasos-orden__tarjeta { border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; background: var(--blanco); }
+  .pasos-orden__tarjeta { border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; background: var(--superficie); }
   .pasos-orden__tarjeta-tipo,
   .pasos-orden__fila {
     display: flex;
@@ -528,7 +528,7 @@
   padding: 8px 16px;
   border: 1px solid var(--borde);
   border-radius: var(--radio);
-  background: #F8FAFB;
+  background: var(--superficie-suave);
   color: var(--texto);
   font-size: 15px;
   font-weight: 600;

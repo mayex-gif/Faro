@@ -2,11 +2,11 @@
    Colores de los estados (utils/luminarias.js): funciona #2F9E5B · apagada #B3261E · en arreglo #F2B01E · falta poner #4F5D65 */
 
 /* ---- Pestañas arriba del mapa ---- */
-.pestanas-mapa { position: absolute; top: 16px; left: 16px; z-index: 2; display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--blanco); box-shadow: 0 2px 8px rgb(20 61 72 / 25%); }
+.pestanas-mapa { position: absolute; top: 16px; left: 16px; z-index: 2; display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--superficie); box-shadow: 0 2px 8px rgb(20 61 72 / 25%); }
 .pestana-mapa { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--texto-secundario); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
 .pestana-mapa:hover { background: var(--fondo); color: var(--texto); }
 .pestana-mapa .icono { width: 18px; height: 18px; }
-.pestana-mapa-activa, .pestana-mapa-activa:hover { background: var(--lateral); color: var(--blanco); }
+.pestana-mapa-activa, .pestana-mapa-activa:hover { background: var(--seleccion); color: var(--blanco); }
 .pestana-mapa-activa .icono { color: #FFD27A; }
 .pestana-mapa:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 /* Los +/− de Leaflet (arriba a la izquierda) bajan para no quedar debajo de las pestañas */
@@ -70,7 +70,7 @@
 .luminarias-porcentaje strong { font-size: 1.75rem; color: var(--exito); }
 .luminarias-barra { display: flex; height: 10px; margin-bottom: 12px; overflow: hidden; border-radius: 5px; background: var(--borde); }
 .luminarias-conteos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 4px; padding: 0; list-style: none; }
-.luminarias-conteos li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--blanco); font-size: 0.8125rem; }
+.luminarias-conteos li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--superficie); font-size: 0.8125rem; }
 .luminarias-conteos strong { font-size: 1.25rem; }
 .luminarias-listas { display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px; overflow-y: auto; }
 .luminarias-seccion { padding: 12px 16px 0; }
@@ -97,24 +97,24 @@
 .estado-luminaria-actual { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 0.875rem; }
 .opciones-estado-luminaria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
 .opciones-estado-luminaria legend { margin-bottom: 6px; padding: 0; color: var(--texto-secundario); font-size: 0.8125rem; font-weight: 650; }
-.opcion-estado-luminaria { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; padding: 8px 4px; border: 1px solid var(--borde); border-radius: 10px; background: var(--blanco); font-size: 0.8125rem; font-weight: 600; text-align: center; cursor: pointer; }
+.opcion-estado-luminaria { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; padding: 8px 4px; border: 1px solid var(--borde); border-radius: 10px; background: var(--superficie); font-size: 0.8125rem; font-weight: 600; text-align: center; cursor: pointer; }
 .opcion-estado-luminaria:hover { border-color: var(--borde-campo); }
 .opcion-estado-luminaria input { position: absolute; opacity: 0; pointer-events: none; }
 .opcion-estado-luminaria:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
-.opcion-estado-luminaria-marcada { border: 2px solid var(--lateral); background: var(--fondo); }
+.opcion-estado-luminaria-marcada { border: 2px solid var(--marcado); background: var(--fondo); }
 .opciones-estado-luminaria:disabled .opcion-estado-luminaria { cursor: wait; opacity: 0.7; }
 .estado-luminaria .boton { align-self: flex-start; }
 .estado-luminaria-aviso { margin: 0; color: var(--exito); font-size: 0.8125rem; font-weight: 600; }
 .estado-luminaria-aviso:empty { display: none; }
 
 /* Estado "Falta poner" en las listas (Más → Luminarias, ficha del lugar): gris, como la base punteada del poste */
-.estado-pendiente { color: #3A464C; background: #ECEFF0; }
+.estado-pendiente { color: var(--texto-neutro); background: var(--tinte-neutro); }
 
 /* ---- Leyenda que filtra ("Mostrar en el mapa") ---- */
 .leyenda-filtro { margin: 0; padding: 0; border: 0; }
 .leyenda-filtro .leyenda-titulo { padding: 0; }
 .leyenda-casilla { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
-.leyenda-casilla input { width: 16px; height: 16px; margin: 0; accent-color: var(--lateral); }
+.leyenda-casilla input { width: 16px; height: 16px; margin: 0; accent-color: var(--marcado); }
 .leyenda-casilla:has(input:not(:checked)) .muestra-poste { opacity: 0.35; }
 .leyenda-cantidad { color: var(--texto-secundario); }
 
@@ -125,7 +125,7 @@
 .boton-modo-noche { position: absolute; top: 72px; right: 16px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--lateral); color: var(--blanco); font: inherit; font-size: 0.875rem; font-weight: 650; box-shadow: 0 2px 8px rgb(20 61 72 / 25%); cursor: pointer; }
 .boton-modo-noche-arriba { top: 16px; }
 .boton-modo-noche .icono { width: 18px; height: 18px; color: #FFD27A; }
-.boton-modo-noche[aria-pressed="true"] { background: var(--blanco); color: var(--texto); }
+.boton-modo-noche[aria-pressed="true"] { background: var(--superficie); color: var(--texto); }
 .boton-modo-noche[aria-pressed="true"] .icono { color: var(--marca-naranja); }
 .boton-modo-noche:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 
@@ -154,20 +154,20 @@
 .muestra-cabezal { display: inline-block; flex-shrink: 0; width: 22px; height: 11px; border: 1.5px solid #4F5D65; border-radius: 11px 11px 3px 3px; background: #E4E8EB; } /* forma de cabezal (no de botón de radio) */
 .muestra-cabezal-nueva { background: #F4F8FF; box-shadow: 0 0 0 3px rgb(150 190 255 / 45%); }
 .muestra-cabezal-vieja { background: #F28C28; box-shadow: 0 0 0 3px rgb(242 140 40 / 30%); }
-.muestra-cabezal-sinMarcar { border-style: dashed; background: var(--blanco); }
+.muestra-cabezal-sinMarcar { border-style: dashed; background: var(--superficie); }
 
 .elegir-antiguedad { display: grid; gap: 8px; min-width: 0; margin: 20px 0 0; padding: 0; border: 0; }
 .elegir-antiguedad legend { margin-bottom: 8px; padding: 0; font-size: 0.875rem; font-weight: 600; }
 .elegir-antiguedad .ayuda-campo, .elegir-antiguedad .error-campo { margin: 0; }
 .opciones-antiguedad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.opcion-antiguedad { position: relative; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 12px; border: 1px solid var(--borde-campo); border-radius: 10px; background: var(--blanco); cursor: pointer; }
-.opcion-antiguedad:hover { border-color: var(--lateral); }
+.opcion-antiguedad { position: relative; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 12px; border: 1px solid var(--borde-campo); border-radius: 10px; background: var(--superficie); cursor: pointer; }
+.opcion-antiguedad:hover { border-color: var(--marcado); }
 .opcion-antiguedad input { position: absolute; opacity: 0; pointer-events: none; }
 .opcion-antiguedad:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
 .opcion-antiguedad strong { display: block; font-size: 0.875rem; }
 .opcion-antiguedad span span { display: block; color: var(--texto-secundario); font-size: 0.75rem; line-height: 1.3; }
-.opcion-antiguedad-marcada { padding: 9px 11px; border: 2px solid var(--lateral); background: var(--fondo); }
-.opcion-antiguedad-marcada::after { content: '✓'; position: absolute; top: 6px; right: 10px; color: var(--lateral); font-weight: 700; }
+.opcion-antiguedad-marcada { padding: 9px 11px; border: 2px solid var(--marcado); background: var(--fondo); }
+.opcion-antiguedad-marcada::after { content: '✓'; position: absolute; top: 6px; right: 10px; color: var(--marcado); font-weight: 700; }
 .opcion-antiguedad:has(input[aria-invalid="true"]) { border-color: var(--error); }
 .elegir-antiguedad:disabled .opcion-antiguedad { cursor: wait; opacity: 0.7; }
 

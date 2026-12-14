@@ -78,7 +78,7 @@ function esLinea(geometria) {
 // Una calle con borde blanco: dos líneas (borde y color)
 function lineaConBorde(posiciones, color, ancho, opacidad) {
   return [
-    L.polyline(posiciones, { color: '#FFFFFF', weight: ancho + BORDE_CALLE, opacity: 0.95 * opacidad, lineCap: 'round', lineJoin: 'round' }),
+    L.polyline(posiciones, { color: 'var(--borde-calle)', weight: ancho + BORDE_CALLE, opacity: 0.95 * opacidad, lineCap: 'round', lineJoin: 'round' }),
     L.polyline(posiciones, { color, weight: ancho, opacity: opacidad, lineCap: 'round', lineJoin: 'round' }),
   ]
 }
@@ -106,7 +106,7 @@ function crearCapaLugar(resumen, modoColor, atenuada = false, conCalleDeFondo = 
     }
     const ancho = sinTrabajos ? ANCHO_CALLE.sinTrabajos : ANCHO_CALLE.conTrabajos
     return L.featureGroup([
-      L.polyline(posiciones, { color: '#FFFFFF', weight: ancho + BORDE_CALLE, opacity: 0.95 * factor, lineCap: 'round', lineJoin: 'round' }),
+      L.polyline(posiciones, { color: 'var(--borde-calle)', weight: ancho + BORDE_CALLE, opacity: 0.95 * factor, lineCap: 'round', lineJoin: 'round' }),
       L.polyline(posiciones, { color, weight: ancho, opacity: (sinTrabajos ? 0.8 : 1) * factor, lineCap: 'round', lineJoin: 'round' }),
     ])
   }

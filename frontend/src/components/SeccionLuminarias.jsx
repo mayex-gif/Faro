@@ -59,7 +59,7 @@ function SeccionLuminarias({ resumen }) {
                     <CartesianGrid vertical={false} stroke={COLORES.grilla} />
                     <XAxis dataKey="nombre" tickLine={false} axisLine={{ stroke: COLORES.grilla }} tick={{ fill: COLORES.eje, fontSize: 12 }} />
                     <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: COLORES.eje, fontSize: 11 }} width={36} />
-                    <Tooltip cursor={{ fill: 'rgb(20 61 72 / 6%)' }} content={({ active, payload }) => {
+                    <Tooltip cursor={{ fill: 'var(--superficie-hover)' }} content={({ active, payload }) => {
                       if (!active || !payload?.length) return null
                       const fila = payload[0].payload
                       return <div className="grafico-globo">

@@ -47,7 +47,7 @@ function GraficoEvolucion({ serie }) {
             {SERIES.map((s) => (
               <Area key={s.clave} type="monotone" dataKey={s.clave} name={s.nombre} stroke={s.color} strokeWidth={2.5}
                 fill={`url(#relleno-${s.clave})`} dot={puntos.length <= 14 ? { r: 3, fill: s.color, strokeWidth: 0 } : false}
-                activeDot={{ r: 5, strokeWidth: 2, stroke: '#FFFFFF' }} />
+                activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--superficie)' }} />
             ))}
           </AreaChart>
         </ResponsiveContainer>

@@ -139,7 +139,7 @@ test('filasDesvios deja solo las categorías con órdenes, en su orden y con su 
   const filas = filasDesvios({ aTiempo: 6, adelantadas: 0, demoradas: 2, pendientesVencidas: 0, pendientesEnPlazo: 2, canceladas: 0 })
   assert.deepEqual(filas.map((f) => f.nombre), ['A tiempo', 'Demoradas', 'Pendientes en plazo'])
   assert.deepEqual(filas.map((f) => f.parte), [60, 20, 20])
-  assert.ok(filas.every((f) => /^#[0-9A-F]{6}$/i.test(f.color)))
+  assert.ok(filas.every((f) => /^(#[0-9A-F]{6}|var\(--[a-z-]+\))$/i.test(f.color)))
   assert.deepEqual(filasDesvios(null), [])
 })
 

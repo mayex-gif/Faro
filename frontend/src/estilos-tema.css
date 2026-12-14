@@ -1,0 +1,16 @@
+/* Botón de modo oscuro (BotonTema.jsx). Sin borde y con el color de los enlaces de la barra: acompaña sin llamar la atención. */
+.boton-tema { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #DCEFF4; }
+/* Entre "Nuevo" y "?": va más pegado, para que la barra siga entrando en un renglón en una notebook (1366 px) */
+.barra-app .boton-tema { margin-inline: -8px; }
+.boton-tema:hover { background: rgb(255 255 255 / 8%); color: var(--blanco); }
+.boton-tema:focus-visible { outline: 3px solid var(--marca-celeste); outline-offset: 2px; }
+/* La luna y el sol están uno encima del otro: se ve el modo al que se pasa */
+.boton-tema .icono { grid-area: 1 / 1; transition: opacity 0.2s ease, transform 0.3s ease; }
+.boton-tema[aria-pressed="false"] .icono:last-child { opacity: 0; transform: rotate(-60deg) scale(0.6); }
+.boton-tema[aria-pressed="true"] .icono:first-child { opacity: 0; transform: rotate(60deg) scale(0.6); }
+/* En la pantalla de ingreso no hay barra de usuario: la luna va a la derecha, al lado del "?" */
+.pantalla-sesion .barra-superior .boton-tema { margin-left: auto; }
+.pantalla-sesion .barra-superior .boton-tema + .boton-ayuda { margin-left: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .boton-tema .icono { transition: none; }
+}

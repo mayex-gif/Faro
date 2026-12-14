@@ -13,11 +13,11 @@
 .icono-orden { width: 18px; height: 18px; }
 /* El numerito de "varias OT de este tipo", en la esquina de arriba a la derecha.
    z-index: sale 6px del círculo y el círculo de al lado (a 4px, más adelante en el HTML) lo taparía */
-.numero-circulo { position: absolute; z-index: 1; top: -6px; right: -6px; box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--texto); color: var(--blanco); font-size: 0.6875rem; font-weight: 700; line-height: 16px; text-align: center; }
+.numero-circulo { position: absolute; z-index: 1; top: -6px; right: -6px; box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--lateral); color: var(--blanco); font-size: 0.6875rem; font-weight: 700; line-height: 16px; text-align: center; }
 /* "+N": los tipos que no entran en los 3 círculos */
 .circulo-resto { background: var(--borde); color: var(--texto); border-color: var(--borde-campo); font-size: 0.75rem; font-weight: 700; }
 /* Con el teclado, la marca se enfoca (Leaflet le pone tabindex) */
-.marca-ordenes-mapa:focus-visible { outline: 2px solid var(--formulario-ajustes); outline-offset: 2px; border-radius: 16px; }
+.marca-ordenes-mapa:focus-visible { outline: 2px solid var(--formulario-ajustes-fuerte); outline-offset: 2px; border-radius: 16px; }
 
 /* Número de tarea del capataz (components/MapaLugares.jsx, prop "numeros"): círculo blanco con borde del color de la
    prioridad (o del estado, en el style en línea). Texto #172B36 sobre blanco: 15:1. Mide 30px, como los círculos de arriba. */

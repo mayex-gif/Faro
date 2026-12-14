@@ -8,6 +8,10 @@
     <link rel="icon" type="image/png" href="/logo-faro.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Consulta local | FARO</title>
+    <script>
+      // Modo oscuro: se prende antes de dibujar nada, para que no haya un destello blanco (ver src/utils/tema.js)
+      try { if (localStorage.getItem('faro-tema') === 'oscuro') document.documentElement.dataset.tema = 'oscuro' } catch { /* sin almacenamiento: claro */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>
