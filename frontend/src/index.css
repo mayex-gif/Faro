@@ -18,7 +18,93 @@
   --exito: #22633E;
   --error: #A52A27;
   --radio: 12px;
+
+  /* Superficies y tintes. Tienen nombre para que el modo oscuro (abajo) los cambie en un solo lugar:
+     en las hojas de estilo no se escribe un color suelto. --blanco es blanco SIEMPRE (texto sobre azul, logo);
+     para el fondo de un panel va --superficie. */
+  --superficie: #FFFFFF;
+  --superficie-suave: #F8FAFB;
+  --superficie-hover: #F0F5F6;
+  --seleccion: #143D48;         /* fondo de lo elegido, con texto blanco */
+  --marcado: #143D48;           /* lo elegido cuando es texto o borde */
+  --fondo-mapa: #E8EEF0;
+  --borde-calle: #FFFFFF;       /* el borde que despega cada calle del mapa */
+  --tinte-icono: #E3E8EA;
+  --tinte-neutro: #F1F4F5;
+  --texto-neutro: #3A464C;
+  --tinte-cian: #EAF6F8;
+  --tinte-cian-fuerte: #D6EEF3;
+  --borde-cian: #B5DCE4;
+  --tinte-verde: #EFF8F1;
+  --borde-verde: #B7D9C1;
+  --tinte-rojo: #FFF3F2;
+  --tinte-rojo-fuerte: #FFE7E4;
+  --borde-rojo: #EBC4C1;
+  --tinte-naranja: #FFF6F0;
+  --borde-naranja: #F3C2A5;
+  --texto-naranja: #9A4A12;
+  --tinte-amarillo: #FFF7E3;
+  --borde-amarillo: #E3BF6C;
+  --texto-amarillo: #6B4600;
+  --tinte-lampara: #F6E7C8;     /* ícono de las luminarias en las listas */
+  --texto-lampara: #7A5200;
+
+  /* Gráficos de Reportes (utils/reportes.js) */
+  --grafico-grilla: #E6ECEE;
+  --grafico-a-tiempo: #22633E;
+  --grafico-vencidas: #A52A27;
+  --grafico-en-plazo: #566A73;
+  --grafico-canceladas: #C3CFD4;
   --fuente: 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  /* Cada formulario tiene su color: franja de arriba, botón principal y tarjeta elegida.
+     OJO con el contraste: sobre naranja y cian va texto OSCURO; sobre verde, rojo y azul oscuro va BLANCO.
+     Nunca blanco sobre naranja o cian: da 3.19:1 y 3.15:1 y no llega al mínimo de 4.5:1. */
+  --formulario-crear: #EA6A25;            /* naranja: crear/editar OT y programación */
+  --formulario-crear-texto: #172B36;      /* oscuro, 4.59:1 sobre el naranja */
+  --formulario-crear-tinte: #FFF1E8;      /* fondo de la opción elegida */
+  --formulario-crear-fuerte: #A44013;     /* texto sobre el tinte, 5.72:1 */
+  --formulario-lugar: #1B9FB5;            /* cian: lugares */
+  --formulario-lugar-texto: #0E2A33;      /* oscuro, 4.77:1 sobre el cian */
+  --formulario-lugar-tinte: #EFF8FA;
+  --formulario-lugar-fuerte: #086C80;     /* 5.62:1 sobre el tinte */
+  --formulario-finalizar: #22633E;        /* verde: finalizar una OT */
+  --formulario-finalizar-texto: #FFFFFF;  /* blanco, 7.19:1 */
+  --formulario-finalizar-tinte: #EFF8F1;
+  --formulario-finalizar-fuerte: #22633E; /* 6.63:1 sobre el tinte */
+  --formulario-cancelar: #A52A27;         /* rojo: cancelar una OT */
+  --formulario-cancelar-texto: #FFFFFF;   /* blanco, 7.09:1 */
+  --formulario-cancelar-tinte: #FFF3F2;
+  --formulario-cancelar-fuerte: #A52A27;
+  --formulario-ajustes: #143D48;          /* azul oscuro: usuarios y ajustes */
+  --formulario-ajustes-texto: #FFFFFF;    /* blanco, 11.73:1 */
+  --formulario-ajustes-tinte: #F0F5F6;
+  --formulario-ajustes-fuerte: #143D48;
+
+  /* Fondo clarito + franja izquierda por tipo de trabajo de la OT en la Ficha histórica.
+     Medidos: texto/fondo ≥ 7:1, franja/fondo ≥ 3:1. Los fondos son muy claritos para no confundirse
+     con el verde de Finalizada ni el rojo de Cancelada. */
+  --tipo-pasto-fondo: #EFF7E6;            /* corte de pasto: verde clarito */
+  --tipo-pasto-franja: #4E8A1E;
+  --tipo-pasto-texto: #2F5A10;
+  --tipo-poda-fondo: #F6EEE6;             /* poda: marrón clarito */
+  --tipo-poda-franja: #8A5A2B;
+  --tipo-poda-texto: #5C3A18;
+  --tipo-alumbrado-fondo: #FFF6DD;        /* alumbrado: amarillo clarito */
+  --tipo-alumbrado-franja: #A87C0C;
+  --tipo-alumbrado-texto: #6B4A06;
+  --tipo-limpieza-fondo: #EAF4FB;         /* limpieza: celeste clarito */
+  --tipo-limpieza-franja: #378ADD;
+  --tipo-limpieza-texto: #0C447C;
+  --tipo-pintura-fondo: #F1F0FE;          /* pintura: violeta clarito */
+  --tipo-pintura-franja: #7F77DD;
+  --tipo-pintura-texto: #3C3489;
+  --tipo-bacheo-fondo: #F2F2F2;           /* bacheo: gris clarito */
+  --tipo-bacheo-franja: #878787;
+  --tipo-bacheo-texto: #444444;
+  --tipo-otro-fondo: #F7F8F9;             /* otro o desconocido: gris azulado casi blanco */
+  --tipo-otro-franja: #7A8D96;
+  --tipo-otro-texto: #172B36;
 
   font-family: var(--fuente);
   font-size: 16px;
@@ -31,12 +117,92 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Modo oscuro: los mismos nombres con otros valores. Lo prende data-tema="oscuro" en <html> (utils/tema.js).
+   Va solo para pantalla: al imprimir, la hoja sale siempre clara. */
+@media screen {
+  :root[data-tema="oscuro"] {
+    color-scheme: dark;
+    --texto: #E3ECEF;
+    --texto-secundario: #A6B9C1;
+    --fondo: #0F1B20;
+    --borde: #2B424C;
+    --borde-campo: #6B858F;
+    --lateral: #12343F;
+    --enlace: #6CC7DC;
+    --foco: #6CC7DC;
+    --exito: #7FCB9B;
+    --error: #F29A94;
+
+    --superficie: #17272E;
+    --superficie-suave: #1B2D35;
+    --superficie-hover: #22373F;
+    --seleccion: #1F6475;
+    --marcado: #8FD3E4;
+    --fondo-mapa: #0E1A21;
+    --borde-calle: #0E1A21;
+    --tinte-icono: #2B424C;
+    --tinte-neutro: #24363E;
+    --texto-neutro: #C2CFD4;
+    --tinte-cian: #17363F;
+    --tinte-cian-fuerte: #1E4754;
+    --borde-cian: #2B5A66;
+    --tinte-verde: #183528;
+    --borde-verde: #2F5C43;
+    --tinte-rojo: #3B2223;
+    --tinte-rojo-fuerte: #4A2829;
+    --borde-rojo: #6B3A38;
+    --tinte-naranja: #3A281C;
+    --borde-naranja: #6E4630;
+    --texto-naranja: #F3AE80;
+    --tinte-amarillo: #3A3018;
+    --borde-amarillo: #7A6230;
+    --texto-amarillo: #F0CD7E;
+    --tinte-lampara: #4A3C1C;
+    --texto-lampara: #F0CD7E;
+
+    --formulario-crear-tinte: #3A281C;
+    --formulario-crear-fuerte: #F5A576;
+    --formulario-lugar-tinte: #17363F;
+    --formulario-lugar-fuerte: #6CC7DC;
+    --formulario-finalizar-tinte: #183528;
+    --formulario-finalizar-fuerte: #7FCB9B;
+    --formulario-cancelar-tinte: #3B2223;
+    --formulario-cancelar-fuerte: #F29A94;
+    --formulario-ajustes: #1C5566;
+    --formulario-ajustes-tinte: #1B3540;
+    --formulario-ajustes-fuerte: #8FD3E4;
+
+    /* La franja no cambia salvo poda: en el mapa es el relleno de los íconos y lleva el dibujo en blanco */
+    --tipo-pasto-fondo: #1D2E1B;
+    --tipo-pasto-texto: #BBDD9C;
+    --tipo-poda-fondo: #31261C;
+    --tipo-poda-franja: #A06B38;
+    --tipo-poda-texto: #E6C29C;
+    --tipo-alumbrado-fondo: #332C17;
+    --tipo-alumbrado-texto: #F0D58A;
+    --tipo-limpieza-fondo: #182C3F;
+    --tipo-limpieza-texto: #A9D0F5;
+    --tipo-pintura-fondo: #262543;
+    --tipo-pintura-texto: #CBC7FA;
+    --tipo-bacheo-fondo: #2A2F32;
+    --tipo-bacheo-texto: #D3D6D8;
+    --tipo-otro-fondo: #1F2F37;
+    --tipo-otro-texto: #DCE6EA;
+
+    --grafico-grilla: #2B424C;
+    --grafico-a-tiempo: #3F9E68;
+    --grafico-vencidas: #DA5650;
+    --grafico-en-plazo: #8199A3;
+    --grafico-canceladas: #4A616B;
+  }
+}
+
 * { box-sizing: border-box; }
 body { margin: 0; }
 button, input, select, textarea { font: inherit; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
-button:disabled { cursor: wait; opacity: 0.65; }
+button:disabled { cursor: not-allowed; opacity: 0.65; }
 a { color: var(--enlace); }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { color: var(--texto); }
@@ -87,10 +253,10 @@ html { scroll-padding-top: 24px; }
 }
 .boton-primario { background: var(--marca-naranja); color: var(--accion-texto); }
 .boton-primario:hover:not(:disabled) { background: #F27C3D; }
-.boton-secundario { background: var(--blanco); border-color: var(--borde-campo); color: var(--texto); }
-.boton-secundario:hover:not(:disabled) { background: #F0F5F6; }
+.boton-secundario { background: var(--superficie); border-color: var(--borde-campo); color: var(--texto); }
+.boton-secundario:hover:not(:disabled) { background: var(--superficie-hover); }
 .enlace { font-size: 0.875rem; font-weight: 650; text-underline-offset: 4px; }
-.enlace:hover { color: var(--lateral); }
+.enlace:hover { color: var(--marcado); }
 
 .mensaje {
   display: flex;
@@ -101,9 +267,9 @@ html { scroll-padding-top: 24px; }
   border-radius: 8px;
   font-size: 0.875rem;
 }
-.mensaje-exito { color: var(--exito); background: #EFF8F1; border-color: #B7D9C1; }
-.mensaje-error { color: var(--error); background: #FFF3F2; border-color: #EBC4C1; }
-.mensaje-informacion { color: var(--enlace); background: #EFF8FA; border-color: #B5DCE4; }
+.mensaje-exito { color: var(--exito); background: var(--tinte-verde); border-color: var(--borde-verde); }
+.mensaje-error { color: var(--error); background: var(--tinte-rojo); border-color: var(--borde-rojo); }
+.mensaje-informacion { color: var(--enlace); background: var(--tinte-cian); border-color: var(--borde-cian); }
 .mensaje-error p { margin-top: 4px; }
 .notificaciones:empty { display: none; }
 

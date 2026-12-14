@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import Icono from './Icono'
 import { guardarOperacion, quitarOperacion } from '../offline/cola'
-import { ALTA_ORDEN, CONFLICTO, PENDIENTE, aplicarIgual, estaEsperando } from '../offline/datosCola'
+import { ALTA_ORDEN, COMENTARIO, CONFLICTO, GASTO_EXTRA, PENDIENTE, aplicarIgual, estaEsperando } from '../offline/datosCola'
+import { detalleDeCierre, formatearPesos } from '../utils/cierreOrden'
 import '../estilos-cola.css'
 
 // El cartel del cuaderno: lo que se hizo sin señal y todavía no llegó, y lo que llegó pero ya no valía.
@@ -10,9 +11,16 @@ import '../estilos-cola.css'
 // ("Aplicar igual" o "Descartar"); si ya no se puede (OT cerrada, de otra cuadrilla, borrada) solo "Entendido".
 
 function queSeHizo(operacion) {
-  return operacion.tipo === ALTA_ORDEN
-    ? `OT nueva: ${operacion.descripcion}`
-    : `OT #${operacion.ordenId}: pasar a ${operacion.estadoNombre}`
+  if (operacion.tipo === ALTA_ORDEN) return `OT nueva: ${operacion.descripcion}`
+  if (operacion.tipo === GASTO_EXTRA) return `Gasto extra: ${operacion.concepto} (${formatearPesos(operacion.monto)})`
+  if (operacion.tipo === COMENTARIO) {
+    const fotos = operacion.fotos?.length ?? 0
+    const conFotos = fotos === 0 ? '' : fotos === 1 ? ' con 1 foto' : ` con ${fotos} fotos`
+    return `OT #${operacion.ordenId}: comentario${conFotos}`
+  }
+  // Si es un cierre hecho con el pop-up de "Finalizar", también lo que se marcó (lugar funcionando, gasto total)
+  const detalle = detalleDeCierre(operacion)
+  return `OT #${operacion.ordenId}: pasar a ${operacion.estadoNombre}${detalle ? ` (${detalle})` : ''}`
 }
 
 function cuando(fecha) {
@@ -57,7 +65,7 @@ function AvisoCambiosPendientes({ cola }) {
             <li key={operacion.operacionId} className="aviso-cola-item">
               <div className="aviso-cola-texto">
                 <strong>{queSeHizo(operacion)}</strong>
-                <span>{operacion.lugarNombre} · {cuando(operacion.creadaEn)}</span>
+                <span>{operacion.lugarNombre ? `${operacion.lugarNombre} · ` : ''}{cuando(operacion.creadaEn)}</span>
                 <p role="alert">{operacion.conflicto?.mensaje}</p>
               </div>
               <div className="aviso-cola-acciones">
@@ -88,7 +96,7 @@ function AvisoCambiosPendientes({ cola }) {
             <li key={operacion.operacionId} className="aviso-cola-item">
               <div className="aviso-cola-texto">
                 <strong>{queSeHizo(operacion)}</strong>
-                <span>{operacion.lugarNombre} · {cuando(operacion.creadaEn)}</span>
+                <span>{operacion.lugarNombre ? `${operacion.lugarNombre} · ` : ''}{cuando(operacion.creadaEn)}</span>
                 {estaEsperando(cola, operacion) && <p>Espera a que revises el cambio anterior de esta OT.</p>}
               </div>
             </li>

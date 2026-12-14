@@ -80,5 +80,51 @@ class EventoOrdenTest {
 
         assertEquals(5L, evento.getId());
         assertEquals(fecha, evento.getFecha());
+}
+    @Test
+    void alRegistrarSinFechaLePoneLaDelServidor() {
+        EventoOrden evento = EventoOrden.cambioDeEstado(orden, pendiente, enCurso);
+        assertNull(evento.getFecha()); // la fábrica sin hora no la pone: la pone el @PrePersist
+        LocalDateTime antes = LocalDateTime.now();
+
+        evento.alRegistrar();
+
+        assertNotNull(evento.getFecha());
+        assertFalse(evento.getFecha().isBefore(antes));
+    }
+
+    @Test
+    void alRegistrarRespetaLaFechaQueYaTraiaDeLaFabrica() {
+        // Es el test que sostiene todo: si el @PrePersist pisara la fecha, la hora del celular
+        // (un cierre cargado horas después sin señal) se perdería justo antes de guardar.
+        LocalDateTime haceOchoHoras = LocalDateTime.now().minusHours(8);
+        EventoOrden evento = EventoOrden.cambioDeEstado(orden, pendiente, enCurso, haceOchoHoras);
+
+        evento.alRegistrar();
+
+        assertEquals(haceOchoHoras, evento.getFecha());
+    }
+
+    @Test
+    void laFabricaDeFinalizacionTambienGuardaLaHoraQueSeLePasa() {
+        LocalDateTime haceOchoHoras = LocalDateTime.now().minusHours(8);
+        EventoOrden evento = EventoOrden.finalizacion(orden, enCurso, enCurso, null, null, haceOchoHoras);
+
+        evento.alRegistrar();
+
+        assertEquals(haceOchoHoras, evento.getFecha());
+    }
+
+    @Test
+    void laFabricaConHoraNullDejaQueElPrePersistPongaLaDelServidor() {
+        EventoOrden evento = EventoOrden.cambioDeEstado(orden, pendiente, enCurso, null);
+        assertNull(evento.getFecha());
+        LocalDateTime antes = LocalDateTime.now();
+
+        evento.alRegistrar();
+
+        assertNotNull(evento.getFecha());
+        assertFalse(evento.getFecha().isBefore(antes));
+        assertFalse(evento.getFecha().isAfter(LocalDateTime.now()));
     }
 }

@@ -64,6 +64,7 @@ class SincronizacionServiceTest {
     private static final EstadoOrden PLANIFICADA = estado(2L, "Planificada", false);
     private static final EstadoOrden EN_CURSO = estado(3L, "En curso", false);
     private static final EstadoOrden FINALIZADA = estado(4L, "Finalizada", true);
+    private static final EstadoOrden CANCELADA = estado(5L, "Cancelada", true);
 
     @Mock
     private OperacionSincronizadaRepository operacionRepository;
@@ -102,7 +103,7 @@ class SincronizacionServiceTest {
     }
 
     /** La OT 7 tal como está en el servidor: en ese estado y de esa cuadrilla. */
-    private void enElServidor(EstadoOrden estado, Long cuadrillaId) {
+    private OrdenTrabajo enElServidor(EstadoOrden estado, Long cuadrillaId) {
         OrdenTrabajo orden = new OrdenTrabajo();
         orden.setId(7L);
         orden.setEstado(estado);
@@ -110,6 +111,7 @@ class SincronizacionServiceTest {
         cuadrilla.setId(cuadrillaId);
         orden.setCuadrilla(cuadrilla);
         when(ordenRepository.buscarParaCambiar(7L)).thenReturn(Optional.of(orden));
+        return orden;
     }
 
     private static OrdenTrabajoDTO orden(Long id, String estado) {
@@ -136,7 +138,7 @@ class SincronizacionServiceTest {
     void unCambioNuevoSeAnotaYSeAplica() {
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(PLANIFICADA, 1L);
-        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), capataz)).thenReturn(orden(7L, "En curso"));
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), capataz, HECHO_EN)).thenReturn(orden(7L, "En curso"));
 
         OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, A_EN_CURSO, capataz);
 
@@ -164,7 +166,7 @@ class SincronizacionServiceTest {
         OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, A_EN_CURSO, capataz);
 
         assertEquals("En curso", resultado.estadoNombre()); // responde cómo quedó la OT
-        verify(ordenService, never()).cambiarEstado(any(), any(), any()); // pero no la vuelve a cambiar
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any()); // pero no la vuelve a cambiar
         verify(operacionRepository, never()).saveAndFlush(any());
     }
 
@@ -177,7 +179,7 @@ class SincronizacionServiceTest {
                 () -> service.cambiarEstado(COMANDA, A_EN_CURSO, capataz));
 
         assertEquals("Ese número de operación ya se usó para otro cambio", error.getMessage());
-        verify(ordenService, never()).cambiarEstado(any(), any(), any());
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any());
         verify(ordenService, never()).obtener(any());
     }
 
@@ -187,7 +189,7 @@ class SincronizacionServiceTest {
                 OperacionSincronizada.cambioDeEstado(COMANDA, 5L, 8L, 3L, 2L, HECHO_EN)));
 
         assertThrows(OperacionNoPermitidaException.class, () -> service.cambiarEstado(COMANDA, A_EN_CURSO, capataz));
-        verify(ordenService, never()).cambiarEstado(any(), any(), any());
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any());
     }
 
     @Test
@@ -201,7 +203,7 @@ class SincronizacionServiceTest {
         OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, A_EN_CURSO, capataz);
 
         assertEquals("En curso", resultado.estadoNombre());
-        verify(ordenService, never()).cambiarEstado(any(), any(), any());
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any());
     }
 
     @Test
@@ -230,7 +232,7 @@ class SincronizacionServiceTest {
         assertEquals(1L, conflicto.getEstadoActualId());
         assertEquals("Pendiente", conflicto.getEstadoActual());
         assertTrue(conflicto.isSePuedeAplicar());
-        verify(ordenService, never()).cambiarEstado(any(), any(), any()); // no pisa lo que hizo el otro
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any()); // no pisa lo que hizo el otro
         verify(manejadorTransacciones).rollback(any());
         OperacionSincronizada anotada = conflictoAnotado(); // pero queda registrado
         assertEquals("ESTADO_CAMBIADO", anotada.getMotivo());
@@ -261,7 +263,7 @@ class SincronizacionServiceTest {
         assertEquals(Motivo.ORDEN_CERRADA, conflicto.getMotivo());
         assertEquals("Mientras no tenías señal, la OT #7 pasó a Finalizada: tu cambio no se aplicó.", conflicto.getMessage());
         assertFalse(conflicto.isSePuedeAplicar());
-        verify(ordenService, never()).cambiarEstado(any(), any(), any());
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any());
         assertEquals("ORDEN_CERRADA", conflictoAnotado().getMotivo());
     }
 
@@ -274,7 +276,7 @@ class SincronizacionServiceTest {
         OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, A_EN_CURSO, capataz);
 
         assertEquals("En curso", resultado.estadoNombre());
-        verify(ordenService, never()).cambiarEstado(any(), any(), any()); // no se anota otro evento en la ficha
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any()); // no se anota otro evento en la ficha
         verify(manejadorTransacciones).commit(any());
         verify(operacionRepository, never()).save(any());
     }
@@ -290,7 +292,7 @@ class SincronizacionServiceTest {
         assertEquals(Motivo.OTRA_CUADRILLA, conflicto.getMotivo());
         assertEquals("Mientras no tenías señal, la OT #7 pasó a otra cuadrilla: tu cambio no se aplicó.", conflicto.getMessage());
         assertFalse(conflicto.isSePuedeAplicar());
-        verify(ordenService, never()).cambiarEstado(any(), any(), any());
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any());
     }
 
     @Test
@@ -300,7 +302,7 @@ class SincronizacionServiceTest {
         encargado.setId(1L);
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(PLANIFICADA, 2L);
-        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), encargado)).thenReturn(orden(7L, "En curso"));
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), encargado, HECHO_EN)).thenReturn(orden(7L, "En curso"));
 
         assertEquals("En curso", service.cambiarEstado(COMANDA, A_EN_CURSO, encargado).estadoNombre());
     }
@@ -323,7 +325,7 @@ class SincronizacionServiceTest {
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(PENDIENTE, 1L);
         CambioEstadoSinSenalDTO sinAnterior = new CambioEstadoSinSenalDTO(7L, 3L, null, HECHO_EN);
-        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), capataz)).thenReturn(orden(7L, "En curso"));
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), capataz, HECHO_EN)).thenReturn(orden(7L, "En curso"));
 
         assertEquals("En curso", service.cambiarEstado(COMANDA, sinAnterior, capataz).estadoNombre());
     }
@@ -332,7 +334,7 @@ class SincronizacionServiceTest {
     void siNoHayCaminoEntreLosEstadosEsUnConflictoYSeDeshaceTodo() {
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(PLANIFICADA, 1L);
-        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), capataz))
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(3L), capataz, HECHO_EN))
                 .thenThrow(new OperacionNoPermitidaException("No se puede pasar una orden de Planificada a En curso"));
 
         ConflictoSincronizacionException conflicto = assertThrows(ConflictoSincronizacionException.class,
@@ -351,7 +353,7 @@ class SincronizacionServiceTest {
     void siElEstadoPedidoYaNoExisteEsUnConflicto() {
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(PLANIFICADA, 1L);
-        when(ordenService.cambiarEstado(any(), any(), any())).thenThrow(new RecursoNoEncontradoException("Estado no encontrado"));
+        when(ordenService.cambiarEstado(any(), any(), any(), any())).thenThrow(new RecursoNoEncontradoException("Estado no encontrado"));
 
         ConflictoSincronizacionException conflicto = assertThrows(ConflictoSincronizacionException.class,
                 () -> service.cambiarEstado(COMANDA, A_EN_CURSO, capataz));
@@ -364,7 +366,7 @@ class SincronizacionServiceTest {
     void siLaPersonaYaNoTienePermisoEsUnConflicto() {
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         enElServidor(PLANIFICADA, 1L);
-        when(ordenService.cambiarEstado(any(), any(), any()))
+        when(ordenService.cambiarEstado(any(), any(), any(), any()))
                 .thenThrow(new SinPermisoException("Tu rol no puede cambiar el estado de las órdenes"));
 
         ConflictoSincronizacionException conflicto = assertThrows(ConflictoSincronizacionException.class,
@@ -390,7 +392,7 @@ class SincronizacionServiceTest {
         assertEquals("Pendiente", segundo.getEstadoActual());
         assertTrue(segundo.isSePuedeAplicar());
         verifyNoInteractions(ordenRepository);
-        verify(ordenService, never()).cambiarEstado(any(), any(), any());
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any());
     }
 
     @Test
@@ -413,7 +415,7 @@ class SincronizacionServiceTest {
         mesa.setId(2L);
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         when(operacionRepository.saveAndFlush(any())).thenAnswer(pedido -> pedido.getArgument(0));
-        when(ordenService.crear(altaDePoda().orden())).thenReturn(orden(15L, "Pendiente"));
+        when(ordenService.crear(altaDePoda().orden(), HECHO_EN)).thenReturn(orden(15L, "Pendiente"));
 
         OrdenTrabajoDTO creada = service.crearOrden(COMANDA, altaDePoda(), mesa);
 
@@ -424,6 +426,8 @@ class SincronizacionServiceTest {
         assertEquals(2L, anotada.getValue().getUsuarioId());
         assertEquals(15L, anotada.getValue().getOrdenId()); // queda anotado qué OT salió de esta comanda
         assertNull(anotada.getValue().getEstadoPedidoId());
+        // la hora del celular también queda en la operación, no solo en la orden
+        assertEquals(HECHO_EN, anotada.getValue().getHechoEn());
     }
 
     @Test
@@ -436,7 +440,7 @@ class SincronizacionServiceTest {
         OrdenTrabajoDTO resultado = service.crearOrden(COMANDA, altaDePoda(), capataz);
 
         assertEquals(15L, resultado.id()); // la misma OT de la primera vez
-        verify(ordenService, never()).crear(any());
+        verify(ordenService, never()).crear(any(), any());
     }
 
     @Test
@@ -448,7 +452,7 @@ class SincronizacionServiceTest {
         when(ordenService.obtener(15L)).thenReturn(orden(15L, "Pendiente"));
 
         assertEquals(15L, service.crearOrden(COMANDA, altaDePoda(), capataz).id());
-        verify(ordenService, never()).crear(any());
+        verify(ordenService, never()).crear(any(), any());
     }
 
     @Test
@@ -457,14 +461,14 @@ class SincronizacionServiceTest {
                 OperacionSincronizada.cambioDeEstado(COMANDA, 5L, 7L, 3L, 2L, HECHO_EN)));
 
         assertThrows(OperacionNoPermitidaException.class, () -> service.crearOrden(COMANDA, altaDePoda(), capataz));
-        verify(ordenService, never()).crear(any());
+        verify(ordenService, never()).crear(any(), any());
     }
 
     @Test
     void siBorraronElLugarMientrasNoHabiaSenalLaOrdenNoSeCreaYQuedaAnotado() {
         when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
         when(operacionRepository.saveAndFlush(any())).thenAnswer(pedido -> pedido.getArgument(0));
-        when(ordenService.crear(any())).thenThrow(new RecursoNoEncontradoException("Lugar no encontrado"));
+        when(ordenService.crear(any(), any())).thenThrow(new RecursoNoEncontradoException("Lugar no encontrado"));
 
         ConflictoSincronizacionException conflicto = assertThrows(ConflictoSincronizacionException.class,
                 () -> service.crearOrden(COMANDA, altaDePoda(), capataz));
@@ -489,6 +493,136 @@ class SincronizacionServiceTest {
 
         assertEquals(Motivo.DATO_NO_EXISTE, conflicto.getMotivo());
         assertNull(conflicto.getEstadoActualId());
-        verify(ordenService, never()).crear(any());
+        verify(ordenService, never()).crear(any(), any());
+    }
+
+    // ===================== Pop-up de "Finalizar" hecho sin señal =====================
+
+    @Test
+    void unaFinalizacionSinSenalLlegaConLaCasillaYElGastoReal() {
+        CambioEstadoSinSenalDTO aFinalizada = new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN, true,
+                new java.math.BigDecimal("15000"), null);
+        when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
+        enElServidor(EN_CURSO, 1L);
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(4L, true, new java.math.BigDecimal("15000")), capataz, HECHO_EN))
+                .thenReturn(orden(7L, "Finalizada"));
+
+        OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, aFinalizada, capataz);
+
+        assertEquals("Finalizada", resultado.estadoNombre());
+    }
+
+    @Test
+    void unaComandaDelPopUpViejoLlegaConElGastoAdicionalAlService() {
+        // Quedó en el cuaderno con el pop-up de #74: el service hace la cuenta (declarado + adicional)
+        CambioEstadoSinSenalDTO aFinalizada = new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN, true,
+                null, new java.math.BigDecimal("2500"));
+        when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
+        enElServidor(EN_CURSO, 1L);
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(4L, true, null, new java.math.BigDecimal("2500")), capataz, HECHO_EN))
+                .thenReturn(orden(7L, "Finalizada"));
+
+        OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, aFinalizada, capataz);
+
+        assertEquals("Finalizada", resultado.estadoNombre());
+    }
+
+    @Test
+    void unaComandaViejaSinLosDatosDelPopUpSeAplicaComoAntes() {
+        when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
+        enElServidor(EN_CURSO, 1L);
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(4L, null, null), capataz, HECHO_EN))
+                .thenReturn(orden(7L, "Finalizada"));
+
+        OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA, new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN), capataz);
+
+        assertEquals("Finalizada", resultado.estadoNombre());
+    }
+
+    @Test
+    void siOtraPersonaYaLaFinalizoSeGuardaElGastoQueTodaviaNoTenia() {
+        // El encargado la finalizó con señal (sin gasto); el capataz, sin señal, había informado $ 15.000 en total
+        when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
+        OrdenTrabajo orden = enElServidor(FINALIZADA, 1L);
+        when(ordenService.obtener(7L)).thenReturn(orden(7L, "Finalizada"));
+
+        service.cambiarEstado(COMANDA, new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN, true,
+                new java.math.BigDecimal("15000"), null), capataz);
+
+        assertEquals(new java.math.BigDecimal("15000"), orden.getGastoReal());
+        verify(ordenService, never()).cambiarEstado(any(), any(), any(), any()); // no se anota otro evento en la ficha
+        verify(operacionRepository, never()).save(any()); // no es un conflicto
+    }
+
+    @Test
+    void siOtraPersonaYaLaFinalizoYLaComandaEsViejaSeGuardaLoDeclaradoMasElAdicional() {
+        when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
+        OrdenTrabajo orden = enElServidor(FINALIZADA, 1L);
+        orden.setMontoAproximado(new java.math.BigDecimal("20000"));
+        when(ordenService.obtener(7L)).thenReturn(orden(7L, "Finalizada"));
+
+        service.cambiarEstado(COMANDA, new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN, true,
+                null, new java.math.BigDecimal("2500")), capataz);
+
+        assertEquals(new java.math.BigDecimal("22500"), orden.getGastoReal());
+    }
+
+    @Test
+    void siOtraPersonaYaLaFinalizoConGastoQuedaElPrimero() {
+        when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
+        OrdenTrabajo orden = enElServidor(FINALIZADA, 1L);
+        orden.setGastoReal(new java.math.BigDecimal("900"));
+        when(ordenService.obtener(7L)).thenReturn(orden(7L, "Finalizada"));
+
+        service.cambiarEstado(COMANDA, new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN, null,
+                new java.math.BigDecimal("2500"), null), capataz);
+
+        assertEquals(new java.math.BigDecimal("900"), orden.getGastoReal()); // gana el primero que llegó
+    }
+
+    @Test
+    void siOtraPersonaLaCanceloNoSeGuardaElGasto() {
+        when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
+        OrdenTrabajo orden = enElServidor(CANCELADA, 1L);
+        when(ordenService.obtener(7L)).thenReturn(orden(7L, "Cancelada"));
+
+        service.cambiarEstado(COMANDA, new CambioEstadoSinSenalDTO(7L, 5L, 3L, HECHO_EN, null,
+                new java.math.BigDecimal("2500"), null), capataz);
+
+        assertNull(orden.getGastoReal());
+    }
+
+    // ===================== La hora en que terminó el trabajo (terminadoEn) =====================
+    // Que hechoEn llegue como cuarto argumento de ordenService.cambiarEstado ya está cubierto:
+    // los stubs de arriba piden HECHO_EN exacto y, con stubs estrictos, otro valor haría fallar el test.
+
+    @Test
+    void unaComandaConTerminadoEnLoPasaEnElPedido() {
+        OffsetDateTime terminadoEn = HECHO_EN.minusHours(4);
+        CambioEstadoSinSenalDTO aFinalizada = new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN, null, null, null, terminadoEn);
+
+        assertEquals(terminadoEn, aFinalizada.comoPedido().terminadoEn());
+        assertEquals(new CambioEstadoRequestDTO(4L, null, null, null, terminadoEn), aFinalizada.comoPedido());
+    }
+
+    @Test
+    void unaComandaViejaPasaTerminadoEnEnNull() {
+        // Constructor de compatibilidad: las comandas que ya esperan en un celular no traen el campo
+        assertNull(new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN).comoPedido().terminadoEn());
+        assertNull(new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN, true, null, null).comoPedido().terminadoEn());
+    }
+
+    @Test
+    void elTerminadoEnDeLaComandaLlegaAlServiceDeOrdenes() {
+        OffsetDateTime terminadoEn = HECHO_EN.minusHours(4);
+        when(operacionRepository.findById(COMANDA)).thenReturn(Optional.empty());
+        enElServidor(EN_CURSO, 1L);
+        when(ordenService.cambiarEstado(7L, new CambioEstadoRequestDTO(4L, null, null, null, terminadoEn), capataz, HECHO_EN))
+                .thenReturn(orden(7L, "Finalizada"));
+
+        OrdenTrabajoDTO resultado = service.cambiarEstado(COMANDA,
+                new CambioEstadoSinSenalDTO(7L, 4L, 3L, HECHO_EN, null, null, null, terminadoEn), capataz);
+
+        assertEquals("Finalizada", resultado.estadoNombre());
     }
 }

@@ -11,7 +11,9 @@ import { etiquetaTipoLugar } from '../utils/lugares'
 // Accesibilidad: es un "combobox" (WAI-ARIA): con las flechas se recorre la lista, Enter elige y Escape cierra;
 // el foco se queda en el campo de texto y el lector de pantalla anuncia la opción marcada.
 // Props: onElegirLugar(lugarId)
-function Buscador({ onElegirLugar }) {
+// Opcionales (el celular lo abre desde la lupa): enfocarAlAbrir (el cursor entra al campo solo),
+// onCerrar (si viene, se dibuja un "×" y Escape con el campo vacío también cierra el buscador)
+function Buscador({ onElegirLugar, enfocarAlAbrir = false, onCerrar }) {
   const [texto, setTexto] = useState('')
   const [abierto, setAbierto] = useState(false)
   const [datos, setDatos] = useState(null) // { lugares, ordenes } traídos del backend
@@ -72,6 +74,7 @@ function Buscador({ onElegirLugar }) {
       elegir(opciones[activo])
     } else if (evento.key === 'Escape') {
       if (mostrar) setAbierto(false)
+      else if (texto === '' && onCerrar) onCerrar()
       else setTexto('')
     }
   }
@@ -103,12 +106,18 @@ function Buscador({ onElegirLugar }) {
     <div className="buscador" ref={caja} onBlur={alSalir}>
       <Icono nombre="buscar" />
       <label className="solo-lectores" htmlFor="buscador-barra">Buscar un lugar, una calle o un trabajo</label>
-      <input id="buscador-barra" type="search" autoComplete="off" placeholder="Buscar un lugar, una calle o un trabajo…"
+      <input id="buscador-barra" type="search" autoFocus={enfocarAlAbrir} autoComplete="off" placeholder="Buscar un lugar, una calle o un trabajo…"
         role="combobox" aria-autocomplete="list" aria-expanded={mostrar && opciones.length > 0}
         aria-controls="buscador-resultados" aria-activedescendant={mostrar && activo >= 0 ? opciones[activo]?.id : undefined}
         value={texto} onKeyDown={alApretarTecla}
         onFocus={() => { setAbierto(true); cargar() }}
         onChange={(evento) => { setTexto(evento.target.value); setAbierto(true); setActivo(-1) }} />
+
+      {onCerrar && (
+        <button type="button" className="buscador-cerrar" aria-label="Cerrar el buscador" onClick={onCerrar}>
+          <Icono nombre="cerrar" />
+        </button>
+      )}
 
       {mostrar && (
         <div className="buscador-resultados">

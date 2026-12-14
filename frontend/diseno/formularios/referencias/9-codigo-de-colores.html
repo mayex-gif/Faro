@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>D · Cada formulario con su cara</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Montserrat:wght@700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#086C80}a:hover{color:#143D48}
+button{font:inherit}
+input,textarea{font:inherit}
+</style>
+</head>
+<body>
+<div style="width: 1280px; height: 900px; box-sizing: border-box; background: #F4F7F8; font-family: Inter, system-ui, sans-serif; color: #233A44; padding: 40px 48px; display: flex; flex-direction: column; gap: 24px">
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+
+    <section style="background: #FFFFFF; border-radius: 18px; overflow: hidden; border: 1px solid #DCE5E8; display: flex; flex-direction: column">
+      <div style="background: #EA6A25; color: #172B36; padding: 20px 22px; display: flex; gap: 14px; align-items: center">
+        <span style="width: 48px; height: 48px; border-radius: 14px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; color: #C2500F"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"></path></svg></span>
+        <div><h2 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 20px">Nueva orden</h2><p style="margin: 2px 0 0; font-size: 13px">Pedir un trabajo</p></div>
+      </div>
+      <div style="padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; flex: 1">
+        <div style="display: flex; flex-direction: column; gap: 6px"><label style="font-size: 13px; font-weight: 600">Tipo de trabajo</label><div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; font-weight: 600"><span style="padding: 8px 12px; border-radius: 999px; border: 2px solid #EA6A25; background: #FFF1E8; color: #A44013">Poda</span><span style="padding: 8px 12px; border-radius: 999px; border: 1px solid #DCE5E8">Pasto</span><span style="padding: 8px 12px; border-radius: 999px; border: 1px solid #DCE5E8">Bacheo</span><span style="padding: 8px 12px; border-radius: 999px; border: 1px solid #DCE5E8">Alumbrado</span><span style="padding: 8px 12px; border-radius: 999px; border: 1px solid #DCE5E8">Más…</span></div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label style="font-size: 13px; font-weight: 600">Lugar</label><div style="height: 44px; border: 1px solid #81949D; border-radius: 10px; padding: 0 12px; display: flex; align-items: center; font-size: 15px">Plaza principal</div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label style="font-size: 13px; font-weight: 600">Prioridad</label><div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; font-size: 13px; font-weight: 600"><span style="height: 40px; border: 1px solid #DCE5E8; border-radius: 8px; display: flex; align-items: center; justify-content: center">Baja</span><span style="height: 40px; border: 1px solid #DCE5E8; border-radius: 8px; display: flex; align-items: center; justify-content: center">Media</span><span style="height: 40px; border: 2px solid #EA6A25; border-radius: 8px; display: flex; align-items: center; justify-content: center">Alta</span><span style="height: 40px; border: 1px solid #DCE5E8; border-radius: 8px; display: flex; align-items: center; justify-content: center">Urgente</span></div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label style="font-size: 13px; font-weight: 600">Qué hay que hacer</label><div style="min-height: 64px; border: 1px solid #81949D; border-radius: 10px; padding: 10px 12px; font-size: 14px">Podar ramas que tapan la luminaria.</div></div>
+      </div>
+      <div style="padding: 16px 22px; border-top: 1px solid #DCE5E8"><button type="button" style="width: 100%; height: 48px; border: none; border-radius: 10px; background: #EA6A25; color: #172B36; font-weight: 700">Crear la orden</button></div>
+    </section>
+
+    <section style="background: #FFFFFF; border-radius: 18px; overflow: hidden; border: 1px solid #DCE5E8; display: flex; flex-direction: column">
+      <div style="background: #1B9FB5; color: #0E2A33; padding: 20px 22px; display: flex; gap: 14px; align-items: center">
+        <span style="width: 48px; height: 48px; border-radius: 14px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; color: #086C80"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><path d="M12 7v5M9.5 9.5h5"></path></svg></span>
+        <div><h2 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 20px">Lugar nuevo</h2><p style="margin: 2px 0 0; font-size: 13px">Sumar algo al mapa</p></div>
+      </div>
+      <div style="padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; flex: 1">
+        <div style="display: flex; flex-direction: column; gap: 6px"><label style="font-size: 13px; font-weight: 600">¿Qué es?</label><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; font-size: 13px; font-weight: 600"><span style="height: 64px; border: 2px solid #1B9FB5; background: #EFF8FA; color: #086C80; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"></path></svg>Luminaria</span><span style="height: 64px; border: 1px solid #DCE5E8; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 21L10 3M17 21L14 3M12 6v2M12 11v2M12 16v2"></path></svg>Calle</span><span style="height: 64px; border: 1px solid #DCE5E8; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l6-3 6 3 4-2v13l-4 2-6-3-6 3z"></path></svg>Lugar</span></div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label style="font-size: 13px; font-weight: 600">Nombre</label><div style="height: 44px; border: 1px solid #81949D; border-radius: 10px; padding: 0 12px; display: flex; align-items: center; font-size: 15px">Luminaria 93 · Av. Córdoba</div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label style="font-size: 13px; font-weight: 600">¿Es nueva o vieja?</label><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 13px; font-weight: 600"><span style="height: 40px; border: 2px solid #1B9FB5; background: #EFF8FA; color: #086C80; border-radius: 8px; display: flex; align-items: center; justify-content: center">Nueva (LED)</span><span style="height: 40px; border: 1px solid #DCE5E8; border-radius: 8px; display: flex; align-items: center; justify-content: center">Vieja</span></div></div>
+        <div style="height: 92px; border-radius: 10px; background: #E6EEF0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; color: #086C80"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path></svg>Ubicación marcada en el mapa</div>
+      </div>
+      <div style="padding: 16px 22px; border-top: 1px solid #DCE5E8"><button type="button" style="width: 100%; height: 48px; border: none; border-radius: 10px; background: #1B9FB5; color: #0E2A33; font-weight: 700">Agregar al mapa</button></div>
+    </section>
+
+    <section style="background: #FFFFFF; border-radius: 18px; overflow: hidden; border: 1px solid #DCE5E8; display: flex; flex-direction: column">
+      <div style="background: #22633E; color: #FFFFFF; padding: 20px 22px; display: flex; gap: 14px; align-items: center">
+        <span style="width: 48px; height: 48px; border-radius: 14px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; color: #22633E"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg></span>
+        <div><h2 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 20px">Finalizar orden #128</h2><p style="margin: 2px 0 0; font-size: 13px; color: #D5EBDD">Poda · Plaza principal</p></div>
+      </div>
+      <div style="padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; flex: 1">
+        <label style="display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 2px solid #22633E; background: #EFF8F1; border-radius: 12px; font-size: 14px; font-weight: 600"><span style="width: 22px; height: 22px; border-radius: 6px; background: #22633E; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>El lugar quedó funcionando</label>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label style="font-size: 13px; font-weight: 600">¿Cuánto se gastó en total?</label><div style="height: 48px; border: 1px solid #81949D; border-radius: 10px; padding: 0 12px; display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 600"><span style="color: #566A73">$</span>42.000</div><span style="font-size: 12.5px; color: #22633E">Se declararon $45.000 · $3.000 menos</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label style="font-size: 13px; font-weight: 600">Comentario</label><div style="min-height: 52px; border: 1px solid #81949D; border-radius: 10px; padding: 10px 12px; font-size: 14px">Se podaron 3 ramas grandes.</div></div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><div data-picture-slot style="aspect-ratio: 1 / 1; border-radius: 10px; background: #DCE5E8; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #566A73">Foto</div><div data-picture-slot style="aspect-ratio: 1 / 1; border-radius: 10px; background: #DCE5E8; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #566A73">Foto</div><div style="aspect-ratio: 1 / 1; border-radius: 10px; border: 1px dashed #81949D; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #086C80">+ Foto</div></div>
+      </div>
+      <div style="padding: 16px 22px; border-top: 1px solid #DCE5E8"><button type="button" style="width: 100%; height: 48px; border: none; border-radius: 10px; background: #22633E; color: #FFFFFF; font-weight: 700">Finalizar la orden</button></div>
+    </section>
+  </div>
+
+  <div style="background: #FFFFFF; border: 1px solid #DCE5E8; border-radius: 14px; padding: 16px 22px; display: flex; align-items: center; gap: 22px; flex-wrap: wrap; font-size: 13.5px">
+    <b style="font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #566A73">El código de colores</b>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 16px; border-radius: 5px; background: #EA6A25"></span>Crear o editar trabajos</span>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 16px; border-radius: 5px; background: #1B9FB5"></span>Lugares del mapa</span>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 16px; border-radius: 5px; background: #22633E"></span>Cerrar bien un trabajo</span>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 16px; border-radius: 5px; background: #A52A27"></span>Cancelar o borrar</span>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 16px; border-radius: 5px; background: #143D48"></span>Usuarios y ajustes</span>
+  </div>
+</div>
+</body>
+</html>

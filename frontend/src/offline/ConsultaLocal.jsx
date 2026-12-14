@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import TarjetaTarea from '../components/TarjetaTarea'
 import AvisoCambiosPendientes from '../components/AvisoCambiosPendientes'
+import BotonTema from '../components/BotonTema'
 import Icono from '../components/Icono'
 import { useColaCambios, useCuandoSeEnvian } from '../hooks/useColaCambios'
 import { leerSesion, leerToken, limpiarSesion, tokenVigente } from '../utils/sesion'
@@ -118,6 +119,7 @@ function ConsultaLocal() {
           <div><span className="marca-nombre">FARO</span><span className="marca-lugar">Estación General Paz</span></div>
         </div>
         <nav className="consulta-acciones" aria-label="Consulta local">
+          <BotonTema />
           <a className="nav-enlace" href="/">Volver a FARO</a>
           <button type="button" className="nav-enlace" onClick={salir}>Cerrar sesión</button>
         </nav>

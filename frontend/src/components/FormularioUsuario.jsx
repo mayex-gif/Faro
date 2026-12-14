@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react'
 import { crearUsuario, modificarUsuario } from '../api/usuarios'
+import ElegirOpcion from './ElegirOpcion'
+import EncabezadoFormulario from './EncabezadoFormulario'
 import Icono from './Icono'
 import {
   CLAVE_MINIMA, FORMULARIO_VACIO, ROLES, esCapataz, formularioDesde, nombreCompleto, pedidoDesde, validarFormulario,
 } from '../utils/usuarios'
+import '../estilos-formularios.css'
+
+// ROLES viene como { valor, nombre } y ElegirOpcion espera { valor, etiqueta }.
+const OPCIONES_ROL = ROLES.map(({ valor, nombre }) => ({ valor, etiqueta: nombre }))
 
 // Alta y edición de una persona del personal. En el alta se escribe la clave inicial; al editar, la clave no se toca
 // (se restablece aparte, desde la tabla). Las reglas están en utils/usuarios.js y el backend las vuelve a validar.
@@ -16,7 +22,7 @@ function FormularioUsuario({ usuarioEditando, cuadrillas, esMiCuenta, onGuardado
   const [mostrarClave, setMostrarClave] = useState(false)
 
   useEffect(() => {
-    if (editando) document.getElementById('usuario-nombre').focus({ preventScroll: true })
+    if (editando) document.getElementById('usuario-nombre')?.focus({ preventScroll: true })
   }, [editando])
 
   function cambiar(evento) {
@@ -62,16 +68,14 @@ function FormularioUsuario({ usuarioEditando, cuadrillas, esMiCuenta, onGuardado
   return (
     <form id="formulario-usuario" className={editando ? 'panel formulario formulario-editando' : 'panel formulario'}
       onSubmit={enviar} aria-labelledby="titulo-formulario-usuario" aria-busy={guardando} noValidate>
-      <div className="panel-encabezado">
-        <div className="titulo-con-icono">
-          <span className="icono-panel"><Icono nombre={editando ? 'editar' : 'agregar'} /></span>
-          <div>
-            <h2 id="titulo-formulario-usuario">{editando ? 'Editar persona' : 'Dar de alta a una persona'}</h2>
-            <p>{editando ? `Estás modificando: ${nombreCompleto(usuarioEditando)}` : 'Creá la cuenta con la que va a entrar a FARO.'}</p>
-          </div>
-        </div>
-        {editando && <span className="etiqueta-edicion">En edición</span>}
-      </div>
+      <EncabezadoFormulario
+        tipo="ajustes"
+        icono="usuario"
+        titulo={editando ? 'Editar persona' : 'Dar de alta a una persona'}
+        ayuda={editando ? `Estás modificando: ${nombreCompleto(usuarioEditando)}` : 'Creá la cuenta con la que va a entrar a FARO.'}
+        etiqueta={editando ? 'En edición' : undefined}
+        idTitulo="titulo-formulario-usuario"
+      />
 
       <fieldset className="formulario-cuerpo" disabled={guardando}>
         <legend className="solo-lectores">Datos de la persona</legend>
@@ -95,13 +99,10 @@ function FormularioUsuario({ usuarioEditando, cuadrillas, esMiCuenta, onGuardado
             <ErrorCampo campo="email" mensaje={errores.email} />
             {!errores.email && <p className="ayuda-campo">Es el usuario con el que entra a FARO.</p>}
           </div>
-          <div className="campo">
-            <label htmlFor="usuario-rol">Rol <span aria-hidden="true">*</span></label>
-            <select id="usuario-rol" name="rol" value={datos.rol} onChange={cambiar} required {...marcaError('rol')}>
-              <option value="">Elegí un rol</option>
-              {ROLES.map((rol) => <option key={rol.valor} value={rol.valor}>{rol.nombre}</option>)}
-            </select>
-            <ErrorCampo campo="rol" mensaje={errores.rol} />
+          {/* El error lo dibuja ElegirOpcion (id "error-rol"): un solo mensaje y el aria-describedby apunta a un id real. */}
+          <div className="campo campo-ancho">
+            <ElegirOpcion nombre="rol" leyenda="Rol" variante="pastillas" obligatorio opciones={OPCIONES_ROL}
+              valor={datos.rol} onCambiar={cambiar} error={errores.rol} />
           </div>
           {esCapataz(datos.rol) && (
             <div className="campo">
@@ -146,7 +147,7 @@ function FormularioUsuario({ usuarioEditando, cuadrillas, esMiCuenta, onGuardado
               Cancelar edición
             </button>
           )}
-          <button type="submit" className="boton boton-primario" disabled={guardando}>
+          <button type="submit" className="boton-formulario boton-formulario--ajustes" disabled={guardando}>
             <Icono nombre="guardar" />
             {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Dar de alta'}
           </button>

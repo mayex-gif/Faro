@@ -11,6 +11,7 @@ import com.faro.backend.models.OrigenOrden;
 import com.faro.backend.models.PrioridadOrden;
 import com.faro.backend.models.TipoTrabajo;
 import com.faro.backend.models.Usuario;
+import com.faro.backend.services.GastoDiarioService;
 import com.faro.backend.services.SincronizacionService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -29,6 +30,7 @@ import static com.faro.backend.config.security.UsuariosDePrueba.capataz;
 import static com.faro.backend.config.security.UsuariosDePrueba.encargado;
 import static com.faro.backend.config.security.UsuariosDePrueba.mesaDeEntradas;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -72,6 +74,9 @@ class SincronizacionControllerTest {
 
     @MockitoBean
     private SincronizacionService service;
+
+    @MockitoBean
+    private GastoDiarioService gastoDiarioService; // lo usa la ventanilla de gastos extra
 
     private static OrdenTrabajoDTO orden(Long id, String estado) {
         return new OrdenTrabajoDTO(id, "Podar el fresno", TipoTrabajo.PODA, OrigenOrden.RECLAMO_VECINAL,
@@ -213,5 +218,93 @@ class SincronizacionControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores.orden").value("Faltan los datos de la orden"));
         verifyNoInteractions(service);
+    }
+
+    @Test
+    void unCambioSinSenalTraeLosDatosDelPopUpDeFinalizar() throws Exception {
+        when(service.cambiarEstado(eq(UUID.fromString(COMANDA)), any(), any(Usuario.class))).thenReturn(orden(7L, "Finalizada"));
+
+        mockMvc.perform(put(URL_ESTADO).with(user(capataz(1L))).contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"ordenId\": 7, \"estadoId\": 4, \"estadoAnteriorId\": 3, "
+                                + "\"lugarFunciona\": false, \"gastoReal\": 1500 }"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<CambioEstadoSinSenalDTO> pedido = ArgumentCaptor.forClass(CambioEstadoSinSenalDTO.class);
+        verify(service).cambiarEstado(eq(UUID.fromString(COMANDA)), pedido.capture(), any(Usuario.class));
+        assertEquals(Boolean.FALSE, pedido.getValue().lugarFunciona());
+        assertEquals(new java.math.BigDecimal("1500"), pedido.getValue().gastoReal());
+    }
+
+    @Test
+    void unaComandaDelPopUpViejoSigueTrayendoElGastoAdicional() throws Exception {
+        // Quedó en el cuaderno de un celular con el pop-up de #74
+        when(service.cambiarEstado(eq(UUID.fromString(COMANDA)), any(), any(Usuario.class))).thenReturn(orden(7L, "Finalizada"));
+
+        mockMvc.perform(put(URL_ESTADO).with(user(capataz(1L))).contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"ordenId\": 7, \"estadoId\": 4, \"gastoAdicional\": 1500 }"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<CambioEstadoSinSenalDTO> pedido = ArgumentCaptor.forClass(CambioEstadoSinSenalDTO.class);
+        verify(service).cambiarEstado(eq(UUID.fromString(COMANDA)), pedido.capture(), any(Usuario.class));
+        assertNull(pedido.getValue().gastoReal());
+        assertEquals(new java.math.BigDecimal("1500"), pedido.getValue().gastoAdicional());
+    }
+
+    @Test
+    void unCambioSinSenalConGastoNegativoResponde400() throws Exception {
+        mockMvc.perform(put(URL_ESTADO).with(user(capataz(1L))).contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"ordenId\": 7, \"estadoId\": 4, \"gastoReal\": -5 }"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.gastoReal").value("El gasto total no puede ser negativo"));
+
+        verifyNoInteractions(service);
+    }
+
+    // ===================== Gastos extra sin señal =====================
+
+    private static final String URL_GASTO = "/api/sincronizacion/gastos-extra/" + COMANDA;
+    private static final String JSON_GASTO = """
+            { "hechoEn": "2026-12-10T15:00:00-03:00", "concepto": "Nafta del camión", "monto": 1500.50 }
+            """;
+
+    private static com.faro.backend.services.DiaDeGasto.ExtraDelDia extraGuardado() {
+        com.faro.backend.models.GastoExtra g = new com.faro.backend.models.GastoExtra();
+        g.setId(9L);
+        g.setConcepto("Nafta del camión");
+        g.setMonto(new java.math.BigDecimal("1500.50"));
+        return new com.faro.backend.services.DiaDeGasto.ExtraDelDia(g, false);
+    }
+
+    @Test
+    void elCapatazYElEncargadoMandanUnGastoExtraHechoSinSenal() throws Exception {
+        when(gastoDiarioService.crearExtraSinSenal(eq(UUID.fromString(COMANDA)), any(), any(Usuario.class))).thenReturn(extraGuardado());
+
+        mockMvc.perform(put(URL_GASTO).with(user(capataz(1L))).contentType(MediaType.APPLICATION_JSON).content(JSON_GASTO))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.concepto").value("Nafta del camión"));
+        mockMvc.perform(put(URL_GASTO).with(user(encargado())).contentType(MediaType.APPLICATION_JSON).content(JSON_GASTO))
+                .andExpect(status().isOk());
+
+        verify(gastoDiarioService, times(2)).crearExtraSinSenal(eq(UUID.fromString(COMANDA)), any(), any(Usuario.class));
+    }
+
+    @Test
+    void laMesaNoPuedeMandarUnGastoExtraSinSenal() throws Exception {
+        mockMvc.perform(put(URL_GASTO).with(user(mesaDeEntradas())).contentType(MediaType.APPLICATION_JSON).content(JSON_GASTO))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(gastoDiarioService);
+    }
+
+    @Test
+    void unGastoExtraSinSenalSinTokenEs401() throws Exception {
+        mockMvc.perform(put(URL_GASTO).contentType(MediaType.APPLICATION_JSON).content(JSON_GASTO))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void unGastoExtraSinSenalConMontoEnCeroEs400() throws Exception {
+        mockMvc.perform(put(URL_GASTO).with(user(capataz(1L))).contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"concepto\": \"Nafta\", \"monto\": 0 }"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(gastoDiarioService);
     }
 }

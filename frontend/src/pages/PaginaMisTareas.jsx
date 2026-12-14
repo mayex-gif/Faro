@@ -2,17 +2,28 @@ import { useEffect, useRef, useState } from 'react'
 import { cambiarEstadoOrden, listarOrdenes } from '../api/ordenesTrabajo'
 import { listarEstados } from '../api/estadosOrden'
 import { listarCuadrillas } from '../api/cuadrillas'
+import { listarPuntos } from '../api/infraestructura'
+import { enviarCierre } from '../api/cierreOrden'
 import TarjetaTarea from '../components/TarjetaTarea'
+import PopUpFinalizar from '../components/PopUpFinalizar'
+import PopUpCancelar from '../components/PopUpCancelar'
 import AvisoCambiosPendientes from '../components/AvisoCambiosPendientes'
 import Icono from '../components/Icono'
-import { cerradasSinEnviar, tareasDeCuadrilla } from '../utils/tareas'
+import MenuDesplegable from '../components/MenuDesplegable'
+import useEsCelular from '../hooks/useEsCelular'
+import { accionPedida, cerradasSinEnviar, resumenMisTareas, tareasDeCuadrilla } from '../utils/tareas'
 import { useSesion } from '../context/useSesion'
 import { tieneRol } from '../utils/permisos'
 import { leerToken } from '../utils/sesion'
 import { borrarCopia, guardarCopia, leerCopia } from '../offline/almacen'
 import { crearCopia, fechaDeCopia } from '../offline/datosLocal'
 import { guardarOperacion } from '../offline/cola'
-import { REINTENTAR, aplicarPendientes, clasificarError, crearCambioEstado } from '../offline/datosCola'
+import { leerCarga, recordarCarga } from '../offline/ultimaCarga'
+import { REINTENTAR, aplicarPendientes, clasificarError, crearCambioEstado, crearComentario } from '../offline/datosCola'
+import {
+  CANCELAR, FINALIZAR, lugaresDespuesDelCierre, mensajeDeCierre, mensajeDeErrorCierre, otrasAbiertasDelLugar, popUpDelCambio,
+  resumenLugares,
+} from '../utils/cierreOrden'
 import { useColaCambios, useCuandoSeEnvian } from '../hooks/useColaCambios'
 import '../estilos-mis-tareas.css'
 import '../offline/estilos-local.css'
@@ -28,9 +39,8 @@ function leerCuadrillaGuardada() {
   }
 }
 
-// Lo último que se cargó con señal, por persona. Vive mientras FARO esté abierto (no se guarda en el celular):
-// si se corta la señal y se toca "Actualizar", o se va al mapa y se vuelve, se siguen viendo las tareas en vez de un error.
-const ultimaCarga = new Map()
+// Lo último que se cargó con señal (offline/ultimaCarga.js): si se corta la señal y se toca "Actualizar",
+// se va al mapa y se vuelve, o se recarga FARO sin señal, se siguen viendo las tareas en vez de un error.
 
 function horaDe(fecha) {
   return fecha ? new Date(fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : ''
@@ -45,12 +55,14 @@ function guardarCuadrilla(id) {
   }
 }
 
-function PaginaMisTareas({ onNavegar }) {
+// params.ordenId: la tarea a la que se llega desde el mapa (se la lleva a la vista y se enfoca su título).
+// params.accion: id del estado pedido; solo se hace si es la acción principal de esa tarea, igual que su botón.
+function PaginaMisTareas({ params, onNavegar }) {
   const { usuario } = useSesion()
   const esCapataz = tieneRol(usuario, 'CAPATAZ_CUADRILLA')
   // Fijo mientras la pantalla está abierta (App la vuelve a armar si entra otra persona)
   const idUsuario = useRef(usuario.id)
-  const recordada = ultimaCarga.get(usuario.id)
+  const recordada = leerCarga(usuario.id)
   const [ordenes, setOrdenes] = useState(() => recordada?.ordenes ?? [])
   const [estados, setEstados] = useState(() => recordada?.estados ?? [])
   const [cargadasA, setCargadasA] = useState(() => recordada?.hora ?? null)
@@ -59,6 +71,12 @@ function PaginaMisTareas({ onNavegar }) {
   // true si el último intento de traer las tareas falló por falta de señal (se muestran las que ya estaban)
   const [sinSenal, setSinSenal] = useState(false)
   const [cuadrillas, setCuadrillas] = useState(() => recordada?.cuadrillas ?? [])
+  // Cómo está cada lugar (Funciona / Fuera de servicio): lo necesita la casilla del pop-up de "Finalizar".
+  // Se guarda solo lo justo (utils/cierreOrden.js → resumenLugares) para que entre en el celular.
+  const [lugares, setLugares] = useState(() => recordada?.lugares ?? [])
+  const [cierre, setCierre] = useState(null) // { orden, estado }: el pop-up de "Finalizar" o "Cancelar" abierto
+  const [enviandoCierre, setEnviandoCierre] = useState(false)
+  const [errorCierre, setErrorCierre] = useState('')
   const [cargandoCuadrillas, setCargandoCuadrillas] = useState(() => !recordada?.cuadrillas)
   const [errorCuadrillas, setErrorCuadrillas] = useState(null)
   const [cuadrillaElegida, setCuadrillaId] = useState(leerCuadrillaGuardada)
@@ -70,10 +88,16 @@ function PaginaMisTareas({ onNavegar }) {
   const [copiaLocal, setCopiaLocal] = useState(null)
   const [guardandoCopia, setGuardandoCopia] = useState(false)
   const [avisoCopia, setAvisoCopia] = useState('')
+  const [verAyudaCopia, setVerAyudaCopia] = useState(false) // celular: el párrafo "¿Para qué sirve?" de la copia
+  const esCelular = useEsCelular()
   // El cuaderno: los cambios hechos sin señal que todavía no llegaron (o que hay que revisar)
   const { cola, pendientes, conflictos } = useColaCambios(usuario)
 
   function cargarOrdenes() {
+    // Los lugares no son imprescindibles: sin ellos, el pop-up de "Finalizar" no muestra la casilla del lugar
+    listarPuntos()
+      .then((datos) => setLugares(resumenLugares(datos)))
+      .catch((e) => { if (clasificarError(e) !== REINTENTAR) console.error(e) }) // sin señal: se usan los recordados
     // Sin los estados no se sabe qué se puede hacer con cada tarea: si falla uno de los dos pedidos, es un error de carga.
     return Promise.all([listarOrdenes(), listarEstados()])
       .then(([datosOrdenes, datosEstados]) => {
@@ -85,7 +109,7 @@ function PaginaMisTareas({ onNavegar }) {
       })
       .catch((e) => {
         // Sin señal, pero con tareas ya cargadas: se siguen mostrando (con un aviso) en vez de borrar la lista
-        if (clasificarError(e) === REINTENTAR && ultimaCarga.get(idUsuario.current)?.ordenes) {
+        if (clasificarError(e) === REINTENTAR && leerCarga(idUsuario.current)?.ordenes) {
           setSinSenal(true)
           return
         }
@@ -102,7 +126,7 @@ function PaginaMisTareas({ onNavegar }) {
         setErrorCuadrillas(null)
       })
       .catch((e) => {
-        if (clasificarError(e) === REINTENTAR && ultimaCarga.get(idUsuario.current)?.cuadrillas) return // se usan las que ya estaban
+        if (clasificarError(e) === REINTENTAR && leerCarga(idUsuario.current)?.cuadrillas) return // se usan las que ya estaban
         console.error(e)
         setErrorCuadrillas('No pudimos cargar las cuadrillas. Revisá la conexión e intentá nuevamente.')
       })
@@ -130,8 +154,8 @@ function PaginaMisTareas({ onNavegar }) {
   // Se recuerda lo cargado (también después de iniciar o finalizar con señal) para usarlo si se corta la señal
   useEffect(() => {
     if (cargando || cargandoCuadrillas || error || errorCuadrillas) return
-    ultimaCarga.set(usuario.id, { ordenes, estados, cuadrillas, hora: cargadasA })
-  }, [usuario.id, ordenes, estados, cuadrillas, cargadasA, cargando, cargandoCuadrillas, error, errorCuadrillas])
+    recordarCarga(usuario.id, { ordenes, estados, cuadrillas, lugares, hora: cargadasA })
+  }, [usuario.id, ordenes, estados, cuadrillas, lugares, cargadasA, cargando, cargandoCuadrillas, error, errorCuadrillas])
 
   // Cuando un cambio del cuaderno llega al servidor (o queda para revisar), se trae cómo quedaron las tareas
   // y se avisa cuántos llegaron bien (los que quedaron para revisar los muestra el cartel).
@@ -164,6 +188,22 @@ function PaginaMisTareas({ onNavegar }) {
   const cerradas = cuadrillaActual ? cerradasSinEnviar(ordenesVistas, estados, cuadrillaActual.id) : []
   // Mientras el backend no informe a qué cuadrilla pertenece cada OT (CONTRATO_CUADRILLAS.md), no se puede saber cuáles son "mis" tareas.
   const faltaDatoDeCuadrilla = ordenes.length > 0 && !ordenes.some((orden) => 'cuadrillaId' in orden)
+
+  // Mismas condiciones que siempre para poder guardar la copia
+  const noPuedeGuardarCopia = guardandoCopia || cargando || cargandoCuadrillas || Boolean(error) || Boolean(errorCuadrillas) || !cuadrillaActual || faltaDatoDeCuadrilla
+  const verEnMapa = (lugarId) => onNavegar('mapa', { lugarId, vez: Date.now() })
+
+  // Celular: el menú "⋮" de la copia sin señal (Ver y Borrar solo si hay copia; Borrar no mientras se procesa)
+  const opcionesCopia = [
+    ...(copiaLocal ? [{ clave: 'ver', titulo: 'Ver copia guardada', icono: 'historial' }] : []),
+    ...(copiaLocal && !guardandoCopia ? [{ clave: 'borrar', titulo: 'Borrar copia guardada', icono: 'borrar' }] : []),
+    { clave: 'ayuda', titulo: '¿Para qué sirve?', icono: 'atencion' },
+  ]
+  function elegirOpcionCopia(clave) {
+    if (clave === 'ver') window.location.assign('/sin-conexion.html')
+    else if (clave === 'borrar') eliminarConsulta()
+    else setVerAyudaCopia((anterior) => !anterior)
+  }
 
   async function guardarConsulta() {
     const token = leerToken()
@@ -204,14 +244,15 @@ function PaginaMisTareas({ onNavegar }) {
       setErrorAccion('Esta tarea no pertenece a tu cuadrilla.')
       return
     }
-    // Finalizada y Cancelada no tienen vuelta atrás: pedimos confirmación
-    if (estadoNuevo.cierre) {
-      const confirmado = window.confirm(
-        `¿Pasar la OT #${orden.id} a "${estadoNuevo.nombre}"? Después ya no se va a poder modificar.`)
-      if (!confirmado) return
-    }
     setMensaje('')
     setErrorAccion('')
+    // Finalizar y Cancelar no tienen vuelta atrás: abren su pop-up (lo manda confirmarCierre).
+    // Finalizar: lugar funcionando, gasto, comentario y fotos. Cancelar: motivo opcional.
+    if (popUpDelCambio(estadoNuevo)) {
+      setErrorCierre('')
+      setCierre({ orden, estado: estadoNuevo })
+      return
+    }
     if (esCapataz && navigator.onLine === false) {
       guardarSinSenal(orden, estadoNuevo)
       return
@@ -234,14 +275,104 @@ function PaginaMisTareas({ onNavegar }) {
       .finally(() => setIdGuardando(null))
   }
 
+  // Sin señal (solo el capataz): el comentario y el cambio de estado van al cuaderno del celular, en ese orden
+  // (el comentario un milisegundo antes: el cartero manda primero lo más viejo). El comentario usa el MISMO número
+  // de comanda que en el pop-up: si con señal ya había llegado, el servidor no lo repite.
+  // Al finalizar, el cambio lleva la casilla "El lugar quedó funcionando" y el gasto total (datos.cambio).
+  // Al cancelar, el comentario es el motivo.
+  async function guardarCierreSinSenal(orden, estado, { cambio, comentario, numeroComentario }) {
+    const ahora = new Date()
+    const finaliza = popUpDelCambio(estado) === FINALIZAR
+    try {
+      if (comentario) await guardarOperacion(crearComentario(usuario, orden, comentario, { ahora, numero: numeroComentario }))
+      await guardarOperacion(crearCambioEstado(usuario, orden, estado, { ahora: new Date(ahora.getTime() + 1), datosCierre: cambio }))
+      // Para el próximo pop-up en este celular, el lugar ya figura como quedó (al cancelar no cambia)
+      if (finaliza) setLugares((anteriores) => lugaresDespuesDelCierre(anteriores, orden.lugarId, cambio))
+      const conQue = !comentario ? '' : finaliza ? ', con su comentario' : ', con el motivo'
+      setMensaje(`No hay señal: la OT #${orden.id} quedó en "${estado.nombre}" en este celular`
+        + `${conQue}. Se envía sola cuando vuelva la señal.`)
+      setCierre(null)
+    } catch {
+      setErrorCierre('No hay señal y este navegador no permite guardar el cambio. Intentá de nuevo cuando tengas conexión.')
+    }
+  }
+
+  // "Finalizar la OT" o "Cancelar la OT" en el pop-up: primero el comentario o el motivo (si hay), después el cambio
+  // de estado (api/cierreOrden.js). Si algo falla, el pop-up queda abierto con lo escrito y el motivo, para reintentar.
+  async function confirmarCierre(datos) {
+    const { orden, estado } = cierre
+    const finaliza = popUpDelCambio(estado) === FINALIZAR
+    setEnviandoCierre(true)
+    setErrorCierre('')
+    setIdGuardando(orden.id)
+    try {
+      if (esCapataz && navigator.onLine === false) {
+        await guardarCierreSinSenal(orden, estado, datos)
+        return
+      }
+      const { orden: actualizada } = await enviarCierre(orden.id, datos)
+      // reemplazamos solo esa OT: quedó cerrada, así que deja de figurar entre las tareas
+      setOrdenes((anteriores) => anteriores.map((o) => (o.id === actualizada.id ? actualizada : o)))
+      // Al finalizar, el lugar puede volver a "Funciona"; al cancelar queda como estaba
+      if (finaliza) setLugares((anteriores) => lugaresDespuesDelCierre(anteriores, actualizada.lugarId, datos.cambio))
+      setMensaje(mensajeDeCierre(actualizada, datos.comentario))
+      setCierre(null)
+    } catch (e) {
+      // Se cortó la señal en el camino (o el servidor falló): no se pierde, va al cuaderno
+      if (esCapataz && clasificarError(e) === REINTENTAR) {
+        await guardarCierreSinSenal(orden, estado, datos)
+        return
+      }
+      console.error(e)
+      setErrorCierre(mensajeDeErrorCierre(e, { cancelar: !finaliza }))
+    } finally {
+      setEnviandoCierre(false)
+      setIdGuardando(null)
+    }
+  }
+
+  // Llegada desde el mapa del capataz: cuando ya están las tareas, se lleva la pedida a la vista y, si se pidió una acción,
+  // se hace con la misma función que el botón de la tarjeta (Finalizar abre su pop-up; Iniciar anota o envía como siempre).
+  // Sin lista de dependencias a propósito: corre después de cada render y la guarda lo deja pasar una sola vez
+  // (también con el doble efecto de StrictMode).
+  const pedidoAtendido = useRef(false)
+  useEffect(() => {
+    if (pedidoAtendido.current || params?.ordenId == null || cargando || estados.length === 0) return
+    const orden = tareas.find((tarea) => String(tarea.id) === String(params.ordenId))
+    if (!orden) return
+    pedidoAtendido.current = true
+    const titulo = document.getElementById(`tarea-${orden.id}`)
+    titulo?.scrollIntoView?.({ block: 'start' })
+    titulo?.focus({ preventScroll: true })
+    const estado = accionPedida(orden, estados, params.accion)
+    // Un instante después de pintar (no dentro del efecto): así el pop-up o el aviso no compiten con el scroll y el foco
+    if (estado) window.setTimeout(() => accion(orden, estado), 0)
+  })
+
   return (
     <>
-      <div className="encabezado-pagina">
-        <p className="sobre-titulo">TRABAJO EN TERRITORIO</p>
-        <h1>Mis tareas</h1>
-        <p>{esCapataz ? 'Consultá los trabajos de tu cuadrilla y registrá su inicio y finalización.'
-          : 'Elegí una cuadrilla para supervisar sus trabajos asignados.'}</p>
-      </div>
+      {esCelular ? (
+        // Celular: título, resumen en una línea y ⟳ (reemplaza al botón "Actualizar tareas")
+        <div className="encabezado-pagina encabezado-mis-tareas">
+          <div>
+            <h1>Mis tareas</h1>
+            <p className="resumen-mis-tareas">
+              {resumenMisTareas({ cuadrilla: cuadrillaActual?.nombre, cantidad: tareas.length, hora: horaDe(cargadasA) || undefined })}
+            </p>
+          </div>
+          <button type="button" className="boton-actualizar-icono" aria-label="Actualizar tareas"
+            onClick={actualizar} disabled={cargando}>
+            <Icono nombre="actualizar" />
+          </button>
+        </div>
+      ) : (
+        <div className="encabezado-pagina">
+          <p className="sobre-titulo">TRABAJO EN TERRITORIO</p>
+          <h1>Mis tareas</h1>
+          <p>{esCapataz ? 'Consultá los trabajos de tu cuadrilla y registrá su inicio y finalización.'
+            : 'Elegí una cuadrilla para supervisar sus trabajos asignados.'}</p>
+        </div>
+      )}
 
       <div className="notificaciones" aria-live="polite" aria-atomic="true">
         {mensaje && <p className="mensaje mensaje-exito"><Icono nombre="guardar" />{mensaje}</p>}
@@ -250,13 +381,31 @@ function PaginaMisTareas({ onNavegar }) {
 
       {esCapataz && <AvisoCambiosPendientes cola={cola} />}
 
-      {esCapataz && <section className="panel copia-local" aria-labelledby="titulo-consulta-local" aria-busy={guardandoCopia}>
+      {esCapataz && esCelular && (
+        <section className="copia-local-celular" aria-label="Consulta sin conexión" aria-busy={guardandoCopia}>
+          <div className="copia-renglon">
+            <Icono nombre="descargar" />
+            <span className="copia-estado">
+              {copiaLocal ? <>Copia sin señal: <time dateTime={copiaLocal.fechaGuardado}>{fechaDeCopia(copiaLocal.fechaGuardado)}</time></> : 'Sin copia guardada'}
+            </span>
+            <button type="button" className="boton boton-secundario boton-copia" onClick={guardarConsulta} disabled={noPuedeGuardarCopia}>
+              {guardandoCopia ? 'Procesando copia…' : copiaLocal ? 'Actualizar copia local' : 'Guardar copia local'}
+            </button>
+            <MenuDesplegable etiqueta="Más opciones de la copia sin señal" claseBoton="boton-menu-icono"
+              contenidoBoton={<Icono nombre="puntos" />} opciones={opcionesCopia} onElegir={elegirOpcionCopia} />
+          </div>
+          {verAyudaCopia && <p className="copia-ayuda">Guardá una copia de tus tareas antes de salir, para poder consultarlas aunque abras FARO sin señal. Si la señal se corta mientras trabajás, lo que inicies o finalices queda guardado en este celular y se envía solo.</p>}
+          {avisoCopia && <p className="mensaje mensaje-informacion" role="status">{avisoCopia}</p>}
+        </section>
+      )}
+
+      {esCapataz && !esCelular && <section className="panel copia-local" aria-labelledby="titulo-consulta-local" aria-busy={guardandoCopia}>
         <h2 id="titulo-consulta-local">Consulta sin conexión</h2>
         <p>Guardá una copia de tus tareas antes de salir, para poder consultarlas aunque abras FARO sin señal. Si la señal se corta mientras trabajás, lo que inicies o finalices queda guardado en este celular y se envía solo.</p>
         {copiaLocal && <p>Última copia: <time dateTime={copiaLocal.fechaGuardado}>{fechaDeCopia(copiaLocal.fechaGuardado)}</time>.</p>}
         <div className="acciones">
           <button type="button" className="boton boton-secundario" onClick={guardarConsulta}
-            disabled={guardandoCopia || cargando || cargandoCuadrillas || Boolean(error) || Boolean(errorCuadrillas) || !cuadrillaActual || faltaDatoDeCuadrilla}>
+            disabled={noPuedeGuardarCopia}>
             {guardandoCopia ? 'Procesando copia…' : copiaLocal ? 'Actualizar copia local' : 'Guardar copia local'}
           </button>
           {copiaLocal && <>
@@ -267,7 +416,24 @@ function PaginaMisTareas({ onNavegar }) {
         {avisoCopia && <p className="mensaje mensaje-informacion" role="status">{avisoCopia}</p>}
       </section>}
 
-      <section className="panel listado panel-cuadrillas" aria-labelledby="titulo-mi-cuadrilla" aria-busy={cargandoCuadrillas}>
+      {/* Celular, capataz: su cuadrilla ya está en el resumen; solo quedan los avisos del panel */}
+      {esCelular && esCapataz && (errorCuadrillas || (!cargandoCuadrillas && !errorCuadrillas && !cuadrillaActual)) && (
+        <div className="avisos-cuadrilla">
+          {errorCuadrillas && (
+            <div className="mensaje mensaje-error" role="alert">
+              <div><strong>No se pudo completar la operación</strong><p>{errorCuadrillas}</p></div>
+              <button type="button" className="boton boton-secundario" onClick={actualizar}>
+                Volver a cargar
+              </button>
+            </div>
+          )}
+          {!cargandoCuadrillas && !errorCuadrillas && !cuadrillaActual && (
+            <p className="mensaje mensaje-informacion">Consultá al encargado para que revise la cuadrilla de tu cuenta.</p>
+          )}
+        </div>
+      )}
+
+      {!(esCelular && esCapataz) && <section className="panel listado panel-cuadrillas" aria-labelledby="titulo-mi-cuadrilla" aria-busy={cargandoCuadrillas}>
         <div className="panel-encabezado">
           <div>
             <h2 id="titulo-mi-cuadrilla">Tu cuadrilla</h2>
@@ -300,11 +466,11 @@ function PaginaMisTareas({ onNavegar }) {
               ))}
             </select>
           </div>}
-          <button type="button" className="boton boton-secundario" onClick={actualizar} disabled={cargando}>
+          {!esCelular && <button type="button" className="boton boton-secundario" onClick={actualizar} disabled={cargando}>
             Actualizar tareas
-          </button>
+          </button>}
         </div>
-      </section>
+      </section>}
 
       <section className="panel listado" aria-labelledby="titulo-mis-tareas" aria-busy={cargando}>
         <div className="panel-encabezado">
@@ -367,16 +533,31 @@ function PaginaMisTareas({ onNavegar }) {
                   ocupada={orden.id === idGuardando}
                   bloqueada={idGuardando != null && orden.id !== idGuardando}
                   onAccion={accion}
-                  onVerFicha={(lugarId) => onNavegar('ficha', { lugarId })} />
+                  onVerFicha={(lugarId) => onNavegar('ficha', { lugarId })}
+                  onVerEnMapa={verEnMapa} />
               ))}
               {cerradas.map((orden) => (
                 <TarjetaTarea key={orden.id} orden={orden} soloLectura
-                  onVerFicha={(lugarId) => onNavegar('ficha', { lugarId })} />
+                  onVerFicha={(lugarId) => onNavegar('ficha', { lugarId })}
+                  onVerEnMapa={verEnMapa} />
               ))}
             </ul>
           )
         )}
       </section>
+
+      {cierre && popUpDelCambio(cierre.estado) === CANCELAR && (
+        <PopUpCancelar key={cierre.orden.id} orden={cierre.orden} estado={cierre.estado}
+          enviando={enviandoCierre} error={errorCierre}
+          onConfirmar={confirmarCierre} onCerrar={() => setCierre(null)} />
+      )}
+      {cierre && popUpDelCambio(cierre.estado) === FINALIZAR && (
+        <PopUpFinalizar key={cierre.orden.id} orden={cierre.orden} estado={cierre.estado}
+          lugar={lugares.find((lugar) => String(lugar.id) === String(cierre.orden.lugarId)) ?? null}
+          otrasAbiertas={otrasAbiertasDelLugar(cierre.orden, ordenesVistas, estados)}
+          enviando={enviandoCierre} error={errorCierre}
+          onConfirmar={confirmarCierre} onCerrar={() => setCierre(null)} />
+      )}
     </>
   )
 }

@@ -5,7 +5,8 @@
 
 /* Barra superior */
 .barra-superior { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; min-height: 64px; padding: 10px 24px; background: var(--lateral); color: var(--blanco); }
-.marca { display: flex; align-items: center; gap: 10px; }
+.marca { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.marca:focus-visible { outline: 2px solid var(--marca-celeste); outline-offset: 4px; border-radius: 6px; }
 .marca-logo { display: block; width: 40px; height: 40px; border-radius: 50%; background: var(--blanco); }
 .marca-nombre { display: block; color: var(--marca-naranja); font-size: 1.25rem; font-weight: 750; letter-spacing: 1px; line-height: 1.1; }
 .marca-lugar { display: block; color: var(--marca-celeste); font-size: 0.75rem; line-height: 1.3; }
@@ -25,12 +26,13 @@
 
 /* Listas desplegables de "+ Nuevo" y "Más" */
 .menu-desplegable { position: relative; }
-.menu-opciones { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; min-width: 230px; margin: 0; padding: 6px; list-style: none; background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: 0 8px 24px rgb(20 61 72 / 18%); }
+.menu-opciones { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; min-width: 230px; margin: 0; padding: 6px; list-style: none; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: 0 8px 24px rgb(20 61 72 / 18%); }
 .menu-hacia-arriba .menu-opciones { top: auto; bottom: calc(100% + 6px); }
 .menu-opcion { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); font-size: 0.9375rem; text-align: left; white-space: nowrap; }
 .menu-opcion .icono { color: var(--enlace); }
-.menu-opcion:hover { background: #EEF2F3; }
-.menu-opcion[aria-current="page"] { background: #EAF6F9; font-weight: 650; box-shadow: inset 3px 0 0 var(--marca-cian); }
+.menu-opcion:hover { background: var(--superficie-hover); }
+.menu-opcion-peligro, .menu-opcion-peligro .icono { color: var(--error); } /* además el texto dice "Cancelar…": no depende del color */
+.menu-opcion[aria-current="page"] { background: var(--tinte-cian); font-weight: 650; box-shadow: inset 3px 0 0 var(--marca-cian); }
 
 
 /* Barra de abajo: solo en el celular (Mapa · Trabajos · Cuadrillas · Más). Arriba quedan la marca y "+ Nuevo". */
@@ -41,32 +43,63 @@
   .barra-superior > .menu-desplegable { margin-left: auto; }
   /* Lugar para que la barra fija no tape el final de la pantalla */
   .aplicacion { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
-  .barra-inferior { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: calc(72px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--blanco); border-top: 1px solid var(--borde); box-shadow: 0 -2px 8px rgb(20 61 72 / 8%); }
+  .barra-inferior { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: calc(72px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--superficie); border-top: 1px solid var(--borde); box-shadow: 0 -2px 8px rgb(20 61 72 / 8%); }
   .barra-inferior .menu-desplegable { display: flex; }
   .barra-inferior .menu-opciones { right: 8px; }
   .nav-abajo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--texto-secundario); font-size: 0.75rem; text-decoration: none; }
   .nav-abajo-icono { display: flex; padding: 4px 18px; border-radius: 14px; }
   /* La sección actual: texto más oscuro y grueso, y el icono con fondo (no depende solo del color) */
-  .nav-abajo-activo { color: var(--lateral); font-weight: 700; }
-  .nav-abajo-activo .nav-abajo-icono { background: #D6EEF3; }
+  .nav-abajo-activo { color: var(--marcado); font-weight: 700; }
+  .nav-abajo-activo .nav-abajo-icono { background: var(--tinte-cian-fuerte); }
   .nav-abajo:focus-visible { outline-offset: -4px; }
 }
 /* Buscador de la barra: "Buscar un lugar, una calle o un trabajo…" con su lista de resultados */
-.buscador { position: relative; display: flex; flex: 1 1 260px; align-items: center; gap: 8px; max-width: 520px; height: 44px; padding: 0 12px; border-radius: 10px; background: var(--blanco); color: var(--texto-secundario); }
+.buscador { position: relative; display: flex; flex: 1 1 200px; min-width: 0; align-items: center; gap: 8px; max-width: 520px; height: 44px; padding: 0 12px; border-radius: 10px; background: var(--superficie); color: var(--texto-secundario); }
 .buscador:focus-within { outline: 3px solid var(--marca-celeste); outline-offset: 2px; }
 .buscador input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; color: var(--texto); font-size: 0.9375rem; }
-.buscador-resultados { position: absolute; top: calc(100% + 6px); right: 0; left: 0; z-index: 30; max-height: 70vh; padding: 6px; overflow-y: auto; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--blanco); box-shadow: 0 8px 24px rgb(20 61 72 / 18%); color: var(--texto); }
+.buscador-resultados { position: absolute; top: calc(100% + 6px); right: 0; left: 0; z-index: 30; max-height: 70vh; padding: 6px; overflow-y: auto; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); box-shadow: 0 8px 24px rgb(20 61 72 / 18%); color: var(--texto); }
 .buscador-grupo { padding: 8px 10px 4px; color: var(--texto-secundario); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
 .buscador-opcion { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
 .buscador-opcion strong { font-size: 0.9375rem; font-weight: 600; overflow-wrap: anywhere; }
 .buscador-opcion span { color: var(--texto-secundario); font-size: 0.8125rem; }
-.buscador-opcion[aria-selected="true"] { background: #EAF6F9; box-shadow: inset 3px 0 0 var(--marca-cian); }
+.buscador-opcion[aria-selected="true"] { background: var(--tinte-cian); box-shadow: inset 3px 0 0 var(--marca-cian); }
 .buscador-vacio { padding: 12px; color: var(--texto-secundario); font-size: 0.875rem; }
 @media (max-width: 760px) {
   /* En el celular el buscador ocupa su propio renglón, debajo de la marca y "+ Nuevo" */
   .barra-superior { flex-wrap: wrap; }
   .buscador { order: 3; flex-basis: 100%; max-width: none; }
+
+  /* Cabecera fina de la app (App.jsx): una sola fila de 60 px con la marca, la lupa, "+" y el avatar.
+     Va con .barra-app para no tocar las otras barras (ingreso y consulta sin señal). */
+  .barra-superior.barra-app { flex-wrap: nowrap; height: 60px; min-height: 60px; padding: 8px 12px; gap: 8px; }
+  .barra-app .marca-logo { width: 36px; height: 36px; }
+  .barra-app .marca-lugar { display: none; } /* sigue en el aria-label de la marca */
+  .barra-app > .menu-desplegable { margin-left: 0; }
+  .barra-app .barra-usuario { margin-left: 0; }
+  /* El buscador solo se dibuja al tocar la lupa y ocupa toda la fila */
+  .barra-app .buscador { order: 0; flex: 1; min-width: 0; }
+  .barra-app.buscando .marca, .barra-app.buscando > .menu-desplegable, .barra-app.buscando .barra-usuario { display: none; }
+
+  .boton-lupa { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin-left: auto; padding: 0; border: 1px solid rgb(255 255 255 / 40%); border-radius: 50%; background: transparent; color: var(--blanco); }
+  .boton-lupa:focus-visible, .boton-avatar:focus-visible { outline: 3px solid var(--marca-celeste); outline-offset: 2px; }
+  .barra-app .boton-nuevo-cuadrado { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; }
+  .barra-app .boton-nuevo-cuadrado .icono { width: 22px; height: 22px; }
+  .boton-avatar { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--marca-celeste); color: #0E2A33; font-size: 1rem; font-weight: 750; }
+  /* El numerito del cuaderno sin señal, pegado al avatar (naranja: sin enviar; rosado: para revisar) */
+  .avatar-puntito { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border: 2px solid var(--lateral); border-radius: 999px; background: var(--marca-naranja); color: #172B36; font-size: 0.75rem; font-weight: 750; line-height: 1; box-sizing: content-box; }
+  .avatar-puntito-revisar { background: var(--tinte-rojo-fuerte); color: var(--error); }
 }
+
+/* Encabezado del menú del avatar (MenuDesplegable.jsx, prop "encabezado"): quién es y cuánto espera sin enviar */
+.menu-encabezado { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; padding: 10px 12px 12px; border-bottom: 1px solid var(--borde); color: var(--texto); white-space: normal; }
+.menu-encabezado .usuario-nombre { color: var(--texto); font-size: 0.9375rem; font-weight: 700; }
+.menu-encabezado .usuario-rol, .menu-encabezado .usuario-cola { color: var(--texto-secundario); font-size: 0.8125rem; }
+.menu-encabezado .usuario-cola { display: flex; align-items: center; gap: 6px; }
+.menu-encabezado .usuario-cola .icono { flex-shrink: 0; width: 14px; height: 14px; }
+/* "×" del buscador del celular (Buscador.jsx, prop "onCerrar") */
+.buscador-cerrar { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--texto-secundario); }
+/* Sobre el fondo blanco del buscador el celeste no llega a 3:1: el foco va con el color de foco general */
+.buscador-cerrar:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
 
 /* Cartel "Hay una versión nueva de FARO" (AvisoVersionNueva.jsx): abajo, sin tapar la barra del celular */
 .aviso-version { position: fixed; bottom: 24px; left: 50%; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; width: min(560px, calc(100% - 32px)); padding: 14px 18px; border-radius: var(--radio); background: var(--lateral); color: var(--blanco); font-size: 0.875rem; box-shadow: 0 6px 20px rgb(20 61 72 / 30%); transform: translateX(-50%); }
